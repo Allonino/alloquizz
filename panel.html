@@ -196,7 +196,7 @@ body{display:flex;flex-direction:column}
 .hint-choice:hover{border-color:var(--panel-border);background:var(--panel-bg)}
 .hint-choice.selected{border-color:var(--panel);background:var(--panel-bg)}
 .hint-choice-title{font-size:13px;font-weight:700;color:var(--text);margin-bottom:4px}
-.hint-choice-preview{font-size:18px;font-weight:800;color:var(--panel)}
+.hint-choice-preview{font-size:18px;font-weight:800;color:var(--panel);white-space:pre-wrap}
 .hint-modal-footer{display:flex;gap:16px;justify-content:flex-end}
 
 </style>
@@ -868,13 +868,16 @@ function renderStartReminder(){const el=document.getElementById('start-reminder'
 let hintAnswerIdx = null, hintType = null;
 let answerHints = {}; // idx -> {type, text}
 
+// Tirets à la place des lettres et chiffres ; ponctuation (/ - ' …) gardée, espace large entre les mots
+function hintBlanks(ans){return ans.trim().split(/\s+/).map(w=>[...w].map(c=>/[\p{L}\p{N}]/u.test(c)?'_':c).join(' ')).join('   ');}
+
 function openHintModal(idx) {
   if(currentAnswers[idx].revealedBy !== null) return;
   hintAnswerIdx = idx; hintType = null;
   const ans = currentAnswers[idx].answer;
   document.getElementById('hint-ans-name').textContent = ans;
   document.getElementById('hint-preview-letter').textContent = ans[0].toUpperCase();
-  const blanks = ans.replace(/[^ ]/g, '_').replace(/_/g, '_ ').trim();
+  const blanks = hintBlanks(ans);
   document.getElementById('hint-preview-blanks').textContent = blanks;
   document.getElementById('hint-choice-letter').classList.remove('selected');
   document.getElementById('hint-choice-blanks').classList.remove('selected');
@@ -909,7 +912,7 @@ function applyHint() {
     ? ans[0].toUpperCase()
     : hintType === 'custom'
     ? document.getElementById('hint-custom-input').value.trim()
-    : ans.split('').map(c => c === ' ' ? ' ' : '_').join(' ');
+    : hintBlanks(ans);
   answerHints[hintAnswerIdx] = { type: hintType, text: hintText };
   // Afficher l'indice sur la face cachée de la carte
   const backCard = document.querySelector(`#ans-card-${hintAnswerIdx} .ans-face-back`);
@@ -918,7 +921,7 @@ function applyHint() {
     if(existing) existing.remove();
     const hintEl = document.createElement('div');
     hintEl.className = 'hint-text-display';
-    hintEl.style.cssText = 'flex:1;text-align:center;font-size:14px;font-weight:800;color:rgba(192,132,252,.7);padding:0 8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
+    hintEl.style.cssText = 'flex:1;text-align:center;font-size:18px;font-weight:800;color:rgba(192,132,252,.85);padding:0 8px;overflow:hidden;text-overflow:ellipsis;white-space:pre;letter-spacing:.12em';
     hintEl.textContent = hintText;
     backCard.appendChild(hintEl);
   }
