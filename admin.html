@@ -342,9 +342,19 @@ async function init() {
 let gThemes = [], gImages = [], gActiveTheme = null;
 
 async function grilleLoad() {
-  const [{ data: themes }, { data: images }] = await Promise.all([
+  const loadImages = async () => {
+    const all = [];
+    for (let from = 0; ; from += 1000) {
+      const { data } = await aq_db.from('images').select('*').order('sort_order').order('id').range(from, from + 999);
+      if (!data || !data.length) break;
+      all.push(...data);
+      if (data.length < 1000) break;
+    }
+    return all;
+  };
+  const [{ data: themes }, images] = await Promise.all([
     aq_db.from('themes').select('*').order('sort_order').order('name'),
-    aq_db.from('images').select('*').order('sort_order')
+    loadImages()
   ]);
   gThemes = themes || [];
   gImages = images || [];

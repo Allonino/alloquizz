@@ -355,9 +355,20 @@ let currentPlayTheme=null, currentImgIdx=0, imgStatuses=[];
 let timerVal=60, timerRunning=false, timerInterval=null, TIMER_TOTAL=60;
 let currentSessionId=null, pendingThemeId=null;
 
+// Supabase renvoie 1000 lignes max par requête : on charge les images par pages
+async function loadAllImages(){
+  const all=[];
+  for(let from=0;;from+=1000){
+    const {data}=await db.from('images').select('*').order('id').range(from,from+999);
+    if(!data||!data.length)break;
+    all.push(...data);
+    if(data.length<1000)break;
+  }
+  return all;
+}
+
 async function init(){
-  const [tRes,iRes]=await Promise.all([db.from('themes').select('*').order('sort_order'),db.from('images').select('*').order('sort_order')]);
-  const all=iRes.data||[];
+  const [tRes,all]=await Promise.all([db.from('themes').select('*').order('sort_order'),loadAllImages()]);
   themes=(tRes.data||[]).map(t=>({...t,images:all.filter(i=>i.theme_id===t.id).sort((a,b)=>a.sort_order-b.sort_order)}));
   renderSidebar();
   await loadSessions();
