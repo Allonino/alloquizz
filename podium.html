@@ -38,8 +38,10 @@ body{display:flex;flex-direction:column}
 .team-chip{display:flex;align-items:center;gap:8px;padding:6px 8px 6px 12px;border-radius:999px;border:1px solid var(--border2);font-size:13px;font-weight:700}
 .team-chip .dot{width:10px;height:10px;border-radius:50%}
 .team-chip .pts{color:var(--text2);font-weight:600}
-.team-chip.sent{border-color:#4ade80}
-.team-chip .ok{color:#4ade80;font-size:12px}
+.team-chip.sent{background:var(--tc);border-color:var(--tc);color:var(--tink)}
+.team-chip.sent .pts,.team-chip.sent .del{color:var(--tink)}
+.team-chip.sent .dot{background:var(--tink)!important}
+.team-chip .ok{font-size:12px;font-weight:800}
 .team-chip .del{background:none;border:none;color:var(--text3);cursor:pointer;font-size:12px;padding:2px 4px}
 .team-chip .del:hover{color:var(--red)}
 .no-team{font-size:13px;color:var(--text3)}
@@ -215,7 +217,7 @@ let bc=null; try{bc=new BroadcastChannel('aq_podium');}catch(e){}
    revealed_count = places dévoilées, en masque de bits (bit 0 = 1re place)
    teams = { ends_at: fin du chrono en ms, view: 'game' | 'scores' } */
 let questions=[], sess=null, players=[], answers=[];
-let curQ=null, tick=null, poll=null, closing=false, adminFrom='selector', editingQ=null;
+let chan=null, curQ=null, tick=null, poll=null, closing=false, adminFrom='selector', editingQ=null;
 
 function esc(s){return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
 function showToast(msg){let el=document.getElementById('aq-toast');if(!el){el=document.createElement('div');el.id='aq-toast';document.body.appendChild(el);}el.textContent=msg;el.className='show';setTimeout(()=>el.className='',2200);}
@@ -298,9 +300,11 @@ async function openGame(id){
   await refresh();
   showView('game');render();
   clearInterval(poll);poll=setInterval(refresh,1500);
+  // temps réel : un téléphone qui rejoint ou envoie son classement met à jour la page tout de suite, même en arrière-plan
+  try{if(chan)db.removeChannel(chan);chan=db.channel('gm_'+sess.id).on('postgres_changes',{event:'UPDATE',schema:'public',table:'podium_sessions',filter:'id=eq.'+sess.id},()=>refresh()).subscribe();}catch(e){}
   clearInterval(tick);tick=setInterval(onTick,250);
 }
-function quitGame(){clearInterval(poll);clearInterval(tick);sess=null;curQ=null;push();loadSessions();showView('selector');}
+function quitGame(){try{if(chan)db.removeChannel(chan);}catch(e){}chan=null;clearInterval(poll);clearInterval(tick);sess=null;curQ=null;push();loadSessions();showView('selector');}
 
 async function refresh(){
   if(!sess)return;
@@ -309,7 +313,7 @@ async function refresh(){
     db.from('podium_answers').select('*').eq('session_id',sess.id)
   ]);
   players=p.data||[];answers=a.data||[];
-  syncScores();renderTeams();renderStage();push();
+  syncScores();renderTeams();renderStage();push();onTick();
 }
 // Le score enregistré de chaque équipe = total recalculé (jamais ajouté deux fois)
 function syncScores(){
@@ -389,7 +393,7 @@ function renderTeams(){
   const sent=new Set(curAnswers().map(a=>a.player_name));
   el.innerHTML=players.map((p,i)=>{
     const s=sess.status==='playing'&&sent.has(p.name);
-    return `<div class="team-chip ${s?'sent':''}"><span class="dot" style="background:${teamColor(i)}"></span>${esc(p.name)}<span class="pts">${p.score||0}</span>${s?'<span class="ok">Validé</span>':''}<button class="del" onclick="removeTeam('${p.id}')">✕</button></div>`;
+    return `<div class="team-chip ${s?'sent':''}" style="--tc:${teamColor(i)};--tink:var(--team-${i%6+1}-ink)"><span class="dot" style="background:${teamColor(i)}"></span>${esc(p.name)}<span class="pts">${p.score||0}</span>${s?'<span class="ok">✓ Terminé</span>':''}<button class="del" onclick="removeTeam('${p.id}')">✕</button></div>`;
   }).join('');
 }
 function renderTimer(){
@@ -476,6 +480,7 @@ async function deleteQuestion(id){
   await loadQuestions();renderAdmin();
 }
 
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&sess)refresh();});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.modal-backdrop.open').forEach(m=>m.classList.remove('open'));});
 init();
 </script>

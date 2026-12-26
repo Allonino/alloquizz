@@ -27,6 +27,15 @@ main{flex:1;display:flex;flex-direction:column;align-items:center;justify-conten
 .teambar{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;padding:14px 32px;border-top:1px solid var(--border);flex-shrink:0;min-height:56px}
 .tb{display:flex;align-items:center;gap:10px;font-size:20px;font-weight:700;padding:8px 18px;border-radius:999px;background:var(--tbg);border:1px solid var(--tbd);color:var(--tc)}
 .tb .ok{color:inherit;font-weight:800}
+.tb.done{background:var(--tc);border-color:var(--tc);color:var(--tink)}
+.tb.done span{color:var(--tink)}
+.wait-board{display:flex;flex-direction:column;align-items:center;gap:12px;width:100%;max-width:760px}
+.wait-board .lbl{font-size:16px;font-weight:700;color:var(--text3)}
+.wait-board .br{padding:10px 20px}
+.wait-board .br .p{font-size:22px;width:32px}
+.wait-board .br .nm{font-size:22px}
+.wait-board .br .s{font-size:26px}
+.q-lbl{font-size:18px;font-weight:700;color:var(--podium)}
 .items{display:flex;gap:16px;flex-wrap:wrap;justify-content:center;max-width:1300px}
 .item{display:flex;flex-direction:column;align-items:center;gap:10px;padding:18px 22px;border-radius:var(--radius-xl);border:1px solid var(--border2);background:rgba(255,255,255,.04);min-width:180px}
 .item img{width:96px;height:96px;border-radius:12px;object-fit:cover}
@@ -78,10 +87,10 @@ function qrSvg(url){const q=qrcode(0,'M');q.addData(url);q.make();return q.creat
 function shuffled(q){let h=q.id*2654435761>>>0;const rnd=()=>{h^=h<<13;h>>>=0;h^=h>>17;h^=h<<5;h>>>=0;return h/4294967296;};const a=[...q.items];for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
 function renderBar(){
   const el=document.getElementById('teambar');
-  if(!S||!S.active||S.view==='scores'||(S.question&&S.status==='reveal')){el.style.display='none';return;}
+  if(!S||!S.active||S.view==='scores'||(S.question&&S.status!=='playing')){el.style.display='none';return;}
   el.style.display='flex';
   const play=S.status==='playing'&&S.question;
-  el.innerHTML=S.teams.map(t=>{const ok=play&&t.sent;const grey=play&&!t.sent;return `<div class="tb" style="${grey?`--tc:var(--team-${t.color});--tbg:transparent;--tbd:var(--border2)`:`--tc:var(--team-${t.color});--tbg:var(--team-${t.color}-bg);--tbd:var(--team-${t.color}-border)`}"><span>${esc(t.name)}</span>${ok?'<span class="ok">✓</span>':''}</div>`;}).join('')||'<div class="tb" style="color:var(--text3)">En attente des équipes…</div>';
+  el.innerHTML=S.teams.map(t=>{const ok=play&&t.sent;const grey=play&&!t.sent;return `<div class="tb ${ok?'done':''}" style="--tink:var(--team-${t.color}-ink);${grey?`--tc:var(--team-${t.color});--tbg:transparent;--tbd:var(--border2)`:`--tc:var(--team-${t.color});--tbg:var(--team-${t.color}-bg);--tbd:var(--team-${t.color}-border)`}"><span>${esc(t.name)}</span>${ok?'<span class="ok">✓ Terminé</span>':''}</div>`;}).join('')||'<div class="tb" style="color:var(--text3)">En attente des équipes…</div>';
 }
 function render(){
   renderBar();
@@ -97,7 +106,9 @@ function render(){
     return;
   }
   if(S.status==='waiting'){
-    main.innerHTML=`<div class="q">${esc(q.text)}</div>`;return;
+    // Prêts : la question seule (sans les éléments) + le classement
+    const s=[...S.teams].sort((a,b)=>b.score-a.score);
+    main.innerHTML=`<div class="q-lbl">Prochaine question</div><div class="q">${esc(q.text)}</div>`+(s.length?`<div class="wait-board"><div class="lbl">Classement</div>${s.map((t,i)=>`<div class="br" style="width:100%"><span class="p">${i+1}</span><span class="nm" style="color:var(--team-${t.color})">${esc(t.name)}</span><span class="s">${t.score}</span></div>`).join('')}</div>`:'');return;
   }
   if(S.status==='playing'){
     main.innerHTML=`<div class="q">${esc(q.text)}</div>
