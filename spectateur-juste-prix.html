@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Le Juste Prix - Écran TV</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="theme.css?v=4">
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<style>
+html{zoom:1.2}
+html,body{height:100%;overflow:hidden}
+body{display:flex;flex-direction:column}
+.top{display:flex;align-items:center;gap:24px;padding:20px 32px;min-height:120px}
+.title{font-size:22px;font-weight:800;color:var(--jp)}
+.timer{flex:1;text-align:center;font-size:60px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1}
+.timer.warn{color:#facc15}.timer.urgent{color:#f87171}
+.qr{display:flex;align-items:center;gap:14px;margin-left:auto}
+.qr .box{background:#fff;border-radius:12px;padding:6px;width:96px;height:96px}
+.qr .box svg{width:100%;height:100%;display:block}
+.qr .code{font-size:13px;color:var(--text3);text-align:right}
+.qr .code b{display:block;font-size:26px;letter-spacing:.12em;color:var(--text)}
+main{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:safe center;padding:8px 48px 32px;gap:24px;overflow-y:auto}
+.q{font-size:34px;font-weight:800;text-align:center;line-height:1.15;max-width:1300px}
+.q-lbl{font-size:18px;font-weight:700;color:var(--jp)}
+.big-img{max-width:640px;max-height:380px;border-radius:8px;object-fit:contain}
+.teambar{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;padding:14px 32px;border-top:1px solid var(--border);flex-shrink:0;min-height:56px}
+.tb{display:flex;align-items:center;gap:8px;font-size:16px;font-weight:700;padding:6px 14px;border-radius:8px;background:var(--tbg);border:1px solid var(--tbd);color:var(--tc)}
+.tb .ok{color:inherit;font-weight:800}
+.tb.wait{color:var(--text3)}
+.join-big{display:flex;align-items:center;gap:56px}
+.join-big .box{background:#fff;border-radius:20px;padding:14px;width:340px;height:340px}
+.join-big .box svg{width:100%;height:100%;display:block}
+.join-big .txt{font-size:28px;font-weight:700;color:var(--text2)}
+.join-big .txt b{display:block;font-size:96px;letter-spacing:.12em;color:var(--jp);line-height:1.1}
+/* Dévoilement */
+.rv-head{display:flex;align-items:center;gap:28px;width:100%;max-width:1300px}
+.rv-head img{width:150px;height:150px;border-radius:8px;object-fit:cover;flex-shrink:0}
+.rv-head .q{flex:1;text-align:left;font-size:28px}
+.price{flex-shrink:0;min-width:260px;padding:16px 28px;border-radius:8px;border:1px solid var(--jp-border);background:var(--jp-bg);text-align:center}
+.price .l{font-size:15px;font-weight:700;color:var(--text2)}
+.price .v{font-size:46px;font-weight:800;color:var(--jp);line-height:1.1;font-variant-numeric:tabular-nums}
+.price.hid .v{color:var(--text3)}
+.rows{display:flex;flex-direction:column;gap:6px;width:100%;max-width:1300px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 190px minmax(0,1.6fr) 56px 64px;align-items:center;gap:16px;min-height:48px;padding:0 20px;border-radius:8px;background:var(--bg2,#151518);border:1px solid var(--border)}
+.row .nm{display:flex;align-items:center;gap:14px;font-size:19px;font-weight:800;min-width:0}
+.row .nm .rk{color:var(--text3);font-size:15px;min-width:22px}
+.row .nm span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .ans{font-size:22px;font-weight:800;text-align:right;font-variant-numeric:tabular-nums}
+.row .ans.none{font-size:15px;color:var(--text3);font-weight:600}
+.track{position:relative;height:26px;border-radius:6px;background:rgba(255,255,255,.04);overflow:hidden}
+.bar{position:absolute;left:0;top:0;bottom:0;border-radius:6px;background:rgba(248,113,113,.35);transition:width .6s cubic-bezier(.2,.8,.2,1)}
+.bar.best{background:rgba(74,222,128,.45)}
+.track .gap{position:absolute;left:10px;top:50%;transform:translateY(-50%);font-size:14px;font-weight:800;color:#fff;white-space:nowrap}
+.tag{font-size:12px;font-weight:800;padding:3px 8px;border-radius:6px;margin-left:8px}
+.tag.ok{background:rgba(74,222,128,.2);color:#bbf7d0}
+.tag.far{background:rgba(248,113,113,.2);color:#fecaca}
+.row .pt{font-size:15px;font-weight:800;color:#4ade80;text-align:right}
+.row .tot{font-size:22px;font-weight:800;text-align:right}
+.row.best{border-color:rgba(74,222,128,.5)}
+/* Classement */
+.board{display:flex;flex-direction:column;gap:12px;width:100%;max-width:900px}
+.br{display:flex;align-items:center;gap:20px;padding:16px 24px;border-radius:8px;border:1px solid var(--border2);background:rgba(255,255,255,.03)}
+.br .p{font-size:32px;font-weight:800;width:44px;color:var(--text2)}
+.br .nm{flex:1;font-size:32px;font-weight:800}
+.br .s{font-size:40px;font-weight:800}
+.br:first-child{border-color:var(--jp-border);background:var(--jp-bg)}
+.wait-board{display:flex;flex-direction:column;align-items:center;gap:12px;width:100%;max-width:760px}
+.wait-board .lbl{font-size:16px;font-weight:700;color:var(--text3)}
+.wait-board .br{padding:10px 20px;width:100%}
+.wait-board .br .p{font-size:22px;width:32px}
+.wait-board .br .nm{font-size:22px}
+.wait-board .br .s{font-size:26px}
+.muted{font-size:22px;color:var(--text3)}
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="title">Le Juste Prix</div>
+  <div class="timer" id="timer"></div>
+  <div class="qr" id="qr"></div>
+</div>
+<main id="main"><div class="muted">En attente du maître du jeu…</div></main>
+<div class="teambar" id="teambar" style="display:none"></div>
+
+<script>
+let S=null, qrFor='';
+function esc(s){return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function fmt(n,u){return Number(n).toLocaleString('fr-FR',{maximumFractionDigits:2})+(u?' '+u:'');}
+function qrSvg(url){const q=qrcode(0,'M');q.addData(url);q.make();return q.createSvgTag({cellSize:4,margin:0,scalable:true});}
+function renderBar(){
+  const el=document.getElementById('teambar');
+  if(!S||!S.active||S.view==='scores'||(S.item&&S.status!=='playing')){el.style.display='none';return;}
+  el.style.display='flex';
+  const play=S.status==='playing'&&S.item;
+  el.innerHTML=S.teams.map(t=>{const ok=play&&t.sent;const grey=play&&!t.sent;return `<div class="tb ${grey?'wait':''}" style="${grey?`--tc:var(--text3);--tbg:transparent;--tbd:var(--border2)`:`--tc:#fff;--tbg:color-mix(in srgb,var(--team-${t.color}) 45%,transparent);--tbd:var(--team-${t.color})`}"><span>${esc(t.name)}</span>${ok?'<span class="ok">✓</span>':''}</div>`;}).join('')||'<div class="tb" style="color:var(--text3)">En attente des équipes…</div>';
+}
+function board(cls){const s=[...S.teams].sort((a,b)=>b.score-a.score);return s.map((t,i)=>`<div class="br"><span class="p">${i+1}</span><span class="nm" style="color:var(--team-${t.color})">${esc(t.name)}</span><span class="s">${t.score}</span></div>`).join('');}
+function render(){
+  renderBar();
+  const main=document.getElementById('main');
+  if(!S||!S.active){main.innerHTML='<div class="muted">En attente du maître du jeu…</div>';document.getElementById('qr').innerHTML='';renderTimer();return;}
+  // QR toujours visible en haut à droite
+  if(qrFor!==S.url){qrFor=S.url;document.getElementById('qr').innerHTML=`<div class="code">Rejoindre<b>${esc(S.code)}</b></div><div class="box">${qrSvg(S.url)}</div>`;}
+  renderTimer();
+  if(S.view==='scores'){main.innerHTML=`<div class="q">Classement</div><div class="board">${board()||'<div class="muted" style="text-align:center">Aucune équipe</div>'}</div>`;return;}
+  const it=S.item;
+  if(!it){main.innerHTML=`<div class="join-big"><div class="box">${qrSvg(S.url)}</div><div class="txt">Scannez pour rejoindre<b>${esc(S.code)}</b></div></div>`;return;}
+  if(S.status==='waiting'){
+    main.innerHTML=`<div class="q-lbl">Prochaine question</div><div class="q">${esc(it.question)}</div>`+(S.teams.length?`<div class="wait-board"><div class="lbl">Classement</div>${board()}</div>`:'');return;
+  }
+  if(S.status==='playing'){
+    main.innerHTML=`<div class="q">${esc(it.question)}</div>${it.image_url?`<img class="big-img" onerror="this.remove()" src="${esc(it.image_url)}" alt="">`:''}`;return;
+  }
+  renderReveal(main,it);
+}
+// Dévoilement : d'abord les réponses sans le prix, puis le prix, et les équipes se classent de la plus proche à la plus loin
+function renderReveal(main,it){
+  const old={};main.querySelectorAll('.row').forEach(r=>old[r.dataset.k]=r.getBoundingClientRect().top);
+  const u=it.unit,rev=S.rev,p=it.price;
+  let list=S.teams.map(t=>({t,d:t.answer==null?Infinity:(rev?Math.abs(t.answer-p):0)}));
+  if(rev)list.sort((a,b)=>a.d-b.d||b.t.score-a.t.score);
+  else list.sort((a,b)=>(a.t.answer??Infinity)-(b.t.answer??Infinity));
+  const withAns=list.filter(x=>x.t.answer!=null),maxD=Math.max(1,...withAns.map(x=>x.d)),minD=withAns.length?Math.min(...withAns.map(x=>x.d)):0;
+  const far=rev&&withAns.length>1?withAns[withAns.length-1].t.id:null;
+  let h=`<div class="rv-head">${it.image_url?`<img onerror="this.remove()" src="${esc(it.image_url)}" alt="">`:''}<div class="q">${esc(it.question)}</div>
+    <div class="price ${rev?'':'hid'}"><div class="l">Le juste prix</div><div class="v">${rev?fmt(p,u):'?'}</div></div></div><div class="rows">`;
+  list.forEach(({t,d},i)=>{
+    const has=t.answer!=null,best=rev&&has&&d===minD,diff=has&&rev?t.answer-p:0;
+    const w=!rev||!has?0:Math.max(3,d/maxD*100);
+    h+=`<div class="row ${best?'best':''}" data-k="${t.id}">
+      <div class="nm">${rev?`<span class="rk">${has?i+1:''}</span>`:''}<span style="color:var(--team-${t.color})">${esc(t.name)}</span></div>
+      <div class="ans ${has?'':'none'}">${has?fmt(t.answer,u):'Pas de réponse'}</div>
+      <div class="track">${rev&&has?`<div class="bar ${best?'best':''}" style="width:${w}%"></div><span class="gap">${d===0?'Juste prix !':(diff>0?'+':'-')+fmt(Math.abs(diff),u)}${t.id===far?'<span class="tag far">Le plus loin</span>':''}</span>`:''}</div>
+      <div class="pt">${rev&&t.pts?'+'+t.pts:''}</div>
+      <div class="tot">${t.score}</div></div>`;
+  });
+  main.innerHTML=h+'</div>';
+  main.querySelectorAll('.row').forEach(r=>{const o=old[r.dataset.k];if(o==null)return;const dd=o-r.getBoundingClientRect().top;if(!dd)return;
+    r.animate([{transform:`translateY(${dd}px)`},{transform:'none'}],{duration:700,easing:'cubic-bezier(.2,.8,.2,1)'});});
+}
+function renderTimer(){
+  const el=document.getElementById('timer');
+  if(!S||!S.active||S.status!=='playing'||S.view==='scores'||!S.endsAt){el.textContent='';return;}
+  const r=Math.max(0,Math.ceil((S.endsAt-Date.now())/1000));
+  el.textContent=r;el.className='timer'+(r<=5?' urgent':r<=S.duration/3?' warn':'');
+}
+function apply(s){if(!s)return;S=s;render();}
+try{const bc=new BroadcastChannel('aq_jp');bc.onmessage=e=>apply(e.data);}catch(e){}
+window.addEventListener('storage',e=>{if(e.key==='aq_jp'&&e.newValue)apply(JSON.parse(e.newValue));});
+try{apply(JSON.parse(localStorage.getItem('aq_jp')));}catch(e){}
+setInterval(renderTimer,250);
+</script>
+</body>
+</html>

@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Le Juste Prix</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="theme.css?v=4">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+html,body{min-height:100%;-webkit-tap-highlight-color:transparent}
+body{display:flex;flex-direction:column}
+.top{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--border);background:var(--bg2)}
+.top .t{font-size:16px;font-weight:800}
+.top .me{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700}
+.top .me .dot{width:10px;height:10px;border-radius:50%}
+.top .me .pts{color:var(--text2);font-weight:600}
+.view{display:none;flex:1;flex-direction:column;padding:20px 18px 28px;gap:16px}
+.view.active{display:flex}
+.center{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px}
+.big{font-size:24px;font-weight:800;line-height:1.25}
+.muted{font-size:14px;color:var(--text3)}
+.err{font-size:13px;color:var(--red);display:none}
+.input{background:rgba(255,255,255,.05);border:1px solid var(--border2);border-radius:var(--radius-lg);padding:14px 16px;font-size:18px;color:var(--text);outline:none;width:100%;text-align:center}
+.input:focus{border-color:var(--jp-border)}
+.btn-full{width:100%;padding:15px;font-size:16px;border-radius:var(--radius-lg);justify-content:center}
+.q{font-size:20px;font-weight:800;line-height:1.3;text-align:center}
+.img{width:100%;max-height:220px;object-fit:contain;border-radius:8px}
+.timer{font-size:40px;font-weight:800;text-align:center;font-variant-numeric:tabular-nums;line-height:1}
+.timer.warn{color:#facc15}.timer.urgent{color:#f87171}
+.lbl{font-size:12px;font-weight:700;color:var(--text3)}
+.ans-box{display:flex;align-items:center;gap:10px;border:1px solid var(--border2);border-radius:var(--radius-lg);background:rgba(255,255,255,.05);padding:6px 16px}
+.ans-box:focus-within{border-color:var(--jp-border)}
+.ans-box input{flex:1;min-width:0;background:none;border:none;outline:none;color:var(--text);font-size:34px;font-weight:800;text-align:right;padding:10px 0;font-variant-numeric:tabular-nums}
+.ans-box .u{font-size:22px;font-weight:700;color:var(--text2)}
+.card{border:1px solid var(--border);border-radius:var(--radius-lg);padding:14px 16px;display:flex;flex-direction:column;gap:6px;text-align:center}
+.card .v{font-size:30px;font-weight:800;font-variant-numeric:tabular-nums}
+.card.price{border-color:var(--jp-border);background:var(--jp-bg)}
+.card.price .v{color:var(--jp)}
+.res{font-size:18px;font-weight:800;text-align:center}
+.res.ok{color:#4ade80}
+.slots{display:flex;flex-direction:column;gap:8px}
+.rk{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:var(--radius-lg);border:1px solid var(--border)}
+.rk.me{border-color:var(--jp-border);background:var(--jp-bg)}
+.rk .p{font-size:16px;font-weight:800;width:26px}
+.rk .nm{flex:1;font-size:16px;font-weight:700}
+.rk .s{font-size:18px;font-weight:800}
+</style>
+</head>
+<body>
+
+<div class="top"><div class="t">Le Juste Prix</div><div class="me" id="me"></div></div>
+
+<div class="view" id="v-code">
+  <div class="center">
+    <div class="big">Code de la partie</div>
+    <input class="input" id="in-code" maxlength="6" autocapitalize="characters" autocomplete="off" style="letter-spacing:.2em;text-transform:uppercase">
+    <div class="err" id="err-code">Partie introuvable</div>
+    <button class="aq-btn aq-btn-jp btn-full" onclick="submitCode()">Rejoindre</button>
+  </div>
+</div>
+
+<div class="view" id="v-name">
+  <div class="center">
+    <div class="big">Nom de votre équipe</div>
+    <input class="input" id="in-name" maxlength="20" autocomplete="off">
+    <div class="err" id="err-name">Ce nom est déjà pris</div>
+    <button class="aq-btn aq-btn-jp btn-full" onclick="join()">Valider</button>
+  </div>
+</div>
+
+<div class="view" id="v-wait">
+  <div class="center">
+    <div class="muted" id="wait-sub"></div>
+    <div class="big" id="wait-title">En attente de la question</div>
+  </div>
+  <div class="slots" id="wait-rank"></div>
+</div>
+
+<div class="view" id="v-play">
+  <div class="timer" id="timer"></div>
+  <div class="q" id="play-q"></div>
+  <img class="img" id="play-img" alt="" onerror="this.style.display='none'">
+  <div class="ans-box"><input id="in-ans" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="0"><span class="u" id="play-u"></span></div>
+  <button class="aq-btn aq-btn-jp btn-full" id="btn-send" onclick="send()">Valider</button>
+</div>
+
+<div class="view" id="v-sent">
+  <div class="q" id="sent-q"></div>
+  <div class="card"><div class="lbl">Votre réponse</div><div class="v" id="sent-v"></div></div>
+  <div class="card price" id="sent-price" style="display:none"><div class="lbl">Le juste prix</div><div class="v" id="sent-p"></div></div>
+  <div class="res" id="sent-res"></div>
+</div>
+
+<div class="view" id="v-scores">
+  <div class="q">Classement</div>
+  <div class="slots" id="ranking"></div>
+</div>
+
+<script>
+const db = supabase.createClient('https://tsneytqibltnjarajcll.supabase.co','sb_publishable_yxIJa12tOnd1UqEkdo7p_Q_7SwjwZH1');
+let sess=null, me=null, items=[], players=[], myAnswer=null, cur=null, sending=false, tick=null, poll=null, chan=null, allAns=[];
+
+function esc(s){return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function show(v){document.querySelectorAll('.view').forEach(e=>e.classList.remove('active'));document.getElementById(v).classList.add('active');}
+function st(){let o={};try{o=JSON.parse(sess?.items_order||'{}');}catch(e){}return o&&typeof o==='object'&&!Array.isArray(o)?o:{};}
+function fmt(n,u){return Number(n).toLocaleString('fr-FR',{maximumFractionDigits:2})+(u?' '+u:'');}
+function myIndex(){return Math.max(0,players.findIndex(p=>p.id===me?.id));}
+function draftKey(){return 'jp_draft_'+sess.id+'_'+cur.id;}
+
+async function init(){
+  const code=(new URLSearchParams(location.search).get('code')||'').toUpperCase();
+  const {data}=await db.from('jp_items').select('*');items=data||[];
+  if(code&&await findSession(code))return afterSession();
+  document.getElementById('in-code').value=code;show('v-code');
+}
+async function findSession(code){
+  const {data}=await db.from('jp_sessions').select('*').eq('code',code).order('created_at',{ascending:false}).limit(1);
+  if(!data?.length)return false;sess=data[0];return true;
+}
+async function submitCode(){
+  const code=document.getElementById('in-code').value.trim().toUpperCase();if(!code)return;
+  if(!await findSession(code)){document.getElementById('err-code').style.display='block';return;}
+  history.replaceState(null,'','?code='+code);afterSession();
+}
+async function afterSession(){
+  // Le téléphone se souvient de son équipe : on la retrouve après un rechargement
+  const id=localStorage.getItem('jp_team_'+sess.id);
+  if(id){const {data}=await db.from('jp_players').select('*').eq('id',id).maybeSingle();if(data){me=data;if(!me.is_active){await db.from('jp_players').update({is_active:true}).eq('id',me.id);me.is_active=true;}return start();}}
+  show('v-name');setTimeout(()=>document.getElementById('in-name').focus(),50);
+}
+async function join(){
+  const name=document.getElementById('in-name').value.trim();if(!name)return;
+  const {data:pl}=await db.from('jp_players').select('name').eq('session_id',sess.id).eq('is_active',true);
+  if((pl||[]).some(p=>p.name.toLowerCase()===name.toLowerCase())){document.getElementById('err-name').style.display='block';return;}
+  const {data,error}=await db.from('jp_players').insert({session_id:sess.id,name,score:0,is_active:true}).select().single();
+  if(error){alert('Erreur : '+error.message);return;}
+  me=data;localStorage.setItem('jp_team_'+sess.id,me.id);ping();start();
+}
+// Prévient la page du maître du jeu (temps réel)
+function ping(){db.from('jp_sessions').update({current_item_index:Math.floor(Math.random()*2e9)}).eq('id',sess.id).then(()=>{});}
+function start(){
+  try{chan=db.channel('jp_'+sess.id).on('postgres_changes',{event:'UPDATE',schema:'public',table:'jp_sessions',filter:'id=eq.'+sess.id},p=>{sess=p.new;apply();}).subscribe();}catch(e){}
+  refresh();poll=setInterval(refresh,2000);tick=setInterval(onTick,250);
+}
+async function refresh(){
+  const [s,p]=await Promise.all([db.from('jp_sessions').select('*').eq('id',sess.id).single(),db.from('jp_players').select('*').eq('session_id',sess.id).eq('is_active',true).order('created_at')]);
+  if(s.data)sess=s.data;players=p.data||[];
+  const mine=players.find(x=>x.id===me.id);
+  if(!mine){me=null;localStorage.removeItem('jp_team_'+sess.id);clearInterval(poll);clearInterval(tick);show('v-name');return;}
+  me=mine;
+  if(cur&&String(cur.id)===String(sess.current_item_id)&&!sending){
+    // relu à chaque fois : si le maître du jeu relance la question, l'ancienne réponse disparaît
+    const {data}=await db.from('jp_answers').select('*').eq('session_id',sess.id).eq('item_id',cur.id);
+    allAns=data||[];if(!sending)myAnswer=allAns.find(a=>a.player_id===me.id)||null;
+  }
+  if(sess.current_item_id&&!items.some(i=>String(i.id)===String(sess.current_item_id))){const {data}=await db.from('jp_items').select('*');items=data||[];}
+  apply();
+}
+function renderMe(){if(me)document.getElementById('me').innerHTML=`<span class="dot" style="background:var(--team-${myIndex()%6+1})"></span>${esc(me.name)}<span class="pts">${me.score||0} pts</span>`;}
+
+function apply(){
+  if(!me)return;renderMe();
+  const it=items.find(x=>String(x.id)===String(sess.current_item_id))||null;
+  if(!it||!cur||it.id!==cur.id){cur=it;myAnswer=null;allAns=[];builtFor=null;}
+  if(st().view==='scores')return renderScores();
+  if(!cur||sess.status==='waiting'){
+    // Prêts : la question seule, pour se préparer, et le classement
+    document.getElementById('wait-sub').textContent=cur?'Prochaine question':'';
+    document.getElementById('wait-title').textContent=cur?cur.question:'En attente de la question';
+    document.getElementById('wait-rank').innerHTML=cur?'<div class="lbl">Classement</div>'+rankHtml():'';
+    return show('v-wait');
+  }
+  if(sess.status==='playing'&&!myAnswer)return renderPlay();
+  renderSent();
+}
+
+// ══ RÉPONSE ══
+let builtFor=null;
+const inp=document.getElementById('in-ans');
+function digits(){return inp.value.replace(/\D/g,'');}
+inp.addEventListener('input',()=>{
+  // chiffres seulement, avec des espaces entre les milliers
+  const d=digits().replace(/^0+(?=\d)/,'').slice(0,12);
+  inp.value=d?Number(d).toLocaleString('fr-FR'):'';
+  try{localStorage.setItem(draftKey(),d);}catch(e){}
+  document.getElementById('btn-send').disabled=!d;
+});
+inp.addEventListener('keydown',e=>{if(e.key==='Enter')send();});
+function renderPlay(){
+  show('v-play');
+  if(builtFor!==cur.id){
+    builtFor=cur.id;
+    document.getElementById('play-q').textContent=cur.question;
+    const im=document.getElementById('play-img');im.style.display=cur.image_url?'block':'none';if(cur.image_url)im.src=cur.image_url;
+    document.getElementById('play-u').textContent=cur.storage_path||'';
+    let d='';try{d=localStorage.getItem(draftKey())||'';}catch(e){}
+    inp.value=d?Number(d).toLocaleString('fr-FR'):'';
+    document.getElementById('btn-send').disabled=!d;
+  }
+  renderTimer();
+}
+async function send(){
+  if(sending||myAnswer||!cur)return;
+  const d=digits();if(!d)return;
+  sending=true;inp.blur();
+  await db.from('jp_answers').delete().eq('session_id',sess.id).eq('item_id',cur.id).eq('player_id',me.id);
+  const {data,error}=await db.from('jp_answers').insert({session_id:sess.id,player_id:me.id,item_id:cur.id,answer:Number(d),round_index:0}).select().single();
+  sending=false;
+  if(error){alert('Erreur : '+error.message);return;}
+  myAnswer=data;apply();
+}
+function remaining(){const e=st().ends_at;return e?Math.max(0,Math.ceil((e-Date.now())/1000)):0;}
+function renderTimer(){const el=document.getElementById('timer');const r=remaining(),d=st().duration||30;el.textContent=r;el.className='timer'+(r<=5?' urgent':r<=d/3?' warn':'');}
+function onTick(){
+  if(!sess||sess.status!=='playing'||!cur||myAnswer)return;
+  renderTimer();
+  // fin du chrono : la réponse tapée est envoyée toute seule
+  if(st().ends_at&&Date.now()>=st().ends_at&&digits())send();
+}
+
+// ══ ENVOYÉ / DÉVOILEMENT ══
+function renderSent(){
+  show('v-sent');
+  const u=cur.storage_path||'';
+  document.getElementById('sent-q').textContent=cur.question;
+  document.getElementById('sent-v').textContent=myAnswer?fmt(myAnswer.answer,u):'Pas de réponse';
+  const rev=sess.status==='reveal'&&st().rev;
+  document.getElementById('sent-price').style.display=rev?'flex':'none';
+  const res=document.getElementById('sent-res');res.className='res';
+  if(!rev){res.textContent=sess.status==='playing'?'Réponse envoyée':'En attente du prix';return;}
+  document.getElementById('sent-p').textContent=fmt(cur.price,u);
+  if(!myAnswer){res.textContent='0 point';return;}
+  // mêmes règles que le maître du jeu : juste prix 2 points, sinon le plus proche 1 point
+  const ds=allAns.map(a=>Math.abs(a.answer-cur.price)),mine=Math.abs(myAnswer.answer-cur.price);
+  const exact=ds.some(x=>x===0),pts=mine===0?2:(!exact&&mine===Math.min(...ds)?1:0);
+  const diff=myAnswer.answer-cur.price;
+  res.textContent=(diff===0?'Le juste prix ! ':'Écart : '+(diff>0?'+':'-')+fmt(Math.abs(diff),u)+' · ')+pts+' point'+(pts>1?'s':'');
+  if(pts)res.classList.add('ok');
+}
+function rankHtml(){
+  const s=[...players].sort((a,b)=>(b.score||0)-(a.score||0));
+  return s.map((p,i)=>`<div class="rk ${p.id===me.id?'me':''}"><span class="p">${i+1}</span><span class="nm" style="color:var(--team-${players.indexOf(p)%6+1})">${esc(p.name)}</span><span class="s">${p.score||0}</span></div>`).join('');
+}
+function renderScores(){show('v-scores');document.getElementById('ranking').innerHTML=rankHtml();}
+
+document.getElementById('in-code').addEventListener('keydown',e=>{if(e.key==='Enter')submitCode();});
+document.getElementById('in-name').addEventListener('keydown',e=>{if(e.key==='Enter')join();});
+init();
+</script>
+</body>
+</html>
