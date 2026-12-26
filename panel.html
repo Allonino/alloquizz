@@ -6,7 +6,7 @@
 <title>Le Panel</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
-<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="theme.css?v=2">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 html,body{height:100%;overflow:hidden}
@@ -22,9 +22,6 @@ body{display:flex;flex-direction:column}
 .sel-subtitle{font-size:13px;color:var(--text3);margin-top:6px}
 .session-row{display:flex;align-items:center;gap:16px;background:rgba(255,255,255,.03);border:1px solid var(--border);border-radius:var(--radius-lg);padding:14px 18px;transition:all .2s;cursor:default}
 .session-row:hover{background:var(--panel-bg);border-color:var(--panel-border)}
-.session-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
-.session-dot.in_progress{background:var(--grille);box-shadow:0 0 6px rgba(251,146,60,.6)}
-.session-dot.finished{background:rgba(255,255,255,.2)}
 .session-info{flex:1;min-width:0}
 .session-themes{font-size:13px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .session-meta{font-size:11px;color:var(--text3);margin-top:3px}
@@ -54,8 +51,8 @@ body{display:flex;flex-direction:column}
 .turn-indicator{display:flex;align-items:center;justify-content:center;padding:14px 24px 6px;flex-shrink:0}
 .turn-switch{display:flex;gap:4px;padding:4px;background:var(--bg2);border:1px solid var(--border2);border-radius:14px}
 .turn-badge{min-width:180px;padding:12px 24px;border-radius:10px;font-size:17px;font-weight:700;text-align:center;cursor:pointer;transition:background .15s,color .15s;border:none}
-.turn-badge.t1{background:var(--t1);color:#0b1b3a}
-.turn-badge.t2{background:var(--t2);color:#4a0d2a}
+.turn-badge.t1{background:var(--t1);color:var(--t1-ink)}
+.turn-badge.t2{background:var(--t2);color:var(--t2-ink)}
 .turn-badge.inactive{background:transparent;color:var(--text3)}
 .turn-badge.inactive:hover{color:var(--text);background:rgba(255,255,255,.05)}
 .start-reminder{text-align:center;padding:4px 0;font-size:12px;color:var(--text3)}
@@ -303,10 +300,11 @@ body{display:flex;flex-direction:column}
         <div class="ctrl-center">
           <button class="aq-btn aq-btn-danger aq-btn-sm" onclick="wrongAnswer()">Mauvaise réponse</button>
           <button class="aq-btn aq-btn-ghost aq-btn-sm" id="btn-undo" onclick="undoLastPoint()" disabled>Annuler le dernier point</button>
-          <button class="aq-btn aq-btn-ghost aq-btn-sm" onclick="openScoreModal()">Scores</button>
+          <button class="aq-btn aq-btn-ghost aq-btn-sm" onclick="openScoreModal()">Modifier le score</button>
+        </div>
+        <div class="ctrl-right">
           <button class="aq-btn aq-btn-panel aq-btn-sm" onclick="goToNextInPlaylist()">Suivante →</button>
         </div>
-        <div class="ctrl-right"></div>
       </div>
     </div>
     <div class="questions-sidebar">
@@ -477,7 +475,6 @@ async function loadSessions() {
     const sc = s.scores||[0,0];
     const names = s.team_names||['Équipe 1','Équipe 2'];
     return `<div class="session-row" style="margin-bottom:8px">
-      <div class="session-dot ${s.status}"></div>
       <div class="session-info">
         <div class="session-themes">${names[0]} vs ${names[1]}</div>
         <div class="session-meta">${date} · ${s.status==='in_progress'?'En cours':'Terminée'}</div>

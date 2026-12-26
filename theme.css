@@ -19,13 +19,20 @@
   --text2: #a1a1aa;
   --text3: #71717a;
 
-  /* Équipes */
-  --t1:        #bcd4ff;
-  --t1-bg:     rgba(188,212,255,.10);
-  --t1-border: rgba(188,212,255,.40);
-  --t2:        #fbc8de;
-  --t2-bg:     rgba(251,200,222,.10);
-  --t2-border: rgba(251,200,222,.40);
+  /* ── Équipes ──
+     Palette à part, distincte des couleurs de jeu (réservées aux actions).
+     Couleurs franches pour se distinguer des pastels d'action.
+     --team-N : couleur · -bg : fond révélé · -border : contour · -ink : texte posé sur la couleur */
+  --team-1: #3b82f6; --team-1-bg: rgba(59,130,246,.16);  --team-1-border: rgba(59,130,246,.65);  --team-1-ink: #ffffff; /* bleu */
+  --team-2: #ef4444; --team-2-bg: rgba(239,68,68,.16);   --team-2-border: rgba(239,68,68,.65);   --team-2-ink: #ffffff; /* rouge */
+  --team-3: #4ade80; --team-3-bg: rgba(74,222,128,.14);  --team-3-border: rgba(74,222,128,.55);  --team-3-ink: #052e16; /* vert */
+  --team-4: #facc15; --team-4-bg: rgba(250,204,21,.14);  --team-4-border: rgba(250,204,21,.55);  --team-4-ink: #3a2a02; /* jaune */
+  --team-5: #c084fc; --team-5-bg: rgba(192,132,252,.14); --team-5-border: rgba(192,132,252,.55); --team-5-ink: #2e0a4a; /* violet */
+  --team-6: #fb923c; --team-6-bg: rgba(251,146,60,.14);  --team-6-border: rgba(251,146,60,.55);  --team-6-ink: #3d1503; /* orange */
+
+  /* Raccourcis utilisés par les jeux à deux équipes */
+  --t1: var(--team-1); --t1-bg: var(--team-1-bg); --t1-border: var(--team-1-border); --t1-ink: var(--team-1-ink);
+  --t2: var(--team-2); --t2-bg: var(--team-2-bg); --t2-border: var(--team-2-border); --t2-ink: var(--team-2-ink);
 
   /* Couleurs des jeux : pastel de l'accueil (accent) + teinte soutenue (texte sur pastel) */
   --panel:         #fdd8d8;  --panel-strong:  #7f1d1d;
