@@ -191,20 +191,20 @@ function applyState(s) {
 
 // BroadcastChannel
 try {
-  const bc = new BroadcastChannel('quiz_spectator');
+  const bc = new BroadcastChannel('aq_grille');
   bc.onmessage = e => applyState(e.data);
 } catch(e) {}
 
 // Poll localStorage every 500ms as fallback
 setInterval(() => {
   try {
-    const raw = localStorage.getItem('qg_spectator');
+    const raw = localStorage.getItem('aq_grille');
     if(raw) applyState(JSON.parse(raw));
   } catch(e) {}
 }, 500);
 
 // Init
-try { applyState(JSON.parse(localStorage.getItem('qg_spectator'))); } catch(e) {}
+try { applyState(JSON.parse(localStorage.getItem('aq_grille'))); } catch(e) {}
 </script>
 </body>
 </html>
