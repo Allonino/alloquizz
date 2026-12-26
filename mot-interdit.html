@@ -61,13 +61,23 @@ body{display:flex;flex-direction:column}
 
 .game-controls{padding:12px 20px 14px;display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--border);gap:16px;background:var(--bg2);flex-shrink:0}
 .ctrl{display:flex;gap:16px;align-items:center}
-.btn-found{min-width:160px}
+.round-actions{display:flex;gap:16px;justify-content:center;margin-top:8px}
+.round-actions .aq-btn{min-width:150px;text-align:center;justify-content:center}
+.game-layout{display:flex;flex:1;overflow:hidden}
+.game-main{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0}
+.queue{width:260px;flex-shrink:0;border-left:1px solid var(--border);display:flex;flex-direction:column;background:rgba(0,0,0,.15);overflow:hidden}
+.queue-head{padding:14px 16px 10px;border-bottom:1px solid var(--border);font-size:12px;font-weight:800;color:var(--text3)}
+.queue-list{flex:1;overflow-y:auto;padding:8px;display:flex;flex-direction:column;gap:4px}
+.q-item{padding:9px 11px;border-radius:var(--radius);border:1px solid var(--border);cursor:pointer;transition:all .15s}
+.q-item:hover:not(.active){background:rgba(255,255,255,.04);border-color:var(--border2)}
+.q-item.active{background:var(--mot-bg);border-color:var(--mot-border);cursor:default}
+.q-word{font-size:13px;font-weight:700}
+.q-forb{font-size:11px;color:rgba(248,113,113,.75);margin-top:3px;line-height:1.4}
+.q-tag{display:inline-block;font-size:10px;font-weight:700;color:var(--mot);margin-bottom:4px}
 
-/* Flash */
-#flash{position:fixed;inset:0;z-index:800;display:flex;align-items:center;justify-content:center;pointer-events:none;opacity:0;transition:opacity .15s}
-#flash.show{opacity:1}
-#flash div{font-size:72px;font-weight:800;padding:24px 48px;border-radius:24px;background:rgba(15,15,17,.85)}
-#flash.ok div{color:#4ade80}#flash.ko div{color:#f87171}#flash.neutral div{color:var(--text2)}
+/* Résultat (Trouvé, Mot interdit…) : au-dessus du mot, sans le cacher */
+.flash-slot{height:44px;font-size:34px;font-weight:800;line-height:44px;text-align:center;transition:opacity .2s}
+.flash-slot.ok{color:#4ade80}.flash-slot.ko{color:#f87171}.flash-slot.neutral{color:var(--text2)}
 
 /* ── BACK OFFICE ── */
 #view-admin{padding:32px 40px 48px;gap:20px;max-width:900px;margin:0 auto;width:100%;overflow-y:auto}
@@ -104,7 +114,6 @@ body{display:flex;flex-direction:column}
 <body>
 
 <div class="aq-loading-overlay" id="loading-overlay"><div class="aq-spinner"></div></div>
-<div id="flash"><div id="flash-text"></div></div>
 
 <nav class="aq-nav">
   <a href="index.html" class="aq-nav-logo" style="text-decoration:none">Nino</a>
@@ -130,6 +139,8 @@ body{display:flex;flex-direction:column}
 
 <!-- ══ PARTIE ══ -->
 <div class="view" id="view-game">
+ <div class="game-layout">
+ <div class="game-main">
   <div class="game-top">
     <div class="score-block">
       <div class="score t1" id="score-t1">0</div>
@@ -158,9 +169,13 @@ body{display:flex;flex-direction:column}
     <div class="ctrl">
       <button class="aq-btn aq-btn-ghost aq-btn-sm" id="btn-undo" onclick="undoLast()" disabled>Annuler le dernier point</button>
       <button class="aq-btn aq-btn-ghost aq-btn-sm" onclick="openScoreModal()">Modifier le score</button>
+      <button class="aq-btn aq-btn-ghost aq-btn-sm" id="btn-duration" onclick="openDurationModal()">Chrono : 60 s</button>
     </div>
     <div class="ctrl" id="ctrl-round"></div>
   </div>
+ </div>
+ <div class="queue"><div class="queue-head">Prochains mots</div><div class="queue-list" id="queue-list"></div></div>
+ </div>
 </div>
 
 <!-- ══ BACK OFFICE ══ -->
@@ -212,6 +227,20 @@ body{display:flex;flex-direction:column}
   </div>
 </div>
 
+<!-- Durée du chrono -->
+<div class="modal-backdrop" id="duration-modal" onclick="if(event.target===this)closeModal('duration-modal')">
+  <div class="modal-box">
+    <div class="modal-header"><div class="modal-title">Chrono par manche</div><button class="modal-close" onclick="closeModal('duration-modal')">✕</button></div>
+    <div class="modal-body">
+      <div class="modal-field"><label class="modal-label">Secondes</label><input class="modal-input" id="dm-sec" type="number" min="10" max="300"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="aq-btn aq-btn-ghost" onclick="closeModal('duration-modal')">Annuler</button>
+      <button class="aq-btn aq-btn-mot" onclick="saveDuration()">Enregistrer</button>
+    </div>
+  </div>
+</div>
+
 <!-- Mot (ajout / modification) -->
 <div class="modal-backdrop" id="word-modal" onclick="if(event.target===this)closeModal('word-modal')">
   <div class="modal-box">
@@ -247,10 +276,12 @@ let endsAt=0;
 let tickTimer=null;
 let doneIds=new Set();   // mots déjà joués
 let current=null;        // mot affiché
-let history=[];          // points marqués, pour l'annulation
+let history=[];
+let order=[];            // ordre des mots de la partie (tiré au hasard, fixe pour la partie)          // points marqués, pour l'annulation
 let editingId=null;
 let adminFrom='selector';
 let spectatorWin=null;
+let flashMsg=null;       // {text,cls} affiché au-dessus du mot
 
 function esc(s){return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
 function showToast(msg){let el=document.getElementById('aq-toast');if(!el){el=document.createElement('div');el.id='aq-toast';document.body.appendChild(el);}el.textContent=msg;el.className='show';setTimeout(()=>el.className='',2200);}
@@ -321,6 +352,7 @@ function startFromSession(s){
   remaining=duration;
   doneIds=new Set(s.done_word_ids||[]);
   current=null;phase='idle';history=[];
+  buildOrder();
   showView('game');
   render();push();
 }
@@ -336,12 +368,36 @@ function quitGame(){
 }
 
 // ══ MANCHE ══
-function available(){return words.filter(w=>!doneIds.has(w.id)&&w.id!==current?.id);}
+// Ordre aléatoire mais fixe pour une partie : tiré à partir de l'identifiant de la partie,
+// pour retrouver la même liste quand on la reprend.
+function seeded(str){let h=1779033703^str.length;for(let i=0;i<str.length;i++){h=Math.imul(h^str.charCodeAt(i),3432918353);h=h<<13|h>>>19;}return()=>{h=Math.imul(h^h>>>16,2246822507);h=Math.imul(h^h>>>13,3266489909);return((h^=h>>>16)>>>0)/4294967296;};}
+function buildOrder(){
+  const rnd=seeded(String(sessionId));
+  const ids=words.map(w=>w.id).sort((a,b)=>a-b);
+  for(let i=ids.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]];}
+  order=ids;
+}
+function queue(){
+  words.forEach(w=>{if(!order.includes(w.id))order.push(w.id);});   // mots ajoutés en cours de partie : à la fin
+  return order.filter(id=>!doneIds.has(id)&&id!==current?.id).map(id=>words.find(w=>w.id===id)).filter(Boolean);
+}
 function drawWord(){
-  const pool=available();
-  if(!pool.length){current=null;return false;}
-  current=pool[Math.floor(Math.random()*pool.length)];
+  const q=queue();
+  if(!q.length){current=null;return false;}
+  current=q[0];
   return true;
+}
+function pickWord(id){
+  // Clic dans la colonne : le mot passe en tête (ou remplace le mot affiché pendant une manche)
+  order=[id,...order.filter(x=>x!==id)];
+  if(phase!=='idle'&&current){const old=current.id;current=words.find(w=>w.id===id);order=[id,old,...order.filter(x=>x!==id&&x!==old)];render();push();save();return;}
+  renderQueue();
+}
+function renderQueue(){
+  const q=queue();
+  const showCur=current&&phase!=='idle';
+  const item=(w,active,tag)=>`<div class="q-item${active?' active':''}" ${active?'':`onclick="pickWord(${w.id})"`}>${tag?`<div class="q-tag">${tag}</div>`:''}<div class="q-word">${esc(w.word)}</div><div class="q-forb">${forbOf(w).map(esc).join(' · ')}</div></div>`;
+  document.getElementById('queue-list').innerHTML=(showCur?item(current,true,'En cours'):'')+q.map((w,i)=>item(w,false,!showCur&&i===0?'Prochain':'')).join('')||'<div class="empty">Plus de mots.</div>';
 }
 function startRound(){
   if(!drawWord()){showToast('Plus de mots disponibles');return;}
@@ -407,6 +463,15 @@ function openScoreModal(){
   document.getElementById('sm-s1').value=scores[0];document.getElementById('sm-s2').value=scores[1];
   openModal('score-modal');
 }
+function openDurationModal(){document.getElementById('dm-sec').value=duration;openModal('duration-modal');}
+function saveDuration(){
+  const d=Math.max(10,Math.min(300,parseInt(document.getElementById('dm-sec').value)||duration));
+  duration=d;
+  if(phase==='idle')remaining=d;                 // pendant une manche, la nouvelle durée vaut pour la suivante
+  closeModal('duration-modal');render();push();
+  if(sessionId)db.from('mi_sessions').update({timer_duration:d}).eq('id',sessionId).then(()=>{});
+  showToast(phase==='idle'?'Chrono : '+d+' s':'Chrono : '+d+' s à partir de la prochaine manche');
+}
 function saveScore(){
   scores=[parseInt(document.getElementById('sm-s1').value)||0,parseInt(document.getElementById('sm-s2').value)||0];
   closeModal('score-modal');render();push();save();
@@ -414,9 +479,11 @@ function saveScore(){
 
 // ══ AFFICHAGE ══
 function bumpScore(t){const el=document.getElementById('score-t'+(t+1));el.classList.remove('bump');void el.offsetWidth;el.classList.add('bump');}
+function slotHtml(){return `<div class="flash-slot ${flashMsg?flashMsg.cls:''}" id="flash-slot">${flashMsg?esc(flashMsg.text):''}</div>`;}
 function flash(text,cls){
-  const f=document.getElementById('flash');document.getElementById('flash-text').textContent=text;
-  f.className='show '+cls;clearTimeout(flash._t);flash._t=setTimeout(()=>f.className='',700);
+  flashMsg={text,cls};
+  const el=document.getElementById('flash-slot');if(el){el.className='flash-slot '+cls;el.textContent=text;}
+  clearTimeout(flash._t);flash._t=setTimeout(()=>{flashMsg=null;const e=document.getElementById('flash-slot');if(e){e.textContent='';e.className='flash-slot';}},1200);
   sendFlash(text,cls);
 }
 function renderTimer(){
@@ -431,19 +498,24 @@ function render(){
   const left=words.filter(w=>!doneIds.has(w.id)).length;
   document.getElementById('words-left').textContent=left+' mots restants';
   document.getElementById('btn-undo').disabled=!history.length;
+  document.getElementById('btn-duration').textContent='Chrono : '+duration+' s';
   renderTimer();
+  renderQueue();
   const stage=document.getElementById('stage'),ctrl=document.getElementById('ctrl-round');
   if(phase==='idle'||!current){
-    stage.innerHTML=`<div class="idle"><div class="idle-title t${team+1}">Manche de ${esc(teamNames[team])}</div></div>`;
-    ctrl.innerHTML=`<button class="aq-btn aq-btn-mot btn-found" onclick="startRound()" ${left?'':'disabled'}>Lancer le chrono</button>`;
+    stage.innerHTML=`<div class="idle">${slotHtml()}<div class="idle-title t${team+1}">Manche de ${esc(teamNames[team])}</div></div>`;
+    ctrl.innerHTML=`<button class="aq-btn aq-btn-mot" onclick="startRound()" ${left?'':'disabled'}>Lancer le chrono</button>`;
   }else{
-    stage.innerHTML=`<div class="word-card"><div class="word-main">${esc(current.word)}</div><div class="forbidden">${forbOf(current).map(f=>`<div>${esc(f)}</div>`).join('')}</div></div>`;
+    stage.innerHTML=`<div class="word-card">${slotHtml()}<div class="word-main">${esc(current.word)}</div><div class="forbidden">${forbOf(current).map(f=>`<div>${esc(f)}</div>`).join('')}</div>
+      <div class="round-actions">
+        <button class="aq-btn aq-btn-lg aq-btn-ghost" onclick="passWord()">Passer</button>
+        <button class="aq-btn aq-btn-lg aq-btn-danger" onclick="forbiddenSaid()">Mot interdit</button>
+        <button class="aq-btn aq-btn-lg aq-btn-mot" onclick="found()">Trouvé</button>
+      </div></div>`;
     ctrl.innerHTML=(phase==='running'
       ?`<button class="aq-btn aq-btn-ghost" onclick="pauseRound()">Pause</button>`
       :`<button class="aq-btn aq-btn-ghost" onclick="resumeRound()">Reprendre</button>`)
-      +`<button class="aq-btn aq-btn-ghost" onclick="passWord()">Passer</button>`
-      +`<button class="aq-btn aq-btn-danger" onclick="forbiddenSaid()">Mot interdit</button>`
-      +`<button class="aq-btn aq-btn-mot btn-found" onclick="found()">Trouvé</button>`;
+;
   }
 }
 

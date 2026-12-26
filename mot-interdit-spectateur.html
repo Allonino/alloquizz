@@ -34,10 +34,8 @@ html{zoom:1.2}
 .sp-turn-team.t1{color:var(--t1)}.sp-turn-team.t2{color:var(--t2)}
 .sp-wait{font-size:22px;font-weight:600;color:var(--text3)}
 
-#flash{position:fixed;inset:0;z-index:800;display:flex;align-items:center;justify-content:center;pointer-events:none;opacity:0;transition:opacity .15s}
-#flash.show{opacity:1}
-#flash div{font-size:110px;font-weight:800;padding:32px 72px;border-radius:32px;background:rgba(15,15,17,.9)}
-#flash.ok div{color:#4ade80}#flash.ko div{color:#f87171}#flash.neutral div{color:var(--text2)}
+.flash-slot{height:64px;font-size:52px;font-weight:800;line-height:64px;text-align:center}
+.flash-slot.ok{color:#4ade80}.flash-slot.ko{color:#f87171}.flash-slot.neutral{color:var(--text2)}
 </style>
 </head>
 <body>
@@ -48,10 +46,10 @@ html{zoom:1.2}
   <div class="sp-block t2"><div class="sp-score t2" id="sc2">0</div><div class="sp-name t2" id="n2">Équipe 2</div></div>
 </div>
 <div class="sp-main" id="main"><div class="sp-wait">Le Mot interdit</div></div>
-<div id="flash"><div id="flash-text"></div></div>
 
 <script>
-let S=null,prevScores=[0,0],prevWord=null,tick=null;
+let S=null,prevScores=[0,0],prevWord=null,tick=null,flashMsg=null;
+function slotHtml(){return `<div class="flash-slot ${flashMsg?flashMsg.cls:''}" id="flash-slot">${flashMsg?esc(flashMsg.text):''}</div>`;}
 function esc(s){return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
 
 function renderTimer(){
@@ -78,17 +76,18 @@ function apply(s){
   if(s.word){
     const key=s.word.word+'|'+s.word.forbidden.join('|');
     if(key!==prevWord){
-      main.innerHTML=`<div class="sp-word-card"><div class="sp-word">${esc(s.word.word)}</div><div class="sp-forbidden">${s.word.forbidden.map(f=>`<div>${esc(f)}</div>`).join('')}</div></div>`;
+      main.innerHTML=`<div class="sp-word-card">${slotHtml()}<div class="sp-word">${esc(s.word.word)}</div><div class="sp-forbidden">${s.word.forbidden.map(f=>`<div>${esc(f)}</div>`).join('')}</div></div>`;
       prevWord=key;
     }
   }else{
-    const html=`<div class="sp-turn"><div class="sp-turn-lbl">Manche de</div><div class="sp-turn-team t${s.team+1}">${esc(n[s.team])}</div></div>`;
+    const html=`<div class="sp-turn">${slotHtml()}<div class="sp-turn-lbl">Manche de</div><div class="sp-turn-team t${s.team+1}">${esc(n[s.team])}</div></div>`;
     if(prevWord!=='turn'+s.team+n[s.team]){main.innerHTML=html;prevWord='turn'+s.team+n[s.team];}
   }
 }
 function showFlash(text,cls){
-  const f=document.getElementById('flash');document.getElementById('flash-text').textContent=text;
-  f.className='show '+(cls||'neutral');clearTimeout(showFlash._t);showFlash._t=setTimeout(()=>f.className='',700);
+  flashMsg={text,cls:cls||'neutral'};
+  const el=document.getElementById('flash-slot');if(el){el.className='flash-slot '+flashMsg.cls;el.textContent=text;}
+  clearTimeout(showFlash._t);showFlash._t=setTimeout(()=>{flashMsg=null;const e=document.getElementById('flash-slot');if(e){e.textContent='';e.className='flash-slot';}},1200);
 }
 
 try{const bc=new BroadcastChannel('mi_spectator');bc.onmessage=e=>apply(e.data);}catch(e){}

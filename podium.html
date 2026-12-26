@@ -3,480 +3,480 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>AlloQuizz - Le Podium</title>
-<link href="https://fonts.googleapis.com/css2?family=Exo+2:ital,wght@0,400;0,700;0,800;1,800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<title>Le Podium</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="theme.css?v=4">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 html,body{height:100%;overflow:hidden}
 body{display:flex;flex-direction:column}
 .view{display:none;flex:1;flex-direction:column;overflow:hidden}
 .view.active{display:flex}
+.aq-nav-sep{width:1px;height:20px;background:var(--border2)}
 
-/* SELECTOR */
-.sel-wrap{padding:28px 36px;overflow-y:auto;display:flex;flex-direction:column;gap:20px;max-width:860px;margin:0 auto;width:100%}
-.sel-title{font-family:'Exo 2',sans-serif;font-size:26px;font-weight:800;font-style:italic;text-transform:uppercase;letter-spacing:.04em}
+/* ── PARTIES ── */
+#view-selector{padding:32px 40px 48px;gap:24px;max-width:900px;margin:0 auto;width:100%;overflow-y:auto}
+.sel-title{font-size:28px;font-weight:800}
 .sel-title span{color:var(--podium)}
-.sess-row{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);padding:14px 18px;display:flex;align-items:center;gap:14px;transition:border-color .15s}
-.sess-row:hover{border-color:var(--border2)}
-.sess-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
-.sess-dot.waiting{background:var(--yellow)}
-.sess-dot.playing{background:var(--green);box-shadow:0 0 6px rgba(16,185,129,.6)}
-.sess-dot.finished,.sess-dot.scores{background:var(--text3)}
-.sess-info{flex:1;min-width:0}
-.sess-name{font-size:13px;font-weight:600;color:var(--text)}
-.sess-meta{font-size:11px;color:var(--text3);margin-top:2px}
-.sess-code{font-family:'Exo 2',sans-serif;font-size:22px;font-weight:800;font-style:italic;color:var(--podium);letter-spacing:.1em;flex-shrink:0}
+.section-lbl{font-size:12px;font-weight:700;color:var(--text3);margin-bottom:10px}
+.session-row{display:flex;align-items:center;gap:16px;background:rgba(255,255,255,.03);border:1px solid var(--border);border-radius:var(--radius-lg);padding:14px 18px;margin-bottom:8px;transition:all .2s}
+.session-row:hover{background:var(--podium-bg);border-color:var(--podium-border)}
+.session-info{flex:1;min-width:0}
+.session-teams{font-size:14px;font-weight:600}
+.session-meta{font-size:12px;color:var(--text3);margin-top:3px}
+.session-code{font-size:16px;font-weight:800;letter-spacing:.08em;color:var(--podium)}
+.empty{color:var(--text3);font-size:13px;padding:24px 0;text-align:center}
 
-/* GAME */
-.game-layout{display:grid;grid-template-columns:1fr 270px;flex:1;overflow:hidden}
-.game-main{display:flex;flex-direction:column;overflow:hidden;border-right:1px solid var(--border)}
-.game-top{padding:12px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px;flex-shrink:0;flex-wrap:wrap}
-.game-code-big{font-family:'Exo 2',sans-serif;font-size:28px;font-weight:800;font-style:italic;letter-spacing:.12em;color:var(--podium)}
-.copy-btn{background:var(--podium-bg);border:1px solid var(--podium-border);color:var(--podium);border-radius:8px;padding:6px 13px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;transition:filter .2s;font-family:'DM Sans',sans-serif}
-.copy-btn:hover{filter:brightness(1.3)}
-.game-q-area{flex:1;text-align:center}
-.game-q-lbl{font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.1em;font-weight:700;margin-bottom:3px}
-.game-q-txt{font-family:'Exo 2',sans-serif;font-size:15px;font-weight:800;font-style:italic;text-transform:uppercase;letter-spacing:.04em}
-.status-badge{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;padding:5px 13px;border-radius:20px;flex-shrink:0}
-.status-badge.waiting{background:var(--yellow-bg);border:1px solid rgba(245,158,11,.3);color:var(--yellow)}
-.status-badge.playing{background:var(--green-bg);border:1px solid rgba(16,185,129,.3);color:var(--green)}
-.status-badge.reveal{background:var(--podium-bg);border:1px solid var(--podium-border);color:var(--podium)}
-.status-badge.scores{background:rgba(251,191,36,.1);border:1px solid rgba(251,191,36,.3);color:#fbbf24}
+/* ── PARTIE ── */
+.game-layout{display:flex;flex:1;overflow:hidden}
+.game-main{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0}
+.game-top{display:flex;align-items:center;gap:16px;padding:14px 24px;border-bottom:1px solid var(--border);flex-shrink:0;flex-wrap:wrap}
+.join{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--text3)}
+.join b{font-size:20px;letter-spacing:.1em;color:var(--podium)}
+.teams{display:flex;gap:8px;flex-wrap:wrap;flex:1}
+.team-chip{display:flex;align-items:center;gap:8px;padding:6px 8px 6px 12px;border-radius:999px;border:1px solid var(--border2);font-size:13px;font-weight:700}
+.team-chip .dot{width:10px;height:10px;border-radius:50%}
+.team-chip .pts{color:var(--text2);font-weight:600}
+.team-chip.sent{border-color:#4ade80}
+.team-chip .ok{color:#4ade80;font-size:12px}
+.team-chip .del{background:none;border:none;color:var(--text3);cursor:pointer;font-size:12px;padding:2px 4px}
+.team-chip .del:hover{color:var(--red)}
+.no-team{font-size:13px;color:var(--text3)}
 
-/* PLAYERS */
-.players-bar{padding:10px 20px;border-bottom:1px solid var(--border);display:flex;gap:7px;flex-wrap:wrap;flex-shrink:0;min-height:50px;align-items:center}
-.p-chip{display:flex;align-items:center;gap:6px;padding:4px 8px 4px 4px;border-radius:20px;background:var(--bg3);border:1px solid var(--border2);font-size:12px;font-weight:600;color:var(--text2);transition:all .25s}
-.p-chip.submitted{background:var(--green-bg);border-color:rgba(16,185,129,.4);color:var(--green)}
-.p-chip-av{width:22px;height:22px;border-radius:50%;background:var(--podium-bg);border:1px solid var(--podium-border);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;color:var(--podium);font-family:'Exo 2',sans-serif;font-style:italic;flex-shrink:0}
-.p-chip.submitted .p-chip-av{background:var(--green-bg);border-color:rgba(16,185,129,.4);color:var(--green)}
-.p-del{background:none;border:none;cursor:pointer;color:var(--text3);font-size:11px;padding:0;line-height:1;margin-left:2px}
-.p-del:hover{color:var(--red)}
-.no-players{font-size:12px;color:var(--text3);font-style:italic}
+.stage{flex:1;overflow-y:auto;padding:24px;display:flex;flex-direction:column;align-items:center;gap:20px}
+.q-title{font-size:30px;font-weight:800;text-align:center;max-width:820px;line-height:1.2}
+.q-timer{font-size:56px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1}
+.q-timer.warn{color:#facc15}.q-timer.urgent{color:#f87171}
+.q-status{font-size:14px;color:var(--text3)}
+.rank-list{display:flex;flex-direction:column;gap:8px;width:100%;max-width:820px}
+.rank-row{display:flex;align-items:center;gap:14px;padding:12px 16px;border-radius:var(--radius-lg);border:1px solid var(--border);background:rgba(255,255,255,.03)}
+.rank-row.clickable{cursor:pointer}
+.rank-row.clickable:hover{border-color:var(--podium-border);background:var(--podium-bg)}
+.rank-row.rev{border-color:var(--podium-border);background:var(--podium-bg)}
+.rank-n{font-size:22px;font-weight:800;width:28px;text-align:center;color:var(--podium)}
+.rank-img{width:44px;height:44px;border-radius:8px;object-fit:cover;flex-shrink:0}
+.rank-name{font-size:17px;font-weight:700}
+.rank-detail{font-size:13px;color:var(--text3);margin-top:2px}
+.rank-body{flex:1;min-width:0}
+.rank-marks{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.mark{font-size:12px;font-weight:700;padding:4px 8px;border-radius:999px;border:1px solid}
+.mark.ok{color:#4ade80;border-color:rgba(74,222,128,.5)}
+.mark.ko{color:#f87171;border-color:rgba(248,113,113,.45)}
+.rank-hint{font-size:12px;color:var(--text3)}
+.idle{flex:1;display:flex;align-items:center;justify-content:center;color:var(--text3);font-size:15px}
 
-/* TIMER */
-.timer-row{display:flex;align-items:center;gap:8px;padding:8px 20px;border-bottom:1px solid var(--border);flex-shrink:0}
-.timer-lbl{font-size:11px;color:var(--text3);font-weight:700;text-transform:uppercase;letter-spacing:.08em}
-.timer-val{font-family:'Exo 2',sans-serif;font-size:20px;font-weight:800;font-style:italic;color:var(--podium);min-width:52px;text-align:center}
-.timer-note{font-size:11px;color:var(--text3);margin-left:4px}
+.game-controls{padding:12px 20px 14px;display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--border);gap:16px;background:var(--bg2);flex-shrink:0}
+.ctrl{display:flex;gap:16px;align-items:center}
 
-/* CONTENT */
-.game-content{flex:1;overflow-y:auto;padding:16px 20px}
+.queue{width:280px;flex-shrink:0;border-left:1px solid var(--border);display:flex;flex-direction:column;background:rgba(0,0,0,.15);overflow:hidden}
+.queue-head{padding:14px 16px 10px;border-bottom:1px solid var(--border);font-size:12px;font-weight:800;color:var(--text3)}
+.queue-list{flex:1;overflow-y:auto;padding:8px;display:flex;flex-direction:column;gap:4px}
+.ql-item{padding:9px 11px;border-radius:var(--radius);border:1px solid var(--border);cursor:pointer;font-size:13px;font-weight:600;line-height:1.35;transition:all .15s}
+.ql-item:hover:not(.active){background:rgba(255,255,255,.04);border-color:var(--border2)}
+.ql-item.active{background:var(--podium-bg);border-color:var(--podium-border);cursor:default}
+.ql-item.done{color:var(--text3)}
+.ql-tag{display:block;font-size:10px;font-weight:700;color:var(--podium);margin-bottom:3px}
+.ql-item.done .ql-tag{color:var(--text3)}
 
-/* REVEAL */
-.rev-list{display:flex;flex-direction:column;gap:8px}
-.rev-item{display:flex;align-items:center;gap:12px;background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);padding:10px 14px;min-height:54px;transition:all .4s cubic-bezier(.16,1,.3,1);opacity:.5}
-.rev-item.revealed{background:var(--podium-bg);border-color:var(--podium-border);opacity:1}
-.rev-rank{font-family:'Exo 2',sans-serif;font-size:16px;font-weight:800;font-style:italic;color:rgba(244,114,182,.3);width:24px;text-align:center;flex-shrink:0}
-.rev-item.revealed .rev-rank{color:var(--podium)}
-.rev-img{width:36px;height:36px;border-radius:7px;object-fit:cover;background:var(--bg4);flex-shrink:0}
-.rev-name{font-size:13px;font-weight:700;color:var(--text);flex:1}
-.rev-line{flex:1;height:2px;background:var(--border2);border-radius:2px}
-.rev-detail{font-size:11px;color:var(--podium);font-weight:600;margin-top:2px}
+/* ── BACK OFFICE ── */
+#view-admin{padding:32px 40px 48px;gap:20px;max-width:900px;margin:0 auto;width:100%;overflow-y:auto}
+.admin-head{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.admin-title{font-size:24px;font-weight:800;color:var(--podium)}
+.admin-count{font-size:13px;color:var(--text3);margin-top:4px}
+.a-card{display:flex;align-items:flex-start;gap:16px;background:rgba(255,255,255,.03);border:1px solid var(--border);border-radius:var(--radius-lg);padding:14px 18px;margin-bottom:8px}
+.a-card:hover{border-color:var(--podium-border)}
+.a-q{font-size:15px;font-weight:700}
+.a-items{font-size:13px;color:var(--text2);margin-top:6px;line-height:1.5}
+.a-body{flex:1;min-width:0}
+.a-actions{display:flex;gap:16px;flex-shrink:0}
 
-/* SCORES */
-.score-row{display:flex;align-items:center;gap:12px;padding:10px 14px;background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);margin-bottom:6px}
-.score-medal{font-size:20px;width:28px;text-align:center;flex-shrink:0}
-.score-name{flex:1;font-size:13px;font-weight:600}
-.score-pts{font-family:'Exo 2',sans-serif;font-size:22px;font-weight:800;font-style:italic;color:var(--podium)}
-
-/* CONTROLS */
-.game-controls{padding:10px 20px;border-top:1px solid var(--border);display:flex;gap:8px;align-items:center;flex-wrap:wrap;flex-shrink:0;background:var(--bg2)}
-
-/* SIDEBAR */
-.q-sidebar{display:flex;flex-direction:column;overflow:hidden}
-.q-sidebar-head{padding:12px 14px;border-bottom:1px solid var(--border);font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--text3);flex-shrink:0}
-.q-list{flex:1;overflow-y:auto}
-.q-item{padding:10px 14px;border-bottom:1px solid var(--border);cursor:pointer;transition:background .12s;display:flex;align-items:flex-start;gap:8px}
-.q-item:hover{background:var(--bg3)}
-.q-item.active{background:var(--podium-bg);border-left:3px solid var(--podium)}
-.q-item.done{opacity:.35}
-.q-num{font-family:'Exo 2',sans-serif;font-size:11px;font-weight:800;font-style:italic;color:var(--text3);flex-shrink:0;min-width:20px}
-.q-item.active .q-num{color:var(--podium)}
-.q-text{font-size:12px;color:var(--text2);line-height:1.4;flex:1}
-.q-timer{font-size:10px;color:var(--text3);margin-top:3px}
-
-/* MODAL */
-.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.7);backdrop-filter:blur(6px);z-index:500;display:flex;align-items:center;justify-content:center}
-.modal-box{background:var(--bg3);border:1px solid var(--border2);border-radius:var(--radius-xl);padding:28px 32px;width:100%;max-width:420px;animation:aq-slideUp .25s ease}
-.modal-title{font-family:'Exo 2',sans-serif;font-size:18px;font-weight:800;font-style:italic;text-transform:uppercase;letter-spacing:.06em;color:var(--podium);margin-bottom:20px}
-.modal-label{font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--text3);margin-bottom:6px;display:block}
-.modal-input{width:100%;background:rgba(255,255,255,.05);border:1px solid var(--border2);border-radius:var(--radius);padding:10px 14px;color:var(--text);font-size:14px;font-family:'DM Sans',sans-serif;outline:none;transition:border-color .2s;margin-bottom:14px}
-.modal-input:focus{border-color:var(--podium)}
-.modal-footer{display:flex;gap:10px;justify-content:flex-end}
+/* ── MODALES ── */
+.modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.7);backdrop-filter:blur(6px);z-index:500;display:none;align-items:center;justify-content:center;padding:20px}
+.modal-backdrop.open{display:flex}
+.modal-box{background:var(--bg3);border:1px solid var(--border2);border-radius:var(--radius-xl);width:100%;max-width:460px;max-height:90vh;display:flex;flex-direction:column;overflow:hidden;animation:aq-slideUp .25s ease}
+.modal-box.wide{max-width:680px}
+.modal-header{display:flex;align-items:center;justify-content:space-between;padding:20px 24px;border-bottom:1px solid var(--border)}
+.modal-title{font-size:18px;font-weight:800}
+.modal-close{background:none;border:none;color:var(--text3);font-size:18px;cursor:pointer;padding:4px 8px}
+.modal-close:hover{color:var(--text)}
+.modal-body{padding:20px 24px;display:flex;flex-direction:column;gap:16px;overflow-y:auto}
+.modal-field{display:flex;flex-direction:column;gap:8px}
+.modal-label{font-size:13px;font-weight:600;color:var(--text2)}
+.modal-input{background:rgba(255,255,255,.05);border:1px solid var(--border2);border-radius:var(--radius);padding:10px 12px;font-size:14px;color:var(--text);outline:none;width:100%}
+.modal-input:focus{border-color:var(--podium-border)}
+.item-row{display:grid;grid-template-columns:24px 1.4fr 1fr 1.2fr;gap:8px;align-items:center}
+.item-row .n{font-weight:800;color:var(--podium);text-align:center}
+.item-head{font-size:12px;color:var(--text3);font-weight:600}
+.modal-footer{display:flex;justify-content:flex-end;gap:16px;padding:16px 24px;border-top:1px solid var(--border)}
 </style>
 </head>
 <body>
-<div class="aq-loading-overlay" id="loader"><div class="aq-spinner"></div></div>
+
+<div class="aq-loading-overlay" id="loading-overlay"><div class="aq-spinner"></div></div>
 
 <nav class="aq-nav">
-  <a href="index.html" class="aq-nav-logo podium" style="text-decoration:none">Allo<b>Quizz</b></a>
+  <a href="index.html" class="aq-nav-logo" style="text-decoration:none">Nino</a>
   <div class="aq-nav-title">Le Podium</div>
   <div class="aq-nav-actions">
-    <button class="aq-btn aq-btn-podium aq-btn-sm" onclick="openSpectateur()">📺 Spectateur</button>
-    <a class="aq-btn aq-btn-ghost aq-btn-sm" href="index.html">← Accueil</a>
+    <button class="aq-btn aq-btn-ghost aq-btn-sm" onclick="openSpectator()">Écran TV</button>
+    <span class="aq-nav-sep"></span>
+    <button class="aq-btn aq-btn-ghost aq-btn-sm" onclick="showView('admin')">Back office</button>
   </div>
 </nav>
 
-<!-- SELECTOR -->
-<div class="view active" id="view-selector">
-  <div class="sel-wrap">
-    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
-      <div class="sel-title">Le <span>Podium</span></div>
-      <button class="aq-btn aq-btn-podium" onclick="openNewModal()">+ Nouvelle partie</button>
-    </div>
-    <div id="sessions-list"><div class="aq-waiting" style="min-height:100px"><div class="aq-spinner"></div></div></div>
+<!-- ══ PARTIES ══ -->
+<div class="view" id="view-selector">
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+    <div class="sel-title">Le <span>Podium</span></div>
+    <button class="aq-btn aq-btn-podium" onclick="createGame()">+ Nouvelle partie</button>
+  </div>
+  <div>
+    <div class="section-lbl">Parties</div>
+    <div id="sessions-list"></div>
   </div>
 </div>
 
-<!-- GAME -->
+<!-- ══ PARTIE ══ -->
 <div class="view" id="view-game">
-  <div class="game-layout">
-    <div class="game-main">
-      <div class="game-top">
-        <div>
-          <div style="font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.1em;font-weight:700;margin-bottom:2px">Code</div>
-          <div class="game-code-big" id="game-code">-</div>
-        </div>
-        <button class="copy-btn" onclick="copyLink()">🔗 Copier le lien joueur</button>
-        <div class="game-q-area">
-          <div class="game-q-lbl">Question</div>
-          <div class="game-q-txt" id="game-q-txt">Sélectionnez une question →</div>
-        </div>
-        <div class="status-badge waiting" id="status-badge">En attente</div>
-      </div>
-
-      <div class="players-bar" id="players-bar">
-        <span class="no-players">En attente de joueurs…</span>
-      </div>
-
-      <div class="timer-row" id="timer-row" style="display:none">
-        <span class="timer-lbl">⏱ Chrono</span>
-        <button class="aq-btn aq-btn-ghost aq-btn-sm" onclick="adjTimer(-10)">−10</button>
-        <button class="aq-btn aq-btn-ghost aq-btn-sm" onclick="adjTimer(-5)">−5</button>
-        <div class="timer-val" id="timer-val">60s</div>
-        <button class="aq-btn aq-btn-ghost aq-btn-sm" onclick="adjTimer(5)">+5</button>
-        <button class="aq-btn aq-btn-ghost aq-btn-sm" onclick="adjTimer(10)">+10</button>
-        <span class="timer-note" id="timer-note"></span>
-      </div>
-
-      <div class="game-content" id="game-content">
-        <div class="aq-waiting" style="min-height:180px">
-          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1"><path d="M18 20V10"/><path d="M12 20V4"/><path d="M6 20v-6"/></svg>
-          Sélectionnez une question →
-        </div>
-      </div>
-
-      <div class="game-controls">
-        <button class="aq-btn aq-btn-ghost aq-btn-sm" onclick="confirmQuit()">← Quitter</button>
-        <div style="flex:1"></div>
-        <button class="aq-btn aq-btn-podium aq-btn-sm" id="btn-launch" style="display:none" onclick="launchQuestion()">▶ Lancer</button>
-        <button class="aq-btn aq-btn-ghost aq-btn-sm" id="btn-rev-next" style="display:none" onclick="revealNext()">↓ Révéler suivant</button>
-        <button class="aq-btn aq-btn-ghost aq-btn-sm" id="btn-rev-all" style="display:none" onclick="revealAll()">↓↓ Tout révéler</button>
-        <button class="aq-btn aq-btn-success aq-btn-sm" id="btn-scores" style="display:none" onclick="calcScores()">🏆 Scores</button>
-        <button class="aq-btn aq-btn-ghost aq-btn-sm" id="btn-next-q" style="display:none" onclick="nextQuestion()">Suivante →</button>
-      </div>
+ <div class="game-layout">
+  <div class="game-main">
+    <div class="game-top">
+      <div class="join">Code <b id="g-code">----</b><button class="aq-btn aq-btn-ghost aq-btn-sm" onclick="copyLink()">Copier le lien</button></div>
+      <div class="teams" id="teams"></div>
     </div>
+    <div class="stage" id="stage"></div>
+    <div class="game-controls">
+      <div class="ctrl"><button class="aq-btn aq-btn-ghost aq-btn-sm" onclick="quitGame()">← Quitter</button></div>
+      <div class="ctrl">
+        <button class="aq-btn aq-btn-ghost aq-btn-sm" id="btn-duration" onclick="openDurationModal()">Chrono : 60 s</button>
+        <button class="aq-btn aq-btn-ghost aq-btn-sm" id="btn-scores" onclick="toggleScores()">Classement sur l'écran TV</button>
+      </div>
+      <div class="ctrl" id="ctrl-main"></div>
+    </div>
+  </div>
+  <div class="queue"><div class="queue-head">Questions</div><div class="queue-list" id="queue-list"></div></div>
+ </div>
+</div>
 
-    <div class="q-sidebar">
-      <div class="q-sidebar-head">Questions</div>
-      <div class="q-list" id="q-list"></div>
+<!-- ══ BACK OFFICE ══ -->
+<div class="view" id="view-admin">
+  <div class="admin-head">
+    <div>
+      <div class="admin-title">Questions</div>
+      <div class="admin-count" id="admin-count"></div>
+    </div>
+    <div style="display:flex;gap:16px;align-items:center">
+      <button class="aq-btn aq-btn-podium" onclick="openQModal()">+ Ajouter une question</button>
+      <button class="aq-btn aq-btn-ghost" onclick="leaveAdmin()">Retour</button>
+    </div>
+  </div>
+  <div id="admin-list"></div>
+</div>
+
+<!-- Durée du chrono -->
+<div class="modal-backdrop" id="duration-modal" onclick="if(event.target===this)closeModal('duration-modal')">
+  <div class="modal-box">
+    <div class="modal-header"><div class="modal-title">Chrono par question</div><button class="modal-close" onclick="closeModal('duration-modal')">✕</button></div>
+    <div class="modal-body">
+      <div class="modal-field"><label class="modal-label">Secondes</label><input class="modal-input" id="dm-sec" type="number" min="10" max="300"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="aq-btn aq-btn-ghost" onclick="closeModal('duration-modal')">Annuler</button>
+      <button class="aq-btn aq-btn-podium" onclick="saveDuration()">Enregistrer</button>
     </div>
   </div>
 </div>
 
-<!-- MODAL -->
-<div id="new-modal" class="modal-bg" style="display:none" onclick="if(event.target===this)closeNewModal()">
-  <div class="modal-box">
-    <div class="modal-title">Nouvelle partie</div>
-    <label class="modal-label">Code (optionnel - laisse vide pour générer)</label>
-    <input class="modal-input" id="ng-code" placeholder="Ex: QUIZ" maxlength="6" oninput="this.value=this.value.toUpperCase()">
+<!-- Question (ajout / modification) -->
+<div class="modal-backdrop" id="q-modal" onclick="if(event.target===this)closeModal('q-modal')">
+  <div class="modal-box wide">
+    <div class="modal-header"><div class="modal-title" id="qm-title">Nouvelle question</div><button class="modal-close" onclick="closeModal('q-modal')">✕</button></div>
+    <div class="modal-body">
+      <div class="modal-field"><label class="modal-label">Question</label><input class="modal-input" id="qm-q" style="font-weight:700"></div>
+      <div class="modal-field"><label class="modal-label">Bon classement</label>
+        <div class="item-row item-head"><span></span><span>Élément</span><span>Valeur</span><span>Image (lien)</span></div>
+        <div id="qm-items" style="display:flex;flex-direction:column;gap:8px"></div>
+      </div>
+    </div>
     <div class="modal-footer">
-      <button class="aq-btn aq-btn-ghost" onclick="closeNewModal()">Annuler</button>
-      <button class="aq-btn aq-btn-podium" onclick="createSession()">Créer →</button>
+      <button class="aq-btn aq-btn-ghost" onclick="closeModal('q-modal')">Annuler</button>
+      <button class="aq-btn aq-btn-podium" onclick="saveQuestion()">Enregistrer</button>
     </div>
   </div>
 </div>
 
 <script>
-const DB_URL='https://tsneytqibltnjarajcll.supabase.co';
-const DB_KEY='sb_publishable_yxIJa12tOnd1UqEkdo7p_Q_7SwjwZH1';
-const {createClient}=supabase;
-const db=createClient(DB_URL,DB_KEY);
+const db = supabase.createClient('https://tsneytqibltnjarajcll.supabase.co','sb_publishable_yxIJa12tOnd1UqEkdo7p_Q_7SwjwZH1');
+let bc=null; try{bc=new BroadcastChannel('aq_podium');}catch(e){}
 
-let questions=[],players=[],answers=[];
-let sess=null,curQ=null,curItems=[];
-let revealed=0,qTimer=60;
-let pollInt=null;
+/* Session (podium_sessions) :
+   status 'waiting' (pas de question lancée) | 'playing' (chrono en cours) | 'reveal' (réponses closes, dévoilement)
+   revealed_count = places dévoilées, en masque de bits (bit 0 = 1re place)
+   teams = { ends_at: fin du chrono en ms, view: 'game' | 'scores' } */
+let questions=[], sess=null, players=[], answers=[];
+let curQ=null, tick=null, poll=null, closing=false, adminFrom='selector', editingQ=null;
 
-function toast(msg,t=''){let el=document.getElementById('aq-toast');if(!el){el=document.createElement('div');el.id='aq-toast';document.body.appendChild(el);}el.textContent=msg;el.className='show'+(t?' '+t:'');setTimeout(()=>el.className='',2400);}
-function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
-function genCode(){return Math.random().toString(36).slice(2,6).toUpperCase();}
-function showView(v){document.querySelectorAll('.view').forEach(el=>el.classList.remove('active'));document.getElementById('view-'+v).classList.add('active');}
+function esc(s){return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function showToast(msg){let el=document.getElementById('aq-toast');if(!el){el=document.createElement('div');el.id='aq-toast';document.body.appendChild(el);}el.textContent=msg;el.className='show';setTimeout(()=>el.className='',2200);}
+function openModal(id){document.getElementById(id).classList.add('open');const i=document.querySelector('#'+id+' input');if(i)i.focus();}
+function closeModal(id){document.getElementById(id).classList.remove('open');}
+function teamColor(i){return 'var(--team-'+(i%6+1)+')';}
+function genCode(){const a='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<4;i++)s+=a[Math.floor(Math.random()*a.length)];return s;}
+function joinUrl(){return location.origin+location.pathname.replace(/[^/]*$/,'')+'podium-joueur.html?code='+(sess?.code||'');}
+function st(){return sess?.teams&&!Array.isArray(sess.teams)?sess.teams:{};}
+function mask(){return sess?.revealed_count||0;}
+const FULL=31;
 
-async function init(){
-  const[qRes,iRes]=await Promise.all([
-    db.from('podium_questions').select('*').order('sort_order'),
-    db.from('podium_items').select('*').order('correct_rank')
-  ]);
-  questions=(qRes.data||[]).map(q=>({...q,podium_items:(iRes.data||[]).filter(i=>i.question_id===q.id).sort((a,b)=>a.correct_rank-b.correct_rank)}));
-  await loadSessions();
-  document.getElementById('loader').classList.add('hidden');
+// Points d'une équipe sur une question : 1 par bonne place dévoilée, +1 si tout est bon
+function points(ans,q,m){
+  if(!ans||!q)return 0;const it=q.items,r=ans.rankings||[];let p=0,all=true;
+  for(let i=0;i<it.length;i++){const ok=String(r[i])===String(it[i].id);if(!ok)all=false;if(m&(1<<i)&&ok)p++;}
+  if(all&&(m&FULL)===FULL&&it.length===5)p++;
+  return p;
+}
+function qMask(qid){return curQ&&String(qid)===String(curQ.id)?(sess.status==='reveal'?mask():0):FULL;}
+function totals(){
+  const t={};players.forEach(p=>t[p.name]=0);
+  answers.forEach(a=>{const q=questions.find(x=>String(x.id)===String(a.question_id));if(a.player_name in t)t[a.player_name]+=points(a,q,qMask(a.question_id));});
+  return t;
 }
 
-// ── SESSIONS ──
+// ══ VUES ══
+function showView(v){
+  if(v==='admin'){const a=document.querySelector('.view.active');adminFrom=a&&a.id!=='view-admin'?a.id.replace('view-',''):'selector';renderAdmin();}
+  document.querySelectorAll('.view').forEach(el=>el.classList.remove('active'));
+  document.getElementById('view-'+v).classList.add('active');
+}
+function leaveAdmin(){showView(adminFrom);if(adminFrom==='game')render();}
+
+// ══ INIT ══
+async function init(){
+  await Promise.all([loadQuestions(),loadSessions()]);
+  document.getElementById('loading-overlay').classList.add('hidden');
+  showView('selector');
+}
+async function loadQuestions(){
+  const [q,i]=await Promise.all([db.from('podium_questions').select('*').order('sort_order').order('id'),db.from('podium_items').select('*').order('correct_rank')]);
+  questions=(q.data||[]).map(x=>({...x,items:(i.data||[]).filter(it=>it.question_id===x.id).sort((a,b)=>a.correct_rank-b.correct_rank)}));
+}
+
+// ══ PARTIES ══
 async function loadSessions(){
-  const{data}=await db.from('podium_sessions').select('*').order('created_at',{ascending:false}).limit(20);
+  const {data}=await db.from('podium_sessions').select('*').order('created_at',{ascending:false}).limit(10);
   const list=document.getElementById('sessions-list');
-  if(!data?.length){list.innerHTML='<div style="color:var(--text3);font-size:13px;padding:32px;text-align:center">Aucune partie - crée-en une !</div>';return;}
+  if(!data?.length){list.innerHTML='<div class="empty">Aucune partie pour l\'instant.</div>';return;}
+  const ids=data.map(s=>s.id);
+  const {data:pl}=await db.from('podium_players').select('session_id,name').in('session_id',ids).eq('is_active',true);
   list.innerHTML=data.map(s=>{
     const date=new Date(s.created_at).toLocaleDateString('fr-FR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
-    return`<div class="sess-row">
-      <div class="sess-dot ${s.status||'waiting'}"></div>
-      <div class="sess-info"><div class="sess-name">Partie du ${date}</div><div class="sess-meta">${s.status==='playing'?'En cours':s.status==='finished'?'Terminée':'En attente'}</div></div>
-      <div class="sess-code">${s.code}</div>
-      <div style="display:flex;gap:8px">
-        <button class="aq-btn aq-btn-podium aq-btn-sm" onclick="openSession('${s.id}')">Ouvrir →</button>
-        <button class="aq-btn aq-btn-danger aq-btn-sm" onclick="deleteSess('${s.id}')">✕</button>
-      </div>
+    const names=(pl||[]).filter(p=>p.session_id===s.id).map(p=>p.name);
+    return `<div class="session-row">
+      <div class="session-code">${esc(s.code)}</div>
+      <div class="session-info"><div class="session-teams">${names.length?esc(names.join(', ')):'Aucune équipe'}</div><div class="session-meta">${date} · ${(s.done_question_ids||[]).length} questions jouées</div></div>
+      <div style="display:flex;gap:16px"><button class="aq-btn aq-btn-podium aq-btn-sm" onclick="openGame('${s.id}')">Reprendre →</button><button class="aq-btn aq-btn-danger aq-btn-sm" onclick="deleteSession('${s.id}')">✕</button></div>
     </div>`;
   }).join('');
 }
-
-function openNewModal(){document.getElementById('new-modal').style.display='flex';document.getElementById('ng-code').focus();}
-function closeNewModal(){document.getElementById('new-modal').style.display='none';}
-
-async function createSession(){
-  const code=(document.getElementById('ng-code').value.trim().toUpperCase())||genCode();
-  const{data,error}=await db.from('podium_sessions').insert({code,status:'waiting',current_question_id:null,revealed_count:0,done_question_ids:[]}).select().single();
-  if(error){toast('Erreur : '+error.message,'error');return;}
-  closeNewModal();
-  await openSession(data.id);
-}
-
-async function openSession(id){
-  const{data}=await db.from('podium_sessions').select('*').eq('id',id).single();
-  if(!data){toast('Session introuvable','error');return;}
-  sess=data; revealed=data.revealed_count||0; curQ=null; curItems=[]; answers=[];
-  await loadPlayers();
-  document.getElementById('game-code').textContent=sess.code;
-  renderQList();
-  showView('game');
-  startPolling();
-  if(data.current_question_id) await pickQuestion(data.current_question_id,false);
-}
-
-async function deleteSess(id){
+async function deleteSession(id){
   if(!confirm('Supprimer cette partie ?'))return;
-  await Promise.all([
-    db.from('podium_players').delete().eq('session_id',id),
-    db.from('podium_answers').delete().eq('session_id',id),
-    db.from('podium_sessions').delete().eq('id',id)
+  await db.from('podium_answers').delete().eq('session_id',id);
+  await db.from('podium_players').delete().eq('session_id',id);
+  await db.from('podium_sessions').delete().eq('id',id);
+  loadSessions();
+}
+async function createGame(){
+  const {data,error}=await db.from('podium_sessions').insert({code:genCode(),status:'waiting',current_question_id:null,timer_duration:60,revealed_count:0,done_question_ids:[],teams:{ends_at:null,view:'game'}}).select().single();
+  if(error){showToast('Erreur : '+error.message);return;}
+  await openGame(data.id);
+}
+async function openGame(id){
+  const {data}=await db.from('podium_sessions').select('*').eq('id',id).single();
+  if(!data){showToast('Partie introuvable');return;}
+  sess=data;if(Array.isArray(sess.teams))sess.teams={ends_at:null,view:'game'};
+  curQ=questions.find(q=>String(q.id)===String(sess.current_question_id))||null;
+  await refresh();
+  showView('game');render();
+  clearInterval(poll);poll=setInterval(refresh,1500);
+  clearInterval(tick);tick=setInterval(onTick,250);
+}
+function quitGame(){clearInterval(poll);clearInterval(tick);sess=null;curQ=null;push();loadSessions();showView('selector');}
+
+async function refresh(){
+  if(!sess)return;
+  const [p,a]=await Promise.all([
+    db.from('podium_players').select('*').eq('session_id',sess.id).eq('is_active',true).order('created_at'),
+    db.from('podium_answers').select('*').eq('session_id',sess.id)
   ]);
-  loadSessions();toast('Supprimée');
+  players=p.data||[];answers=a.data||[];
+  syncScores();renderTeams();renderStage();push();
+}
+// Le score enregistré de chaque équipe = total recalculé (jamais ajouté deux fois)
+function syncScores(){
+  const t=totals();
+  players.forEach(p=>{if((p.score||0)!==t[p.name]){p.score=t[p.name];db.from('podium_players').update({score:t[p.name]}).eq('id',p.id).then(()=>{});}});
+}
+async function saveSess(patch){
+  Object.assign(sess,patch);
+  const {error}=await db.from('podium_sessions').update(patch).eq('id',sess.id);
+  if(error)showToast('Erreur : '+error.message);
 }
 
-// ── PLAYERS ──
-async function loadPlayers(){
-  const{data}=await db.from('podium_players').select('*').eq('session_id',sess.id).eq('is_active',true).order('created_at');
-  players=data||[];
-  renderPlayers();
-}
+// ══ DÉROULÉ ══
+function curAnswers(){return curQ?answers.filter(a=>String(a.question_id)===String(curQ.id)):[];}
+function remaining(){const e=st().ends_at;return e?Math.max(0,Math.ceil((e-Date.now())/1000)):(sess?.timer_duration||60);}
 
-function renderPlayers(){
-  const bar=document.getElementById('players-bar');
-  if(!players.length){bar.innerHTML='<span class="no-players">En attente de joueurs…</span>';return;}
-  const submitted=new Set(answers.map(a=>a.player_name));
-  bar.innerHTML=players.map(p=>`
-    <div class="p-chip ${submitted.has(p.name)?'submitted':''}">
-      <div class="p-chip-av">${p.name[0].toUpperCase()}</div>
-      <span>${esc(p.name)}</span>
-      ${submitted.has(p.name)?'<span style="font-size:10px">✓</span>':''}
-      <button class="p-del" onclick="removePlayer('${p.id}',event)" title="Supprimer">✕</button>
-    </div>`).join('');
+async function pickQuestion(id){
+  if(sess.status==='playing'){showToast('Attends la fin du chrono');return;}
+  if(curQ&&sess.status==='reveal'){const d=[...(sess.done_question_ids||[])];if(!d.includes(curQ.id))d.push(curQ.id);sess.done_question_ids=d;}
+  curQ=questions.find(q=>String(q.id)===String(id));
+  await saveSess({current_question_id:curQ.id,status:'waiting',revealed_count:0,done_question_ids:sess.done_question_ids||[],teams:{...st(),ends_at:null,view:'game'}});
+  render();
 }
-
-async function removePlayer(id,e){
-  e.stopPropagation();
-  if(!confirm('Supprimer ce joueur ?'))return;
-  await db.from('podium_players').update({is_active:false}).eq('id',id);
-  players=players.filter(p=>p.id!==id);
-  renderPlayers();pushState();
+function nextQuestion(){
+  const done=new Set([...(sess.done_question_ids||[]),curQ?.id]);
+  const q=questions.find(x=>!done.has(x.id));
+  if(!q){showToast('Toutes les questions ont été jouées');return;}
+  pickQuestion(q.id);
 }
-
-// ── QUESTIONS ──
-function renderQList(){
-  const done=sess.done_question_ids||[];
-  document.getElementById('q-list').innerHTML=questions.map((q,i)=>`
-    <div class="q-item ${curQ?.id===q.id?'active':''} ${done.includes(q.id)?'done':''}" onclick="pickQuestion(${q.id},true)">
-      <div class="q-num">${String(i+1).padStart(2,'0')}</div>
-      <div>
-        <div class="q-text">${esc(q.question)}</div>
-        <div class="q-timer">⏱ ${q.timer_duration||60}s</div>
-      </div>
-    </div>`).join('');
-}
-
-async function pickQuestion(qId,updateDb){
-  curQ=questions.find(q=>String(q.id)===String(qId));
+async function launch(){
   if(!curQ)return;
-  curItems=curQ.podium_items||[];
-  qTimer=curQ.timer_duration||60;
-  revealed=0;
-  document.getElementById('game-q-txt').textContent=curQ.question;
-  document.getElementById('timer-row').style.display='flex';
-  document.getElementById('timer-val').textContent=qTimer+'s';
-  document.getElementById('timer-note').textContent='Défaut : '+(curQ.timer_duration||60)+'s';
-  const{data:ans}=await db.from('podium_answers').select('*').eq('session_id',sess.id).eq('question_id',qId);
-  answers=ans||[];
-  renderPlayers();
-  if(updateDb){
-    await db.from('podium_sessions').update({current_question_id:qId,status:'waiting',revealed_count:0}).eq('id',sess.id);
-    const{data}=await db.from('podium_sessions').select('*').eq('id',sess.id).single();
-    sess=data;
-  }
-  renderQList();renderReveal();setStatus('waiting');updateBtns();
-  pushState('waiting');
+  await db.from('podium_answers').delete().eq('session_id',sess.id).eq('question_id',curQ.id);
+  answers=answers.filter(a=>String(a.question_id)!==String(curQ.id));
+  await saveSess({status:'playing',revealed_count:0,teams:{...st(),ends_at:Date.now()+(sess.timer_duration||60)*1000,view:'game'}});
+  render();
+}
+async function stopTimer(){await saveSess({teams:{...st(),ends_at:Date.now()}});render();}
+async function closeAnswers(){
+  if(closing)return;closing=true;
+  await refresh();
+  await saveSess({status:'reveal',revealed_count:0,teams:{...st(),ends_at:null}});
+  closing=false;render();
+}
+function onTick(){
+  if(!sess||sess.status!=='playing')return;
+  const e=st().ends_at;
+  const allSent=players.length&&players.every(p=>curAnswers().some(a=>a.player_name===p.name));
+  // à 0, on laisse 2 s aux téléphones pour envoyer leur classement
+  if(allSent||(e&&Date.now()>e+2000))closeAnswers();
+  renderTimer();
+}
+async function reveal(i){
+  if(sess.status!=='reveal')return;
+  await saveSess({revealed_count:mask()|(1<<i)});syncScores();render();
+}
+async function revealAll(){await saveSess({revealed_count:FULL});syncScores();render();}
+async function toggleScores(){await saveSess({teams:{...st(),view:st().view==='scores'?'game':'scores'}});render();}
+async function removeTeam(id){
+  const p=players.find(x=>x.id===id);if(!p||!confirm('Retirer '+p.name+' ?'))return;
+  await db.from('podium_players').update({is_active:false}).eq('id',id);refresh();
+}
+function openDurationModal(){document.getElementById('dm-sec').value=sess.timer_duration||60;openModal('duration-modal');}
+async function saveDuration(){
+  const d=Math.max(10,Math.min(300,parseInt(document.getElementById('dm-sec').value)||60));
+  closeModal('duration-modal');await saveSess({timer_duration:d});render();
+  if(sess.status==='playing')showToast('Chrono : '+d+' s à partir de la prochaine question');
+}
+function copyLink(){navigator.clipboard.writeText(joinUrl()).then(()=>showToast('Lien copié')).catch(()=>prompt('Lien :',joinUrl()));}
+
+// ══ RENDU ══
+function render(){renderTeams();renderStage();renderQueue();renderControls();push();}
+function renderTeams(){
+  if(!sess)return;
+  document.getElementById('g-code').textContent=sess.code;
+  const el=document.getElementById('teams');
+  if(!players.length){el.innerHTML='<span class="no-team">En attente des équipes…</span>';return;}
+  const sent=new Set(curAnswers().map(a=>a.player_name));
+  el.innerHTML=players.map((p,i)=>{
+    const s=sess.status==='playing'&&sent.has(p.name);
+    return `<div class="team-chip ${s?'sent':''}"><span class="dot" style="background:${teamColor(i)}"></span>${esc(p.name)}<span class="pts">${p.score||0}</span>${s?'<span class="ok">Validé</span>':''}<button class="del" onclick="removeTeam('${p.id}')">✕</button></div>`;
+  }).join('');
+}
+function renderTimer(){
+  const el=document.getElementById('q-timer');if(!el)return;
+  const r=remaining(),d=sess.timer_duration||60;
+  el.textContent=r;el.className='q-timer'+(r<=5?' urgent':r<=d/3?' warn':'');
+}
+function renderStage(){
+  const el=document.getElementById('stage');if(!sess)return;
+  if(!curQ){el.innerHTML='<div class="idle">Choisis une question dans la colonne de droite.</div>';return;}
+  const m=mask(),ca=curAnswers(),s=sess.status;
+  let head='';
+  if(s==='playing')head=`<div class="q-timer" id="q-timer"></div><div class="q-status">${ca.length} / ${players.length} équipes ont validé</div>`;
+  else if(s==='reveal')head=`<div class="q-status">Clique sur une place pour la dévoiler</div>`;
+  else head=`<div class="q-status">Chrono : ${sess.timer_duration||60} s</div>`;
+  el.innerHTML=`<div class="q-title">${esc(curQ.question)}</div>${head}<div class="rank-list">${curQ.items.map((it,i)=>{
+    const rev=s==='reveal'&&(m&(1<<i));
+    const marks=rev?players.map((p,pi)=>{const a=ca.find(x=>x.player_name===p.name);const ok=a&&String((a.rankings||[])[i])===String(it.id);return `<span class="mark ${ok?'ok':'ko'}" style="${ok?'':''}">${esc(p.name)}</span>`;}).join(''):'';
+    return `<div class="rank-row ${rev?'rev':''} ${s==='reveal'&&!rev?'clickable':''}" ${s==='reveal'&&!rev?`onclick="reveal(${i})"`:''}>
+      <div class="rank-n">${i+1}</div>${it.image_url?`<img class="rank-img" src="${esc(it.image_url)}" alt="">`:''}
+      <div class="rank-body"><div class="rank-name">${esc(it.name)}</div>${it.detail?`<div class="rank-detail">${esc(it.detail)}</div>`:''}</div>
+      <div class="rank-marks">${marks||(s==='reveal'?'<span class="rank-hint">Dévoiler</span>':'')}</div></div>`;
+  }).join('')}</div>`;
+  renderTimer();
+}
+function renderQueue(){
+  const done=new Set(sess?.done_question_ids||[]);
+  document.getElementById('queue-list').innerHTML=questions.map((q,i)=>{
+    const a=curQ&&q.id===curQ.id;
+    return `<div class="ql-item ${a?'active':''} ${done.has(q.id)&&!a?'done':''}" ${a?'':`onclick="pickQuestion(${q.id})"`}>${a?'<span class="ql-tag">En cours</span>':done.has(q.id)?'<span class="ql-tag">Jouée</span>':''}${esc(q.question)}</div>`;
+  }).join('')||'<div class="empty">Aucune question.</div>';
+}
+function renderControls(){
+  document.getElementById('btn-duration').textContent='Chrono : '+(sess.timer_duration||60)+' s';
+  document.getElementById('btn-scores').textContent=st().view==='scores'?'Revenir à la question sur l\'écran TV':'Classement sur l\'écran TV';
+  const c=document.getElementById('ctrl-main'),s=sess.status;
+  if(!curQ)c.innerHTML='';
+  else if(s==='waiting')c.innerHTML=`<button class="aq-btn aq-btn-podium" onclick="launch()" ${players.length?'':'disabled'}>Lancer le chrono</button>`;
+  else if(s==='playing')c.innerHTML=`<button class="aq-btn aq-btn-ghost" onclick="stopTimer()">Arrêter le chrono</button>`;
+  else c.innerHTML=(mask()===FULL?'':`<button class="aq-btn aq-btn-ghost" onclick="revealAll()">Tout dévoiler</button>`)+`<button class="aq-btn aq-btn-podium" onclick="nextQuestion()">Question suivante</button>`;
 }
 
-function adjTimer(d){qTimer=Math.max(10,Math.min(300,qTimer+d));document.getElementById('timer-val').textContent=qTimer+'s';}
+// ══ ÉCRAN TV ══
+function state(){
+  if(!sess)return {active:false};
+  const ca=curAnswers(),s=sess.status,m=mask();
+  return {active:true,code:sess.code,url:joinUrl(),status:s,view:st().view||'game',endsAt:st().ends_at,duration:sess.timer_duration||60,mask:m,
+    question:curQ?{id:curQ.id,text:curQ.question,items:curQ.items.map(it=>({id:it.id,name:it.name,detail:it.detail,image_url:it.image_url}))}:null,
+    teams:players.map((p,i)=>{const a=ca.find(x=>x.player_name===p.name);
+      return {name:p.name,color:i%6+1,score:p.score||0,sent:!!a,qpts:a?points(a,curQ,m):0,
+        ranking:s==='reveal'&&a?(a.rankings||[]).map((id,k)=>m&(1<<k)?id:null):null};})};
+}
+function push(){const s=state();try{bc&&bc.postMessage(s);}catch(e){}try{localStorage.setItem('aq_podium',JSON.stringify(s));}catch(e){}}
+function openSpectator(){push();window.open('spectateur-podium.html','podium_tv');}
 
-async function launchQuestion(){
-  if(!curQ)return;
-  await db.from('podium_sessions').update({status:'playing',timer_duration:qTimer}).eq('id',sess.id);
-  const{data}=await db.from('podium_sessions').select('*').eq('id',sess.id).single();
-  sess=data;
-  setStatus('playing');updateBtns();pushState('playing');
-  toast('Question lancée ▶');
+// ══ BACK OFFICE ══
+function renderAdmin(){
+  document.getElementById('admin-count').textContent=questions.length+' questions';
+  document.getElementById('admin-list').innerHTML=questions.map(q=>`<div class="a-card"><div class="a-body"><div class="a-q">${esc(q.question)}</div><div class="a-items">${q.items.map((it,i)=>`${i+1}. ${esc(it.name)}${it.detail?' ('+esc(it.detail)+')':''}`).join(' · ')}</div></div>
+    <div class="a-actions"><button class="aq-btn aq-btn-ghost aq-btn-sm" onclick="openQModal(${q.id})">Modifier</button><button class="aq-btn aq-btn-danger aq-btn-sm" onclick="deleteQuestion(${q.id})">Supprimer</button></div></div>`).join('')||'<div class="empty">Aucune question.</div>';
+}
+function openQModal(id){
+  editingQ=id?questions.find(q=>q.id===id):null;
+  document.getElementById('qm-title').textContent=editingQ?'Modifier la question':'Nouvelle question';
+  document.getElementById('qm-q').value=editingQ?.question||'';
+  document.getElementById('qm-items').innerHTML=[0,1,2,3,4].map(i=>{const it=editingQ?.items[i]||{};
+    return `<div class="item-row"><span class="n">${i+1}</span><input class="modal-input" id="qm-n${i}" value="${esc(it.name||'')}"><input class="modal-input" id="qm-d${i}" value="${esc(it.detail||'')}"><input class="modal-input" id="qm-i${i}" value="${esc(it.image_url||'')}"></div>`;}).join('');
+  openModal('q-modal');
+}
+async function saveQuestion(){
+  const text=document.getElementById('qm-q').value.trim();
+  const items=[0,1,2,3,4].map(i=>({name:document.getElementById('qm-n'+i).value.trim(),detail:document.getElementById('qm-d'+i).value.trim()||null,image_url:document.getElementById('qm-i'+i).value.trim()||null,correct_rank:i+1}));
+  if(!text||items.some(it=>!it.name)){showToast('Il faut la question et les 5 éléments');return;}
+  let qid=editingQ?.id;
+  if(qid){await db.from('podium_questions').update({question:text}).eq('id',qid);await db.from('podium_items').delete().eq('question_id',qid);}
+  else{const so=Math.max(0,...questions.map(q=>q.sort_order||0))+1;const {data,error}=await db.from('podium_questions').insert({question:text,sort_order:so,timer_duration:60}).select().single();if(error){showToast('Erreur : '+error.message);return;}qid=data.id;}
+  const {error}=await db.from('podium_items').insert(items.map(it=>({...it,question_id:qid})));
+  if(error){showToast('Erreur : '+error.message);return;}
+  closeModal('q-modal');await loadQuestions();if(curQ)curQ=questions.find(q=>q.id===curQ.id)||null;renderAdmin();showToast('Enregistré');
+}
+async function deleteQuestion(id){
+  if(!confirm('Supprimer cette question ?'))return;
+  await db.from('podium_items').delete().eq('question_id',id);await db.from('podium_questions').delete().eq('id',id);
+  await loadQuestions();renderAdmin();
 }
 
-function renderReveal(){
-  if(!curQ)return;
-  document.getElementById('game-content').innerHTML=`<div class="rev-list">
-    ${curItems.map((it,i)=>{
-      const isRev=i<revealed;
-      return`<div class="rev-item ${isRev?'revealed':''}" id="rv-${i}">
-        <div class="rev-rank">${i+1}</div>
-        ${it.image_url?`<img class="rev-img" src="${it.image_url}" alt="">`:''}
-        ${isRev
-          ?`<div><div class="rev-name">${esc(it.name)}</div>${it.detail?`<div class="rev-detail">${esc(it.detail)}</div>`:''}</div>`
-          :'<div class="rev-line"></div>'}
-      </div>`;
-    }).join('')}
-  </div>`;
-}
-
-async function revealNext(){
-  if(revealed>=curItems.length){toast('Tout révélé');return;}
-  revealed++;
-  await db.from('podium_sessions').update({revealed_count:revealed}).eq('id',sess.id);
-  renderReveal();updateBtns();pushState('reveal');
-}
-
-async function revealAll(){
-  revealed=curItems.length;
-  await db.from('podium_sessions').update({revealed_count:revealed}).eq('id',sess.id);
-  renderReveal();updateBtns();pushState('reveal');
-}
-
-async function calcScores(){
-  // Calculer points par joueur
-  for(const ans of answers){
-    let pts=0;
-    (ans.rankings||[]).forEach((itemId,i)=>{if(String(itemId)===String(curItems[i]?.id))pts++;});
-    if(pts===curItems.length)pts+=2; // bonus parfait
-    const p=players.find(x=>x.name===ans.player_name);
-    if(p){const ns=(p.score||0)+pts;await db.from('podium_players').update({score:ns}).eq('id',p.id);p.score=ns;}
-  }
-  await loadPlayers();
-  // Afficher le classement
-  const sorted=[...players].sort((a,b)=>b.score-a.score);
-  document.getElementById('game-content').innerHTML=`
-    <div style="font-family:'Exo 2',sans-serif;font-size:13px;font-weight:800;font-style:italic;text-transform:uppercase;letter-spacing:.06em;color:var(--podium);margin-bottom:12px">🏆 Classement</div>
-    ${sorted.map((p,i)=>`<div class="score-row">
-      <div class="score-medal">${i===0?'🥇':i===1?'🥈':i===2?'🥉':i+1}</div>
-      <div class="score-name">${esc(p.name)}</div>
-      <div class="score-pts">${p.score||0} pts</div>
-    </div>`).join('')}`;
-  setStatus('scores');updateBtns();pushState('scores');
-}
-
-async function nextQuestion(){
-  if(!curQ)return;
-  const done=[...(sess.done_question_ids||[])];
-  if(!done.includes(curQ.id))done.push(curQ.id);
-  await db.from('podium_sessions').update({done_question_ids:done,status:'waiting',current_question_id:null,revealed_count:0}).eq('id',sess.id);
-  const{data}=await db.from('podium_sessions').select('*').eq('id',sess.id).single();
-  sess=data;curQ=null;curItems=[];answers=[];revealed=0;
-  document.getElementById('game-q-txt').textContent='Sélectionnez une question →';
-  document.getElementById('timer-row').style.display='none';
-  document.getElementById('game-content').innerHTML='<div class="aq-waiting" style="min-height:180px"><svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1"><path d="M18 20V10"/><path d="M12 20V4"/><path d="M6 20v-6"/></svg>Sélectionnez une question →</div>';
-  renderQList();setStatus('waiting');updateBtns();pushState('waiting');
-  toast('Prêt pour la suivante');
-}
-
-function setStatus(s){
-  const el=document.getElementById('status-badge');
-  const labels={waiting:'En attente',playing:'En cours',reveal:'Révélation',scores:'Scores'};
-  el.textContent=labels[s]||s;el.className='status-badge '+s;
-}
-
-function updateBtns(){
-  const hasQ=!!curQ,status=sess?.status,allRev=revealed>=curItems.length;
-  document.getElementById('btn-launch').style.display=hasQ&&status==='waiting'?'inline-flex':'none';
-  document.getElementById('btn-rev-next').style.display=hasQ&&status!=='waiting'&&!allRev?'inline-flex':'none';
-  document.getElementById('btn-rev-all').style.display=hasQ&&status!=='waiting'&&!allRev?'inline-flex':'none';
-  document.getElementById('btn-scores').style.display=hasQ&&allRev?'inline-flex':'none';
-  document.getElementById('btn-next-q').style.display=hasQ?'inline-flex':'none';
-}
-
-// ── POLLING ──
-function startPolling(){
-  if(pollInt)clearInterval(pollInt);
-  pollInt=setInterval(async()=>{
-    if(!sess)return;
-    const[sRes,pRes]=await Promise.all([
-      db.from('podium_sessions').select('*').eq('id',sess.id).single(),
-      db.from('podium_players').select('*').eq('session_id',sess.id).eq('is_active',true).order('created_at')
-    ]);
-    if(sRes.data)sess=sRes.data;
-    if(pRes.data)players=pRes.data;
-    if(curQ){
-      const{data:ans}=await db.from('podium_answers').select('*').eq('session_id',sess.id).eq('question_id',curQ.id);
-      if(ans)answers=ans;
-    }
-    renderPlayers();
-    pushState(sess.status==='playing'?'playing':'waiting');
-  },2500);
-}
-
-// ── SPECTATOR ──
-function getState(view){
-  return{
-    view:view||sess?.status||'waiting',
-    code:sess?.code,
-    question:curQ?.question||null,
-    question_id:curQ?.id,
-    items:curItems,
-    players:players.map(p=>({name:p.name,score:p.score||0,submitted:answers.some(a=>a.player_name===p.name)})),
-    revealed_count:revealed,
-    answers:answers.map(a=>({player_name:a.player_name,rankings:a.rankings}))
-  };
-}
-function pushState(view){
-  const state=getState(view);
-  try{localStorage.setItem('aq_podium',JSON.stringify(state));}catch(e){}
-  try{const bc=new BroadcastChannel('aq_podium');bc.postMessage(state);bc.close();}catch(e){}
-}
-function openSpectateur(){pushState();window.open('spectateur-podium.html','_blank');}
-
-function copyLink(){
-  const url=`${location.origin}${location.pathname.replace('podium.html','podium-joueur.html')}?code=${sess?.code}`;
-  navigator.clipboard.writeText(url).then(()=>toast('Lien copié ✓','success')).catch(()=>prompt('Copie ce lien :',url));
-}
-
-function confirmQuit(){if(pollInt)clearInterval(pollInt);sess=null;curQ=null;loadSessions();showView('selector');}
-
+document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.modal-backdrop.open').forEach(m=>m.classList.remove('open'));});
 init();
 </script>
 </body>
