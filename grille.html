@@ -141,9 +141,10 @@ body{display:flex;flex-direction:column}
 .img-card-replace:hover{border-color:var(--border3);color:var(--text)}
 .img-card-del{border-color:rgba(252,165,165,.45);color:var(--red)}
 .img-card-del:hover{background:var(--red-bg)}
-.diff-selector{display:flex;gap:3px}
-.diff-star{font-size:14px;cursor:pointer;opacity:.25;color:var(--grille)}
-.diff-star.active{opacity:1}
+.diff-selector{display:flex;gap:8px}
+.diff-btn{background:transparent;border:1px solid var(--border2);color:var(--text3);border-radius:8px;padding:4px 10px;font-size:12px;font-weight:600;cursor:pointer}
+.diff-btn:hover{border-color:var(--border3);color:var(--text)}
+.diff-btn.active{background:var(--grille);border-color:var(--grille);color:var(--grille-strong)}
 .saved-toast{position:fixed;bottom:20px;right:24px;background:var(--bg3);border:1px solid var(--border2);font-size:13px;padding:8px 14px;border-radius:8px;opacity:0;transition:opacity .3s;pointer-events:none}
 .saved-toast.show{opacity:1}
 </style>
@@ -410,8 +411,8 @@ function renderBoEditor(t) {
             <input class="img-card-label" value="${aqEsc(img.label||'')}" placeholder="Nom de la réponse…" onblur="saveImageLabel(${img.id},this.value)" onkeydown="if(event.key==='Enter')this.blur()">
             <div style="display:flex;align-items:center;gap:8px">
               
-              <div class="diff-selector" title="Niveau de difficulté">
-                ${[1,2,3,4,5].map(n=>`<span class="diff-star ${(img.difficulty||1)>=n?'active':''}" onclick="saveDifficulty(${img.id},${n},this)">★</span>`).join('')}
+              <div class="diff-selector">
+                ${[1,2].map(n=>`<button class="diff-btn ${Math.min(img.difficulty||1,2)===n?'active':''}" onclick="saveDifficulty(${img.id},${n},this)">Niveau ${n}</button>`).join('')}
               </div>
             </div>
           </div>
@@ -462,9 +463,7 @@ async function saveDifficulty(id, level, starEl) {
   await db.from('images').update({ difficulty: level }).eq('id', id);
   const t = themes.find(x => x.id === currentThemeId);
   if (t) { const img = t.images.find(i => i.id === id); if (img) img.difficulty = level; }
-  // Mettre à jour visuellement
-  const stars = starEl.parentElement.querySelectorAll('.diff-star');
-  stars.forEach((s, i) => s.classList.toggle('active', i < level));
+  starEl.parentElement.querySelectorAll('.diff-btn').forEach((b, i) => b.classList.toggle('active', i + 1 === level));
   showSaved();
 }
 
@@ -688,13 +687,15 @@ function openTeamModal(id){
 }
 function pickTeam(team){
   currentTeam=team; closeModal('team-modal');
-  currentPlayTheme=gameThemes.find(t=>t.id===pendingThemeId);
+  const th=gameThemes.find(t=>t.id===pendingThemeId);
+  currentPlayTheme={...th,images:shuffle(th.images||[])};
   const tag=document.getElementById('cd-team'); tag.textContent=teamName(team); tag.className='team-tag t'+team;
   document.getElementById('cd-theme').textContent=currentPlayTheme.name;
   document.getElementById('cd-sub').textContent=(currentPlayTheme.images||[]).length+' images · '+TIMER_TOTAL+'s';
   aqBroadcast('grille',{view:'countdown',theme:currentPlayTheme.name,team,names:teamNames,s1:scores[0],s2:scores[1]});
   showView('countdown');
 }
+function shuffle(a){a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
 function cancelCountdown(){currentPlayTheme=null;showView('grid');pushSpectatorGrid();}
 
 // ── JEU ───────────────────────────────────────────
