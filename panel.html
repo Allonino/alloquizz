@@ -6,7 +6,7 @@
 <title>Le Panel</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
-<link rel="stylesheet" href="theme.css?v=2">
+<link rel="stylesheet" href="theme.css?v=3">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 html,body{height:100%;overflow:hidden}
@@ -18,7 +18,7 @@ body{display:flex;flex-direction:column}
 #view-selector{padding:32px 40px 48px;gap:24px;max-width:900px;margin:0 auto;width:100%;overflow-y:auto}
 .sel-title{font-size:28px;font-weight:800;}
 .sel-title span{color:var(--panel)}
-.aq-nav-sep{width:1px;height:20px;background:var(--border2);margin:0 4px}
+.aq-nav-sep{width:1px;height:20px;background:var(--border2)}
 .sel-subtitle{font-size:13px;color:var(--text3);margin-top:6px}
 .session-row{display:flex;align-items:center;gap:16px;background:rgba(255,255,255,.03);border:1px solid var(--border);border-radius:var(--radius-lg);padding:14px 18px;transition:all .2s;cursor:default}
 .session-row:hover{background:var(--panel-bg);border-color:var(--panel-border)}
@@ -85,10 +85,10 @@ body{display:flex;flex-direction:column}
 .master-ans-pts{font-weight:800;color:rgba(255,200,0,.6);font-size:13px}
 
 /* ── CONTROLS ── */
-.game-controls{padding:12px 20px 14px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;border-top:1px solid var(--border);gap:8px;background:var(--bg2)}
+.game-controls{padding:12px 20px 14px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;border-top:1px solid var(--border);gap:16px;background:var(--bg2)}
 .game-controls .aq-btn-sm{padding:7px 11px}
-.ctrl-left,.ctrl-right{display:flex;gap:8px;align-items:center}
-.ctrl-center{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:center}
+.ctrl-left,.ctrl-right{display:flex;gap:16px;align-items:center}
+.ctrl-center{display:flex;gap:16px;align-items:center;flex-wrap:wrap;justify-content:center}
 
 /* ── SIDEBAR ── */
 .questions-sidebar{width:260px;flex-shrink:0;border-left:1px solid var(--border);display:flex;flex-direction:column;background:rgba(0,0,0,.15);overflow:hidden}
@@ -131,7 +131,7 @@ body{display:flex;flex-direction:column}
 #view-admin{padding:32px 40px 48px;gap:20px;max-width:900px;margin:0 auto;width:100%;overflow-y:auto}
 .admin-title{font-size:24px;font-weight:800;color:var(--panel)}
 .admin-questions{display:flex;flex-direction:column;gap:10px}
-.q-card{background:rgba(255,255,255,.03);border:1px solid var(--border);border-radius:var(--radius-lg);padding:16px 20px;display:flex;align-items:center;gap:14px;cursor:default;transition:border-color .2s}
+.q-card{background:rgba(255,255,255,.03);border:1px solid var(--border);border-radius:var(--radius-lg);padding:16px 20px;display:flex;align-items:center;gap:16px;cursor:default;transition:border-color .2s}
 .q-card:hover{border-color:var(--panel-border)}
 .q-card-num{font-size:18px;font-weight:800;color:var(--panel-border);min-width:28px}
 .q-card-text{flex:1;font-size:14px;font-weight:500}
@@ -165,7 +165,7 @@ body{display:flex;flex-direction:column}
 .modal-ans-pts{width:72px;background:var(--panel-bg);border:1px solid var(--panel-border);border-radius:8px;padding:9px 10px;font-size:13px;color:var(--panel);font-family:inherit;outline:none;text-align:center;transition:border-color .2s}
 .modal-ans-pts:focus{border-color:var(--panel)}
 .modal-hint{font-size:12px;color:var(--text3);text-align:center;padding:4px 0}
-.modal-footer{display:flex;justify-content:flex-end;gap:10px;padding:16px 24px;border-top:1px solid var(--border)}
+.modal-footer{display:flex;justify-content:flex-end;gap:16px;padding:16px 24px;border-top:1px solid var(--border)}
 .save-mode-toggle{display:flex;gap:8px;padding:10px 0 2px}
 .save-mode-btn{flex:1;padding:9px 12px;border-radius:var(--radius);font-size:12px;font-weight:700;cursor:pointer;border:1px solid var(--border2);background:transparent;color:var(--text3);font-family:inherit;transition:all .2s;text-align:center}
 .save-mode-btn.active-temp{background:rgba(255,180,0,.1);border-color:rgba(255,180,0,.4);color:rgba(255,180,0,.9)}
@@ -189,7 +189,7 @@ body{display:flex;flex-direction:column}
 .hint-choice.selected{border-color:var(--panel);background:var(--panel-bg)}
 .hint-choice-title{font-size:13px;font-weight:700;color:var(--text);margin-bottom:4px}
 .hint-choice-preview{font-size:18px;font-weight:800;color:var(--panel)}
-.hint-modal-footer{display:flex;gap:8px;justify-content:flex-end}
+.hint-modal-footer{display:flex;gap:16px;justify-content:flex-end}
 
 </style>
 </head>
@@ -269,7 +269,7 @@ body{display:flex;flex-direction:column}
         </div>
         <div class="game-q-center">
           <div class="game-q-label">Question</div>
-          <div class="game-q-text" id="game-q-text">—</div>
+          <div class="game-q-text" id="game-q-text">-</div>
           <div style="display:flex;align-items:center;justify-content:center;gap:8px;margin-top:6px">
             <div class="game-q-panel-desc" id="game-q-panel-desc"></div>
             <button class="game-q-edit-btn" id="btn-edit-q" onclick="openEditCurrentQuestion()">Modifier</button>
@@ -343,7 +343,7 @@ body{display:flex;flex-direction:column}
       </div>
       <div class="modal-field">
         <label class="modal-label">Description du panel <span style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--text3)">(facultatif)</span></label>
-        <textarea class="modal-textarea" id="modal-q-desc" placeholder="Ex: Hommes 18-35 ans, France — 500 répondants"></textarea>
+        <textarea class="modal-textarea" id="modal-q-desc" placeholder="Ex: Hommes 18-35 ans, France - 500 répondants"></textarea>
       </div>
       <div class="modal-answers-grid" id="modal-answers-grid"></div>
       <div class="modal-hint" id="modal-hint">Remplissez les 6 réponses avec leurs points.</div>
@@ -479,8 +479,8 @@ async function loadSessions() {
         <div class="session-themes">${names[0]} vs ${names[1]}</div>
         <div class="session-meta">${date} · ${s.status==='in_progress'?'En cours':'Terminée'}</div>
       </div>
-      <div class="session-scores"><span style="color:var(--t1)">${sc[0]}</span><span style="color:var(--text3)"> — </span><span style="color:var(--t2)">${sc[1]}</span></div>
-      <div style="display:flex;gap:8px">
+      <div class="session-scores"><span style="color:var(--t1)">${sc[0]}</span><span style="color:var(--text3)"> - </span><span style="color:var(--t2)">${sc[1]}</span></div>
+      <div style="display:flex;gap:16px">
         ${s.status==='in_progress'?`<button class="aq-btn aq-btn-panel aq-btn-sm" onclick="resumeSession('${s.id}')">Reprendre →</button>`:`<button class="aq-btn aq-btn-ghost aq-btn-sm" style="opacity:.5;cursor:default">Terminée</button>`}
         <button class="aq-btn aq-btn-danger aq-btn-sm" onclick="deleteSession('${s.id}')">✕</button>
       </div>
@@ -640,7 +640,7 @@ function revealAnswer(idx) {
   updateScoreUI(); renderMasterSheet();
   // Auto-switch équipe
   currentTeam = currentTeam===1?2:1; updateTurnUI();
-  autoSave(); showToast('✓ +'+currentAnswers[idx].points+' pts — à '+( currentTeam===1?document.getElementById('name-t1').textContent:document.getElementById('name-t2').textContent)); pushSpectator();
+  autoSave(); showToast('✓ +'+currentAnswers[idx].points+' pts - à '+( currentTeam===1?document.getElementById('name-t1').textContent:document.getElementById('name-t2').textContent)); pushSpectator();
 }
 
 function setTurn(team){currentTeam=team;updateTurnUI();pushSpectator();}
@@ -807,7 +807,7 @@ function wrongAnswer(){
   const prevTeamName = currentTeam===1?document.getElementById('name-t1').textContent:document.getElementById('name-t2').textContent;
   currentTeam = currentTeam===1?2:1; updateTurnUI();
   setTimeout(()=>pushSpectator(),2100);
-  showToast('Mauvaise réponse ('+prevTeamName+') — à '+(currentTeam===1?document.getElementById('name-t1').textContent:document.getElementById('name-t2').textContent));
+  showToast('Mauvaise réponse ('+prevTeamName+') - à '+(currentTeam===1?document.getElementById('name-t1').textContent:document.getElementById('name-t2').textContent));
 }
 
 let startingTeam2 = 1;
@@ -906,7 +906,7 @@ init();
 <div id="hint-modal" style="display:none" class="hint-modal-backdrop" onclick="if(event.target===this)closeHintModal()">
   <div class="hint-modal-box">
     <div class="hint-modal-title">Donner un indice</div>
-    <div class="hint-ans-name" id="hint-ans-name">—</div>
+    <div class="hint-ans-name" id="hint-ans-name">-</div>
     <div class="hint-choices">
       <div class="hint-choice" id="hint-choice-letter" onclick="selectHintType('letter')">
         <div class="hint-choice-title">Première lettre</div>

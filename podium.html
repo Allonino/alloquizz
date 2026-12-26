@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>AlloQuizz — Le Podium</title>
+<title>AlloQuizz - Le Podium</title>
 <link href="https://fonts.googleapis.com/css2?family=Exo+2:ital,wght@0,400;0,700;0,800;1,800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -136,7 +136,7 @@ body{display:flex;flex-direction:column}
       <div class="game-top">
         <div>
           <div style="font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.1em;font-weight:700;margin-bottom:2px">Code</div>
-          <div class="game-code-big" id="game-code">—</div>
+          <div class="game-code-big" id="game-code">-</div>
         </div>
         <button class="copy-btn" onclick="copyLink()">🔗 Copier le lien joueur</button>
         <div class="game-q-area">
@@ -189,7 +189,7 @@ body{display:flex;flex-direction:column}
 <div id="new-modal" class="modal-bg" style="display:none" onclick="if(event.target===this)closeNewModal()">
   <div class="modal-box">
     <div class="modal-title">Nouvelle partie</div>
-    <label class="modal-label">Code (optionnel — laisse vide pour générer)</label>
+    <label class="modal-label">Code (optionnel - laisse vide pour générer)</label>
     <input class="modal-input" id="ng-code" placeholder="Ex: QUIZ" maxlength="6" oninput="this.value=this.value.toUpperCase()">
     <div class="modal-footer">
       <button class="aq-btn aq-btn-ghost" onclick="closeNewModal()">Annuler</button>
@@ -228,7 +228,7 @@ async function init(){
 async function loadSessions(){
   const{data}=await db.from('podium_sessions').select('*').order('created_at',{ascending:false}).limit(20);
   const list=document.getElementById('sessions-list');
-  if(!data?.length){list.innerHTML='<div style="color:var(--text3);font-size:13px;padding:32px;text-align:center">Aucune partie — crée-en une !</div>';return;}
+  if(!data?.length){list.innerHTML='<div style="color:var(--text3);font-size:13px;padding:32px;text-align:center">Aucune partie - crée-en une !</div>';return;}
   list.innerHTML=data.map(s=>{
     const date=new Date(s.created_at).toLocaleDateString('fr-FR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
     return`<div class="sess-row">

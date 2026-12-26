@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<title>AlloQuizz — Joueurs</title>
+<title>AlloQuizz - Joueurs</title>
 <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
@@ -66,7 +66,7 @@ body{background:#06060d;color:#f0f0f5;font-family:'Syne',sans-serif;height:100vh
       <div class="score-lbl" id="sublbl-s2" style="display:none">total</div>
     </div>
   </div>
-  <div class="timer-val ok" id="sp-timer">—</div>
+  <div class="timer-val ok" id="sp-timer">-</div>
 </div>
 
 <div class="main">
@@ -88,7 +88,7 @@ body{background:#06060d;color:#f0f0f5;font-family:'Syne',sans-serif;height:100vh
   <!-- Countdown -->
   <div class="cd-wrap" id="view-countdown" style="display:none">
     <div class="cd-team" id="sp-cd-team">Équipe 1</div>
-    <div class="cd-theme" id="sp-cd-theme">—</div>
+    <div class="cd-theme" id="sp-cd-theme">-</div>
     <div class="cd-sub">Préparez-vous !</div>
   </div>
 
@@ -117,7 +117,7 @@ function applyState(s) {
   // Theme
   document.getElementById('sp-theme').textContent = s.theme || 'En attente…';
 
-  // Scores — grid mode: show global big. play mode: show round big + global small
+  // Scores - grid mode: show global big. play mode: show round big + global small
   const isPlay = s.view === 'play';
   const main1 = document.getElementById('sp-main1');
   const main2 = document.getElementById('sp-main2');
@@ -152,7 +152,7 @@ function applyState(s) {
     te.textContent = s.timer;
     te.className = 'timer-val ' + (s.timer>20?'ok':s.timer>10?'warn':'urgent');
   } else {
-    te.textContent = '—'; te.className = 'timer-val ok';
+    te.textContent = '-'; te.className = 'timer-val ok';
   }
 
   // View routing
@@ -179,7 +179,7 @@ function applyState(s) {
   } else if(s.view === 'countdown') {
     showView('countdown');
     document.body.style.background = '#06060d';
-    document.getElementById('sp-cd-theme').textContent = s.theme||'—';
+    document.getElementById('sp-cd-theme').textContent = s.theme||'-';
     const tb = document.getElementById('sp-cd-team');
     tb.textContent = 'Équipe '+(s.team||1);
     tb.style.background = s.team===2 ? 'rgba(255,107,157,0.15)' : 'rgba(79,158,255,0.15)';

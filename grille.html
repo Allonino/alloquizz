@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>AlloQuizz — La Grille</title>
+<title>AlloQuizz - La Grille</title>
 <link href="https://fonts.googleapis.com/css2?family=Exo+2:ital,wght@0,400;0,700;0,800;1,800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -280,7 +280,7 @@ body { display: flex; flex-direction: column; }
   <div id="game-countdown" style="display:none;flex:1;background:var(--bg)">
     <div class="countdown-wrap">
       <div class="aq-team-badge t1" id="countdown-team-badge">Équipe 1</div>
-      <div class="countdown-theme" id="countdown-theme-name">—</div>
+      <div class="countdown-theme" id="countdown-theme-name">-</div>
       <div class="countdown-sub" id="countdown-img-count"></div>
       <div style="display:flex;gap:10px;margin-top:8px">
         <button class="aq-btn aq-btn-ghost" onclick="cancelCountdown()">← Annuler</button>
@@ -295,7 +295,7 @@ body { display: flex; flex-direction: column; }
       <div class="play-header">
         <div>
           <div class="play-theme-lbl">Thème en cours</div>
-          <div class="play-theme-name" id="play-theme-name">—</div>
+          <div class="play-theme-name" id="play-theme-name">-</div>
         </div>
         <div class="aq-team-badge t1" id="play-team-badge">Équipe 1</div>
         <div style="display:flex;align-items:center;gap:8px">
@@ -326,7 +326,7 @@ body { display: flex; flex-direction: column; }
         </div>
         <div class="answer-panel">
           <div class="answer-lbl">Réponse</div>
-          <div class="answer-text" id="answer-text"><span class="answer-empty">—</span></div>
+          <div class="answer-text" id="answer-text"><span class="answer-empty">-</span></div>
           <div class="answer-divider"></div>
           <div class="answer-lbl">Progression</div>
           <div class="prog-dots" id="progress-dots"></div>
@@ -430,7 +430,7 @@ function switchTab(tab) {
 // ── BACK-OFFICE ────────────────────────────────────
 function renderSidebar() {
   const list = document.getElementById('theme-list');
-  if (!themes.length) { list.innerHTML = '<div style="padding:16px;text-align:center;font-size:12px;color:var(--text3)">Aucun thème — crée-en un</div>'; return; }
+  if (!themes.length) { list.innerHTML = '<div style="padding:16px;text-align:center;font-size:12px;color:var(--text3)">Aucun thème - crée-en un</div>'; return; }
   list.innerHTML = themes.map(t => `
     <div class="aq-sidebar-item ${currentThemeId===t.id?'active':''}" onclick="selectTheme(${t.id})">
       <span class="aq-sidebar-item-num">${(t.images||[]).length}</span>
@@ -622,7 +622,7 @@ function showSaved() {
 // ── SELECTOR ──────────────────────────────────────
 function renderSelector() {
   const c = document.getElementById('selector-themes');
-  if (!themes.length) { c.innerHTML = '<div style="color:var(--text3);font-size:13px;text-align:center;padding:40px">Aucun thème disponible — crée-en un dans le back-office</div>'; return; }
+  if (!themes.length) { c.innerHTML = '<div style="color:var(--text3);font-size:13px;text-align:center;padding:40px">Aucun thème disponible - crée-en un dans le back-office</div>'; return; }
   c.innerHTML = themes.map(t => `
     <div class="sel-card ${selectedForGame.has(t.id)?'selected':''}" onclick="toggleSelect(${t.id})">
       <div class="sel-card-name">${t.name}</div>
@@ -735,7 +735,7 @@ function updateImgUI() {
   } else {
     document.getElementById('play-img').style.display = 'none';
     document.getElementById('play-placeholder').style.display = 'flex';
-    document.getElementById('answer-text').innerHTML = '<span class="answer-empty">—</span>';
+    document.getElementById('answer-text').innerHTML = '<span class="answer-empty">-</span>';
   }
   const st = imgStatuses[currentImgIdx];
   const stEl = document.getElementById('img-status');

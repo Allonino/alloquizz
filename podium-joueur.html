@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-<title>Le Podium — Joueur</title>
+<title>Le Podium - Joueur</title>
 <link href="https://fonts.googleapis.com/css2?family=Exo+2:ital,wght@0,400;0,700;0,800;1,800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -126,7 +126,7 @@ body{min-height:100vh;display:flex;flex-direction:column;overflow-x:hidden;backg
   <div class="drag-area" id="drag-area"></div>
   <div class="submit-bar">
     <button class="btn btn-podium" id="btn-ready" onclick="markReady()">✓ Valider mon classement</button>
-    <div class="submitted-msg" id="msg-submitted">✓ Classement envoyé — En attente des autres…</div>
+    <div class="submitted-msg" id="msg-submitted">✓ Classement envoyé - En attente des autres…</div>
   </div>
 </div>
 
@@ -351,7 +351,7 @@ async function autoSubmit(){
   isReady=true;
   await submitRankings();
   showView('v-done');
-  toast('Temps écoulé — classement envoyé automatiquement');
+  toast('Temps écoulé - classement envoyé automatiquement');
 }
 
 async function submitRankings(){

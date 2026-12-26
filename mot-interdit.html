@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Le Mot Interdit — Maître du jeu</title>
+<title>Le Mot Interdit - Maître du jeu</title>
 <link href="https://fonts.googleapis.com/css2?family=Exo+2:ital,wght@0,400;0,700;0,800;1,800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
@@ -140,7 +140,7 @@ body{font-family:'DM Sans',sans-serif;display:flex;flex-direction:column}
       <div class="score-lbl" id="lbl-t1">Équipe 1</div>
       <div class="score-val t1c" id="score-t1">0</div>
     </div>
-    <div class="score-sep">—</div>
+    <div class="score-sep">-</div>
     <div class="score-block">
       <div class="score-lbl" id="lbl-t2">Équipe 2</div>
       <div class="score-val t2c" id="score-t2">0</div>
@@ -215,7 +215,7 @@ body{font-family:'DM Sans',sans-serif;display:flex;flex-direction:column}
           <button class="btn-timer btn-play" id="btn-play" onclick="startTimer()" title="Démarrer">▶</button>
           <button class="btn-timer btn-stop" id="btn-pause" onclick="pauseTimer()" title="Pause">⏸</button>
         </div>
-        <div class="timer-display timer-ok" id="timer-display">—</div>
+        <div class="timer-display timer-ok" id="timer-display">-</div>
         <div class="timer-controls">
           <button class="btn-timer btn-reset" onclick="resetTimer()" title="Réinitialiser">↺</button>
           <div class="timer-edit">
@@ -340,7 +340,7 @@ function selectWord(id) {
   updateTimerDisplay();
   renderWordCard();
   renderWordList();
-  document.getElementById('round-lbl').textContent = 'Mot sélectionné — Démarrez le chrono !';
+  document.getElementById('round-lbl').textContent = 'Mot sélectionné - Démarrez le chrono !';
   broadcast();
 }
 

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Le Podium — Spectateur</title>
+<title>Le Podium - Spectateur</title>
 <link href="https://fonts.googleapis.com/css2?family=Exo+2:ital,wght@0,400;0,700;0,800;1,800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -163,7 +163,7 @@ function applyState(s){
   document.getElementById('sp-main').innerHTML=`<div class="s-lobby">
     <img src="https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(url)}&bgcolor=06060d&color=f472b6&margin=6" style="width:160px;height:160px;border-radius:12px">
     <div>
-      <div class="lobby-code">${s.code||'—'}</div>
+      <div class="lobby-code">${s.code||'-'}</div>
       <div class="lobby-hint">Rejoindre sur podium-joueur</div>
     </div>
     <div class="players-grid">
@@ -224,7 +224,7 @@ function updateReveal(items,players,answers,revealed){
       const ok=String(itemId)===String(it.id);
       tc.className='tc '+(ans?(ok?'ok':'ko'):'ko');
       const nm=tc.querySelector('.tcnm');
-      if(nm)nm.textContent=(ans?(ok?'✓ ':'✗ '):'— ')+esc(item?.name||'?');
+      if(nm)nm.textContent=(ans?(ok?'✓ ':'✗ '):'- ')+esc(item?.name||'?');
       if(item?.image_url){const sq=tc.querySelector('.tcsq');if(sq)sq.style.background=`url('${item.image_url}') center/cover`;}
     });
   }

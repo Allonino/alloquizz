@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════
-   Nino — DA sombre des jeux
+   Nino - DA sombre des jeux
    Chargé après styles.css par les jeux refaits.
    Même esprit que l'accueil : Inter, formes simples, couleurs pastel des cartes.
    ═══════════════════════════════════════════ */
@@ -68,6 +68,7 @@ body {
 button, input, textarea, select { font-family: inherit; }
 
 /* ── HEADER ── */
+.aq-nav-actions { gap: 16px; }
 .aq-nav {
   height: var(--nav-h);
   padding: 0 24px;

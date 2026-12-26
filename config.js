@@ -1,4 +1,4 @@
-/* config.js — AlloQuizz shared utilities */
+/* config.js - AlloQuizz shared utilities */
 
 const AQ_URL = 'https://tsneytqibltnjarajcll.supabase.co';
 const AQ_KEY = 'sb_publishable_yxIJa12tOnd1UqEkdo7p_Q_7SwjwZH1';
