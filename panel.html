@@ -61,7 +61,7 @@ body{display:flex;flex-direction:column}
 
 /* ── ANSWERS BOARD ── */
 .answers-board{flex:1;display:flex;align-items:center;justify-content:center;padding:12px 24px;overflow-y:auto}
-.answers-grid{width:100%;max-width:680px;display:flex;flex-direction:column;gap:0}
+.answers-grid{width:100%;max-width:1000px;display:flex;flex-direction:column;gap:0}
 .ans-scene{margin-bottom:10px;display:flex;align-items:center;gap:10px;height:62px}
 .ans-card-inner{width:100%;height:62px;position:relative;transform-style:preserve-3d;transition:transform .5s cubic-bezier(.16,1,.3,1);cursor:pointer}
 .ans-card-inner.flipped{transform:rotateX(180deg)}
@@ -71,9 +71,12 @@ body{display:flex;flex-direction:column}
 .ans-face-front.revealed-t1{background:var(--t1-bg);border-color:var(--t1-border)}
 .ans-face-front.revealed-t2{background:var(--t2-bg);border-color:var(--t2-border)}
 .ans-face-front.revealed-t0{background:rgba(255,255,255,.04);border-color:var(--border2)}
-.master-hint{width:180px;flex-shrink:0;display:flex;align-items:center;gap:8px;padding:0 10px;height:62px;background:rgba(255,200,0,.04);border:1px solid rgba(255,200,0,.1);border-radius:12px}
-.master-hint-text{flex:1;font-size:13px;font-weight:600;color:rgba(255,200,0,.55);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.master-hint-pts{font-size:14px;font-weight:800;color:rgba(255,200,0,.4);flex-shrink:0}
+.master-hint{width:330px;flex-shrink:0;display:flex;align-items:center;gap:16px;padding:0 12px 0 16px;height:62px;background:var(--bg2);border:1px solid var(--border);border-radius:14px}
+.master-hint-text{flex:1;min-width:0;font-size:14px;font-weight:600;color:var(--text2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.master-hint-pts{font-size:15px;font-weight:700;color:var(--text);flex-shrink:0;font-variant-numeric:tabular-nums}
+.master-hint-actions{display:flex;gap:16px;flex-shrink:0}
+.master-hint.done{opacity:.4}
+.master-hint.done .master-hint-actions{visibility:hidden}
 
 /* ── MASTER SHEET ── */
 .master-sheet{margin:0 24px;padding:10px 16px;background:rgba(255,200,0,.04);border:1px solid rgba(255,200,0,.15);border-radius:var(--radius-lg);display:none;flex-shrink:0}
@@ -612,17 +615,19 @@ function renderAnswers() {
           </div>
         </div>
       </div>
-      <div class="master-hint">
+      <div class="master-hint${revealed?' done':''}" id="master-hint-${i}">
         <div class="master-hint-text">${a.answer}</div>
         <div class="master-hint-pts">${a.points}</div>
-        <div style="display:flex;flex-direction:column;gap:4px;flex-shrink:0">
-          <button onclick="event.stopPropagation();revealNoTeamIdx(${i})" style="background:none;border:1px solid rgba(255,200,0,.2);color:rgba(255,200,0,.5);border-radius:6px;padding:2px 7px;font-size:11px;cursor:pointer;white-space:nowrap" title="Révéler sans équipe">Révéler</button>
-          ${!revealed?`<button onclick="event.stopPropagation();openHintModal(${i})" style="background:none;border:1px solid rgba(192,132,252,.25);color:rgba(192,132,252,.6);border-radius:6px;padding:2px 7px;font-size:11px;cursor:pointer;white-space:nowrap" title="Donner un indice">Indice</button>`:''}
+        <div class="master-hint-actions">
+          <button class="aq-btn aq-btn-ghost aq-btn-sm" onclick="event.stopPropagation();revealNoTeamIdx(${i})">Révéler</button>
+          <button class="aq-btn aq-btn-ghost aq-btn-sm" onclick="event.stopPropagation();openHintModal(${i})">Indice</button>
         </div>
       </div>
     </div>`;
   }).join('');
 }
+
+function refreshHint(i){const el=document.getElementById('master-hint-'+i);if(el)el.classList.toggle('done',currentAnswers[i].revealedBy!==null);}
 
 function revealAnswer(idx) {
   if(currentAnswers[idx].revealedBy!==null) return;
@@ -633,7 +638,7 @@ function revealAnswer(idx) {
   front.classList.add('revealed-t'+currentTeam);
   front.querySelectorAll('div[style*="color"]').forEach(el => { if(el.style.color!=='var(--text)') el.style.color=color; });
   document.getElementById('ans-card-'+idx).classList.add('flipped');
-  playGoodSound(); scores[currentTeam-1]+=currentAnswers[idx].points;
+  playGoodSound(); scores[currentTeam-1]+=currentAnswers[idx].points; refreshHint(idx);
   lastReveal = {idx, team: prevTeam, points: currentAnswers[idx].points};
   const undoBtn = document.getElementById('btn-undo');
   if(undoBtn) undoBtn.disabled = false;
@@ -675,7 +680,7 @@ function switchQuestion(questionId) {
 }
 
 function revealNoTeam(){const idx=currentAnswers.findIndex(a=>a.revealedBy===null);if(idx===-1){showToast('Tout révélé');return;}revealNoTeamIdx(idx);}
-function revealNoTeamIdx(idx){if(currentAnswers[idx].revealedBy!==null)return;currentAnswers[idx].revealedBy=0;const front=document.getElementById('ans-front-'+idx);front.classList.add('revealed-t0');document.getElementById('ans-card-'+idx).classList.add('flipped');playRevealNoTeamSound();renderMasterSheet();pushSpectator();autoSave();showToast('Réponse révélée');}
+function revealNoTeamIdx(idx){if(currentAnswers[idx].revealedBy!==null)return;currentAnswers[idx].revealedBy=0;const front=document.getElementById('ans-front-'+idx);front.classList.add('revealed-t0');document.getElementById('ans-card-'+idx).classList.add('flipped');playRevealNoTeamSound();refreshHint(idx);renderMasterSheet();pushSpectator();autoSave();showToast('Réponse révélée');}
 function endCurrentQuestion(){if(currentQuestion){doneQuestionIds.add(currentQuestion.id);renderSidebar();showToast('Question terminée ✓');}}
 
 async function saveSession(silent) {
@@ -895,7 +900,7 @@ function undoLastPoint() {
   lastReveal = null;
   const undoBtn = document.getElementById('btn-undo');
   if(undoBtn) undoBtn.disabled = true;
-  updateScoreUI(); renderMasterSheet(); pushSpectator(); autoSave();
+  refreshHint(idx); updateScoreUI(); renderMasterSheet(); pushSpectator(); autoSave();
   showToast('↩ Point annulé');
 }
 
