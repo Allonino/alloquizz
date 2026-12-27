@@ -7,7 +7,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script src="stable.js"></script>
 <link rel="stylesheet" href="styles.css">
-<link rel="stylesheet" href="theme.css?v=4">
+<link rel="stylesheet" href="theme.css?v=9">
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <style>
 html{zoom:1.2}
@@ -18,7 +18,7 @@ body{display:flex;flex-direction:column}
 .timer{flex:1;text-align:center;font-size:60px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1}
 .timer.warn{color:#facc15}.timer.urgent{color:#f87171}
 .qr{display:flex;align-items:center;gap:14px;margin-left:auto}
-.qr .box{background:#fff;border-radius:12px;padding:6px;width:96px;height:96px}
+.qr .box{background:#fff;border-radius:8px;padding:6px;width:96px;height:96px}
 .qr .box svg{width:100%;height:100%;display:block}
 .qr .code{font-size:13px;color:var(--text3);text-align:right}
 .qr .code b{display:block;font-size:26px;letter-spacing:.12em;color:var(--text)}
@@ -31,7 +31,7 @@ main{flex:1;display:flex;flex-direction:column;align-items:center;justify-conten
 .tb .ok{color:inherit;font-weight:800}
 .tb.wait{color:var(--text3)}
 .join-big{display:flex;align-items:center;gap:56px}
-.join-big .box{background:#fff;border-radius:20px;padding:14px;width:340px;height:340px}
+.join-big .box{background:#fff;border-radius:8px;padding:14px;width:340px;height:340px}
 .join-big .box svg{width:100%;height:100%;display:block}
 .join-big .txt{font-size:28px;font-weight:700;color:var(--text2)}
 .join-big .txt b{display:block;font-size:96px;letter-spacing:.12em;color:var(--jp);line-height:1.1}
@@ -50,11 +50,11 @@ main{flex:1;display:flex;flex-direction:column;align-items:center;justify-conten
 .row .nm span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .row .ans{font-size:22px;font-weight:800;text-align:right;font-variant-numeric:tabular-nums}
 .row .ans.none{font-size:15px;color:var(--text3);font-weight:600}
-.track{position:relative;height:26px;border-radius:6px;background:rgba(255,255,255,.04);overflow:hidden}
-.bar{position:absolute;left:0;top:0;bottom:0;border-radius:6px;background:rgba(248,113,113,.35);transition:width .6s cubic-bezier(.2,.8,.2,1)}
+.track{position:relative;height:26px;border-radius:8px;background:rgba(255,255,255,.04);overflow:hidden}
+.bar{position:absolute;left:0;top:0;bottom:0;border-radius:8px;background:rgba(248,113,113,.35);transition:width .6s cubic-bezier(.2,.8,.2,1)}
 .bar.best{background:rgba(74,222,128,.45)}
 .track .gap{position:absolute;left:10px;top:50%;transform:translateY(-50%);font-size:14px;font-weight:800;color:#fff;white-space:nowrap}
-.tag{font-size:12px;font-weight:800;padding:3px 8px;border-radius:6px;margin-left:8px}
+.tag{font-size:12px;font-weight:800;padding:3px 8px;border-radius:8px;margin-left:8px}
 .tag.ok{background:rgba(74,222,128,.2);color:#bbf7d0}
 .tag.far{background:rgba(248,113,113,.2);color:#fecaca}
 .row .pt{font-size:15px;font-weight:800;color:#4ade80;text-align:right}

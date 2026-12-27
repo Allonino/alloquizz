@@ -7,8 +7,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script src="stable.js"></script>
 <link rel="stylesheet" href="styles.css">
-<link rel="stylesheet" href="theme.css?v=7">
+<link rel="stylesheet" href="theme.css?v=9">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="mixe-common.js"></script>
 <style>
 html,body{min-height:100%}
@@ -16,7 +18,6 @@ body{display:flex;flex-direction:column}
 .top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px;border-bottom:1px solid var(--border);background:var(--bg2);position:sticky;top:0;z-index:5}
 .top .t{font-size:17px;font-weight:800;color:var(--mixe)}
 .top .me{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700}
-.top .me .dot{width:10px;height:10px;border-radius:50%;background:var(--tc)}
 .top .me .sc{color:var(--text3)}
 main{flex:1;padding:20px 18px 40px;display:flex;flex-direction:column;gap:20px;max-width:560px;width:100%;margin:0 auto}
 h2{font-size:22px;font-weight:800;margin:0}
@@ -31,20 +32,20 @@ h2{font-size:22px;font-weight:800;margin:0}
 .row{display:flex;gap:16px;align-items:center}
 .btn-full{width:100%;justify-content:center}
 .list{display:flex;flex-direction:column;gap:8px}
-.item{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:8px;border:1px solid var(--border);background:rgba(255,255,255,.03);font-size:15px;font-weight:600}
+.item{display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:8px;border:1px solid var(--border);background:rgba(255,255,255,.03);font-size:15px;font-weight:600}
 .item .x{flex:1;min-width:0}
 .item .sub{font-size:13px;font-weight:500;color:var(--text3);margin-top:2px}
 .item input{flex:1;background:transparent;border:none;color:var(--text);font:inherit;outline:none;min-width:0}
 .del{background:none;border:none;color:var(--text3);font-size:15px;cursor:pointer;padding:4px 8px}
-.tcard{padding:14px;border-radius:8px;border:1px solid color-mix(in srgb,var(--tc) 55%,transparent);background:color-mix(in srgb,var(--tc) 8%,transparent);display:flex;flex-direction:column;gap:10px}
+.tcard{padding:14px 16px;border-radius:8px;border:1px solid color-mix(in srgb,var(--tc) 55%,transparent);background:color-mix(in srgb,var(--tc) 8%,transparent);display:flex;flex-direction:column;gap:10px}
 .tcard .hd{display:flex;align-items:center;gap:10px;font-size:16px;font-weight:800}
 .tcard .hd .nm{flex:1;color:var(--tc)}
 .tcard .pl{font-size:15px;font-weight:600;color:var(--text2)}
 .tcard.pick{width:100%;font:inherit;color:inherit;text-align:left;cursor:pointer}
-.tdot{width:12px;height:12px;border-radius:50%;background:var(--tc);flex-shrink:0}
-.tag{font-size:12px;font-weight:700;padding:3px 8px;border-radius:8px;background:rgba(255,255,255,.06);color:var(--text3)}
+.tag{font-size:13px;font-weight:800;padding:4px 10px;border-radius:8px;background:rgba(255,255,255,.06);color:var(--text3)}
+.tag.good{background:var(--mixe);color:var(--mixe-strong)}
 .tag.ok{background:rgba(74,222,128,.14);color:#4ade80}
-.card{padding:16px;border-radius:8px;border:1px solid var(--border2);background:rgba(255,255,255,.03);display:flex;flex-direction:column;gap:14px}
+.card{padding:14px 16px;border-radius:8px;border:1px solid var(--border2);background:rgba(255,255,255,.03);display:flex;flex-direction:column;gap:14px}
 .stepper{display:flex;align-items:center;gap:8px}
 .stepper button{flex:1;height:40px;padding:0;border-radius:8px;border:1px solid var(--border);background:rgba(255,255,255,.03);color:var(--text2);font:inherit;font-size:15px;font-weight:600;cursor:pointer}
 .stepper span{flex:1.4;text-align:center;font-size:34px;font-weight:800;color:var(--mixe);font-variant-numeric:tabular-nums}
@@ -52,8 +53,27 @@ h2{font-size:22px;font-weight:800;margin:0}
 .select{width:100%;background:rgba(255,255,255,.05);border:1px solid var(--border2);border-radius:8px;padding:12px 14px;font-size:15px;color:var(--text);outline:none;font-family:inherit}
 .select option{background:#18181b}
 .games{display:flex;flex-direction:column;gap:8px}
-.gcard{width:100%;padding:16px;border-radius:8px;border:1px solid var(--border2);background:rgba(255,255,255,.03);color:var(--text3);font:inherit;font-size:15px;font-weight:700;text-align:left;display:flex;align-items:center}
+.gcard{width:100%;padding:14px 16px;border-radius:8px;border:1px solid var(--border2);background:rgba(255,255,255,.03);color:var(--text3);font:inherit;font-size:15px;font-weight:700;text-align:left;display:flex;align-items:center}
 button.gcard{cursor:pointer}
+.giveup{position:fixed;left:0;right:0;bottom:0;z-index:4;display:flex;flex-direction:column;gap:8px;padding:12px 18px calc(12px + env(safe-area-inset-bottom));background:var(--bg2);border-top:1px solid var(--border)}
+.giveup .aq-btn{max-width:524px;margin:0 auto}
+main:has(.giveup){padding-bottom:110px}
+.tchip{font-size:13px;font-weight:800;padding:4px 10px;border-radius:8px;color:#fff;background:color-mix(in srgb,var(--tc) 45%,transparent);border:1px solid var(--tc)}
+.num{width:28px;height:28px;flex-shrink:0;border-radius:8px;background:rgba(255,255,255,.08);color:var(--text);font-size:15px;font-weight:800;display:flex;align-items:center;justify-content:center}
+.gcard.on .num{background:var(--mixe);color:var(--mixe-strong)}
+.lmap{width:100%;height:44vh;border-radius:8px;overflow:hidden;border:1px solid var(--border2);background:#0b1a2a}
+.lmap.sm{height:38vh}
+.zbar{display:flex;align-items:center;gap:12px}
+.zb{width:44px;height:44px;flex-shrink:0;border-radius:8px;border:1px solid var(--border2);background:rgba(255,255,255,.04);color:var(--text);font:inherit;font-size:22px;font-weight:700;cursor:pointer}
+.zbar input{flex:1;accent-color:var(--mixe);height:28px}
+.leaflet-control-attribution{font-size:9px!important;line-height:1.4;background:rgba(0,0,0,.3)!important;color:rgba(255,255,255,.45)!important;padding:0 4px!important}
+.pin{width:22px;height:22px;border-radius:50%;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.5);box-sizing:border-box}
+.gcard.pick{gap:12px;color:var(--text);font-weight:600;line-height:1.4}
+.gcard.good{border-color:#4ade80;background:rgba(74,222,128,.14);color:#4ade80}
+.gcard.good .num{background:#4ade80;color:#0b2e17}
+.gcard.dim{opacity:.35}
+.gcard.bad{border-color:#f87171;background:rgba(248,113,113,.12);color:#f87171}
+.gcard.bad .num{background:#f87171;color:#3a0d0d}
 .gcard.on{border-color:var(--mixe);background:var(--mixe-bg);color:var(--mixe)}
 /* Manche */
 .game-name{font-size:13px;font-weight:800;color:var(--mixe)}
@@ -63,11 +83,14 @@ button.gcard{cursor:pointer}
 .chrono.low{color:var(--red)}
 .big-input{font-size:28px;font-weight:800;text-align:center;padding:16px}
 .unit{font-size:18px;font-weight:700;color:var(--text2)}
-.res{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:8px;border:1px solid var(--border);font-size:16px;font-weight:700}
+.res{display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:8px;border:1px solid var(--border);font-size:16px;font-weight:700}
 .res.win{border:2px solid var(--tc);background:color-mix(in srgb,var(--tc) 14%,transparent)}
 .res .v{margin-left:auto;font-variant-numeric:tabular-nums}
-.rmsg{padding:10px 14px;border-radius:8px;background:rgba(239,68,68,.12);color:#fca5a5;font-size:15px;font-weight:700}
+.rmsg{padding:14px 16px;border-radius:8px;background:rgba(239,68,68,.12);color:#fca5a5;font-size:15px;font-weight:700}
 .rmsg.ok{background:rgba(74,222,128,.14);color:#4ade80}
+.intro{display:flex;flex-direction:column;gap:12px;padding:8px 0}
+.intro h2{font-size:28px}
+.rule{font-size:17px;font-weight:500;line-height:1.5;color:var(--text2)}
 .answer{font-size:30px;font-weight:800;text-align:center;color:var(--mixe)}
 /* Fenêtres (même DA que les autres jeux) */
 .modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.7);backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
@@ -156,13 +179,13 @@ function closePlayers(){document.getElementById('pl-modal').classList.remove('sh
 function renderPlayersModal(){const m=document.getElementById('pl-modal');document.getElementById('pl-edit').innerHTML=m.classList.contains('show')?playersHtml(myId,true):'';}
 
 /* ── Programme (équipe qui a créé la partie) ── */
-function prog(){const p=ST.s.program;return p&&Array.isArray(p.games)?p:{games:Object.keys(GAMES),total:10};}
+function prog(){const p=ST.s.program;return p&&Array.isArray(p.games)?p:{games:Object.keys(GAMES).filter(k=>!GAMES[k].off),total:10};}
 async function setProg(p){busy=true;await db.from('mix_sessions').update({program:p}).eq('id',ST.s.id);ST.s.program=p;busy=false;render();}
 function toggleGame(k){const p=JSON.parse(JSON.stringify(prog()));p.games=p.games.includes(k)?p.games.filter(x=>x!==k):[...p.games,k];setProg(p);}
 function stepTotal(d){const p={...prog()};p.total=Math.max(1,Math.min(60,(p.total||10)+d));setProg(p);}
 function programHtml(edit){
   const p=prog();
-  const rows=`<div class="games">${Object.entries(GAMES).map(([k,g])=>edit
+  const rows=`<div class="games">${Object.entries(GAMES).filter(([k,g])=>!g.off).map(([k,g])=>edit
       ?`<button class="gcard ${p.games.includes(k)?'on':''}" onclick="toggleGame('${k}')">${esc(g.name)}</button>`
       :`<div class="gcard ${p.games.includes(k)?'on':''}">${esc(g.name)}</div>`).join('')}</div>`;
   return `<div class="card"><div class="lbl" style="margin:0">Manches</div>${edit?`<div class="stepper"><button onclick="stepTotal(-5)" ${p.total<=1?'disabled':''}>-5</button><button onclick="stepTotal(-1)" ${p.total<=1?'disabled':''}>-1</button><span>${p.total}</span><button onclick="stepTotal(1)">+1</button><button onclick="stepTotal(5)">+5</button></div>`:`<div class="total">${p.total}</div>`}
@@ -176,18 +199,28 @@ async function launch(){
   busy=true;
   const p=prog();const steps=await buildSteps(p);
   if(!steps.length){busy=false;alert('Le programme est vide');return;}
-  await db.from('mix_sessions').update({status:'playing',steps,step:0,phase:'play',result:null,ends_at:new Date(Date.now()+stepSeconds(steps[0])*1000).toISOString()}).eq('id',ST.s.id).eq('status','players');
+  await db.from('mix_sessions').update({status:'playing',steps,step:0,phase:'intro',result:null,ends_at:null}).eq('id',ST.s.id).eq('status','players');
   busy=false;tick();
+}
+// vrai ou faux : toucher une proposition la sélectionne, « Valider » l'envoie (définitif)
+let pickSel=null,pickStep=-1;
+function selPick(i){pickSel=i;pickStep=ST.s.step;render();}
+async function sendPick(i){
+  if(i==null||ST.s.phase!=='play'||Date.now()>=new Date(ST.s.ends_at).getTime())return;
+  busy=true;await db.from('mix_answers').upsert({session_id:ST.s.id,team_id:myId,step:ST.s.step,answer:{v:i}},{onConflict:'session_id,team_id,step'});busy=false;tick();
 }
 async function sendAnswer(){
   const e=document.getElementById('ans');const v=e.value.replace(',','.').replace(/\s/g,'');if(v===''||isNaN(Number(v)))return;
+  if(ST.s.phase!=='play'||Date.now()>=new Date(ST.s.ends_at).getTime())return;
+  // timeline : une année après J.-C., sans décimale
+  if(ST.s.steps[ST.s.step].item.year&&!(Number.isInteger(Number(v))&&Number(v)>0&&Number(v)<=9999))return;
   busy=true;typing=false;
   await db.from('mix_answers').upsert({session_id:ST.s.id,team_id:myId,step:ST.s.step,answer:{v:Number(v)}},{onConflict:'session_id,team_id,step'});
   busy=false;tick();
 }
 /* Le Mixed : on tape un nom, le téléphone cherche parmi les sons encore ouverts */
 let raceMsg=null,lockUntil=0;
-// mauvaise réponse : la saisie est bloquée 3 s, pour ne pas tenter tous les noms au hasard
+// mauvaise réponse : la saisie est bloquée 5 s, pour ne pas tenter tous les noms au hasard
 function lockTick(){const e=document.getElementById('ans'),b=document.getElementById('ans-go');if(!e||!b)return;const l=Math.ceil((lockUntil-Date.now())/1000);if(l>0){e.disabled=true;b.disabled=true;b.textContent=l+' s';setTimeout(lockTick,200);}else{e.disabled=false;b.textContent='Valider';b.disabled=!e.value.trim();e.focus();}}
 async function sendGuess(){
   if(Date.now()<lockUntil)return;
@@ -195,13 +228,14 @@ async function sendGuess(){
   const step=ST.s.steps[ST.s.step],own=raceOwners(ST.answers),mine=ST.answers.find(a=>a.team_id===myId);
   const myFound=new Set(((mine&&mine.answer&&mine.answer.found)||[]).map(f=>f.id));
   const tr=findTrack(v,step.item.tracks);
-  if(!tr){raceMsg={ok:false,t:'Pas trouvé : '+v};lockUntil=Date.now()+3000;}
+  if(ST.s.phase!=='play'||Date.now()>=new Date(ST.s.ends_at).getTime()){raceMsg={ok:false,t:'Temps écoulé'};}
+  else if(!tr){raceMsg={ok:false,t:'Pas trouvé : '+v};lockUntil=Date.now()+5000;}
   else if(myFound.has(tr.id)){raceMsg={ok:false,t:'Déjà trouvé : '+labelTrack(tr)};}
   else if(own[tr.id]&&Date.now()-own[tr.id].t>RACE_GRACE){raceMsg={ok:false,t:'Trop tard, déjà trouvé : '+labelTrack(tr)};}
   else{
     busy=true;
     const found=[...((mine&&mine.answer&&mine.answer.found)||[]),{id:tr.id,t:Date.now()}];
-    await db.from('mix_answers').upsert({session_id:ST.s.id,team_id:myId,step:ST.s.step,answer:{found}},{onConflict:'session_id,team_id,step'});
+    await db.from('mix_answers').upsert({session_id:ST.s.id,team_id:myId,step:ST.s.step,answer:{...((mine&&mine.answer)||{}),found}},{onConflict:'session_id,team_id,step'});
     busy=false;raceMsg={ok:true,t:'Trouvé : '+labelTrack(tr)+(own[tr.id]?' (+1)':' (+2)')};
   }
   e.value='';e.focus();renderRace();lockTick();tick();
@@ -211,9 +245,56 @@ function renderRace(){
   const l=document.getElementById('race-list'),m=document.getElementById('race-msg');if(!l||!ST)return;
   const step=ST.s.steps[ST.s.step],own=raceOwners(ST.answers);
   m.innerHTML=raceMsg?`<div class="rmsg ${raceMsg.ok?'ok':''}">${esc(raceMsg.t)}</div>`:'';
+  const gv=document.getElementById('race-give');if(gv){const h=giveHtml();if(gv._h!==h){gv._h=h;gv.innerHTML=h;}}
   l.innerHTML=step.item.tracks.map(tr=>{const o=own[tr.id];if(!o)return `<div class="item"><span class="x" style="color:var(--text3)">?</span></div>`;const i=ST.teams.findIndex(x=>x.id===o.team);
-    return `<div class="item"><div class="x">${esc(labelTrack(tr))}<div class="sub" style="color:${teamColor(i)};font-weight:700">${esc(ST.teams[i]?.name||'')}</div></div></div>`;}).join('');
+    const sub=subTrack(tr);return `<div class="item"><div class="x">${esc(labelTrack(tr))}${sub?`<div class="sub">${esc(sub)}</div>`:''}</div><span style="color:${teamColor(i)};font-weight:700;flex-shrink:0">${esc(ST.teams[i]?.name||'')}</span></div>`;}).join('');
 }
+/* Le zoom : on tape ce que montre l'image ; mauvaise réponse = saisie bloquée 5 s */
+let findMsg='',findStep=-1;
+function setFindMsg(h){findMsg=h;findStep=ST.s.step;const m=document.getElementById('find-msg');if(m)m.innerHTML=h;}
+async function sendFind(){
+  if(Date.now()<lockUntil)return;
+  const e=document.getElementById('ans'),v=e.value.trim();if(!v)return;
+  const step=ST.s.steps[ST.s.step];
+  if(ST.s.phase!=='play'||Date.now()>=new Date(ST.s.ends_at).getTime()){setFindMsg('<div class="rmsg">Temps écoulé</div>');return;}
+  if(!zoomMatch(v,step.item)){setFindMsg(`<div class="rmsg">Pas trouvé : ${esc(v)}</div>`);lockUntil=Date.now()+5000;e.value='';lockTick();return;}
+  busy=true;typing=false;
+  await db.from('mix_answers').upsert({session_id:ST.s.id,team_id:myId,step:ST.s.step,answer:{...(myAns()||{}),v:step.item.answer,t:Date.now()}},{onConflict:'session_id,team_id,step'});
+  busy=false;tick();
+}
+/* La carte : un toucher place le point, « Valider » l'envoie ; à la fin du chrono, le point placé est envoyé */
+let mapSel=null;
+function playMap(step){
+  const el=document.getElementById('lmap');if(!el||el._map)return;const m=newMap(el,step.item);let mk=null;
+  const put=ll=>{if(mk)mk.setLatLng(ll);else mk=L.marker(ll,{icon:pin(cssVar(teamColor(myIndex())))}).addTo(m);const b=document.getElementById('map-go');if(b)b.disabled=false;};
+  if(mapSel&&mapSel.step===ST.s.step)put([mapSel.lat,mapSel.lng]);
+  // barre de zoom sous la carte, tenue à jour quand on zoome avec les doigts
+  const zr=document.getElementById('zr'),sync=()=>{if(zr)zr.value=m.getZoom();};m.on('zoomend',sync);setTimeout(sync,60);
+  m.on('click',e=>{const ll=e.latlng.wrap();mapSel={lat:ll.lat,lng:ll.lng,step:ST.s.step};put(ll);});
+  setTimeout(()=>m.invalidateSize(),50);
+}
+function zoomTo(z){const m=document.getElementById('lmap')?._map;if(m)m.setZoom(Number(z),{animate:false});}
+function zoomBy(d){const m=document.getElementById('lmap')?._map;if(m)m.setZoom(Math.round(m.getZoom())+d);}
+async function sendMap(){
+  const s=ST.s,item=s.steps[s.step].item;if(!mapSel||mapSel.step!==s.step||s.phase!=='play'||Date.now()>=new Date(s.ends_at).getTime())return;
+  busy=true;await db.from('mix_answers').upsert({session_id:s.id,team_id:myId,step:s.step,answer:{...(myAns()||{}),v:Math.round(kmBetween(mapSel,item)),lat:mapSel.lat,lng:mapSel.lng}},{onConflict:'session_id,team_id,step'});busy=false;tick();
+}
+let mapAuto=-1;
+setInterval(()=>{const s=ST&&ST.s;if(!s||s.phase!=='play'||!mapSel||mapSel.step!==s.step||mapAuto===s.step)return;const a=myAns();if(a&&a.v!=null)return;
+  if(new Date(s.ends_at).getTime()-Date.now()<=700){mapAuto=s.step;sendMap();}},100);
+/* Abandon : l'équipe peut continuer à jouer ; quand toutes les équipes ont abandonné, la manche passe */
+function myAns(){const a=ST.answers.find(x=>x.team_id===myId);return (a&&a.answer)||null;}
+function giveHtml(){
+  const me_=myAns(),on=!!(me_&&me_.giveup),n=ST.answers.filter(a=>a.answer&&a.answer.giveup).length;
+  // collé en bas de l'écran
+  return `<div class="giveup">${n?`<div class="muted" style="text-align:center">Abandon : ${n} / ${ST.teams.length} équipes</div>`:''}<button class="aq-btn aq-btn-ghost btn-full" onclick="giveUp(${!on})">${on?'Annuler l\'abandon':'Abandonner'}</button></div>`;
+}
+async function giveUp(v){
+  if(ST.s.phase!=='play')return;busy=true;
+  await db.from('mix_answers').upsert({session_id:ST.s.id,team_id:myId,step:ST.s.step,answer:{...(myAns()||{}),giveup:v}},{onConflict:'session_id,team_id,step'});
+  busy=false;tick();
+}
+async function goStart(){busy=true;await startStep(ST);busy=false;tick();}
 async function goNext(){busy=true;await nextStep(ST);busy=false;tick();}
 
 /* ── Affichage ── */
@@ -266,12 +347,20 @@ function render(force){
   }
   // partie en cours
   const step=s.steps[s.step],g=GAMES[step.kind],mine=ST.answers.find(a=>a.team_id===myId);
+  if(s.phase==='intro'){
+    setMain(main,`<div class="intro"><div class="game-name">Manche ${s.step+1} / ${s.steps.length}</div><h2>${esc(g.name)}</h2><div class="rule">${esc(g.rule||'')}</div></div><button class="aq-btn aq-btn-mixe btn-full" onclick="goStart()">Commencer</button>`);
+    return;
+  }
   const head=`<div class="row" style="justify-content:space-between"><span class="game-name">${esc(g.name)} · ${s.step+1} / ${s.steps.length}</span><button class="aq-btn aq-btn-ghost aq-btn-sm" onclick="openPlayers()">Joueurs</button></div>
     ${step.item.image?`<img class="qimg" src="${esc(step.item.image)}" onerror="this.remove()" alt="">`:''}<div class="q">${esc(step.item.q)}</div>`;
+  if(s.phase==='question'){
+    setMain(main,(g.type==='race'?`<span class="game-name">${esc(g.name)} · ${s.step+1} / ${s.steps.length}</span><div class="q">${esc(step.item.theme)}</div>`:head)+`<button class="aq-btn aq-btn-mixe btn-full" onclick="goStart()">Lancer le chrono</button>`);
+    return;
+  }
   if(g.type==='race'){
     if(s.phase==='play'){
       main.dataset.step=String(s.step);raceMsg=null;
-      setMain(main,head+`<div class="chrono" id="chrono"></div><div class="row"><input class="field" id="ans" placeholder="Titre, artiste, film…" autocomplete="off" onfocus="typing=true" onblur="typing=false" onkeydown="if(event.key==='Enter')sendGuess()"><button class="aq-btn aq-btn-mixe" id="ans-go" onclick="sendGuess()">Valider</button></div><div id="race-msg"></div><div class="list" id="race-list"></div>`);
+      setMain(main,head+`<div class="chrono" id="chrono"></div><div class="row"><input class="field" id="ans" placeholder="Titre, artiste, film…" autocomplete="off" onfocus="typing=true" onblur="typing=false" onkeydown="if(event.key==='Enter')sendGuess()"><button class="aq-btn aq-btn-mixe" id="ans-go" onclick="sendGuess()">Valider</button></div><div id="race-msg"></div><div class="list" id="race-list"></div><div id="race-give"></div>`);
       renderRace();return;
     }
     main.dataset.step='';
@@ -281,19 +370,59 @@ function render(force){
       <button class="aq-btn aq-btn-mixe btn-full" onclick="goNext()">${s.step+1>=s.steps.length?'Voir le classement':'Suivant'}</button>`);
     return;
   }
+  if(g.type==='find'&&s.phase==='play'){
+    const found=mine&&mine.answer&&mine.answer.v!=null;
+    setMain(main,head+`<div class="chrono" id="chrono"></div>`+(found
+      ?`<div class="card" style="text-align:center"><div class="muted">Trouvé</div><div class="answer">${esc(step.item.answer)}</div><div class="muted">En attente des autres équipes…</div></div>`
+      :`<div class="row"><input class="field" id="ans" placeholder="Votre réponse" autocomplete="off" onfocus="typing=true" onblur="typing=false" onkeydown="if(event.key==='Enter')sendFind()"><button class="aq-btn aq-btn-mixe" id="ans-go" data-for="ans" onclick="sendFind()">Valider</button></div><div id="find-msg">${findStep===s.step?findMsg:''}</div>${giveHtml()}`));
+    if(!found&&Date.now()<lockUntil)lockTick();
+    return;
+  }
+  if(g.type==='find'){
+    const r=s.result||{answers:{},points:{}},order=[...ST.teams].sort((a,b)=>((r.points||{})[b.id]||0)-((r.points||{})[a.id]||0));
+    setMain(main,head+`<img class="qimg" src="${esc(step.item.zoom)}" onerror="this.remove()" alt=""><div class="card" style="text-align:center"><div class="muted">Bonne réponse</div><div class="answer">${esc(step.item.answer)}</div></div>
+      <div class="list">${order.map(x=>{const p=(r.points||{})[x.id];return `<div class="res ${p?'win':''}" style="--tc:${teamColor(ST.teams.indexOf(x))}"><span>${esc(x.name)}${p?' +'+p:''}</span><span class="v">${p?'Trouvé':esc(answerText(step,r.answers[x.id]))}</span></div>`;}).join('')}</div>
+      <button class="aq-btn aq-btn-mixe btn-full" onclick="goNext()">${s.step+1>=s.steps.length?'Voir le classement':'Suivant'}</button>`);
+    return;
+  }
+  if(step.item.map&&s.phase==='play'){
+    if(mine&&mine.answer&&mine.answer.v!=null){setMain(main,head+`<div class="chrono" id="chrono"></div><div class="card" style="text-align:center"><div class="answer">Point envoyé</div><div class="muted">En attente des autres équipes…</div></div>`);return;}
+    setMain(main,head+`<div class="chrono" id="chrono"></div><div class="lmap" id="lmap"></div><div class="zbar"><button class="zb" onclick="zoomBy(-1)">−</button><input type="range" id="zr" min="0" max="10" step="0.25" oninput="zoomTo(this.value)"><button class="zb" onclick="zoomBy(1)">+</button></div><button class="aq-btn aq-btn-mixe btn-full" id="map-go" disabled onclick="sendMap()">Valider</button><div id="map-give"></div>`);
+    playMap(step);const gv=document.getElementById('map-give'),gh=giveHtml();if(gv._h!==gh){gv._h=gh;gv.innerHTML=gh;}
+    return;
+  }
+  if(s.phase==='play'&&g.type==='pick'){
+    const cur=mine&&mine.answer?mine.answer.v:null,sel=cur!=null?cur:(pickStep===s.step?pickSel:null);
+    setMain(main,head+`<div class="chrono" id="chrono"></div><div class="games">${step.item.choices.map((c,i)=>`<button class="gcard pick ${sel===i?'on':''}" ${cur!=null?'disabled':''} onclick="selPick(${i})"><span class="num">${i+1}</span><span>${esc(c)}</span></button>`).join('')}</div>${cur!=null?'<div class="muted" style="text-align:center">En attente des autres équipes…</div>':`<button class="aq-btn aq-btn-mixe btn-full" ${sel==null?'disabled':''} onclick="sendPick(${sel})">Valider</button>`+giveHtml()}`);
+    return;
+  }
   if(s.phase==='play'){
     const left=secondsLeft(s);
-    setMain(main,head+`<div class="chrono ${left<=5?'low':''}" id="chrono"></div>`+(mine
+    setMain(main,head+`<div class="chrono ${left<=5?'low':''}" id="chrono"></div>`+(mine&&mine.answer&&mine.answer.v!=null
       ?`<div class="card" style="text-align:center"><div class="muted">Votre réponse</div><div class="answer">${esc(answerText(step,mine.answer))}</div><div class="muted">En attente des autres équipes…</div></div>`
-      :`<div class="row"><input class="field big-input" id="ans" inputmode="decimal" placeholder="Votre réponse" onfocus="typing=true" onblur="typing=false" onkeydown="if(event.key==='Enter')sendAnswer()">${step.item.unit?`<span class="unit">${esc(step.item.unit)}</span>`:''}</div><button class="aq-btn aq-btn-mixe btn-full" onclick="sendAnswer()">Valider</button>`));
+      :`<div class="row"><input class="field big-input" id="ans" inputmode="${step.item.year?'numeric':'decimal'}" placeholder="${step.item.year?'Année':'Votre réponse'}" ${step.item.year?'maxlength="4" oninput="this.value=this.value.replace(/\\D/g,\'\').slice(0,4)" ':''}onfocus="typing=true" onblur="typing=false" onkeydown="if(event.key==='Enter')sendAnswer()">${step.item.unit?`<span class="unit">${esc(step.item.unit)}</span>`:''}</div><button class="aq-btn aq-btn-mixe btn-full" onclick="sendAnswer()">Valider</button>${giveHtml()}`));
     return;
   }
   const r=s.result||{answers:{},winners:[]};
-  setMain(main,head+`<div class="card" style="text-align:center"><div class="muted">Bonne réponse</div><div class="answer">${esc(correctText(step))}</div></div>
+  // vrai ou faux : chaque affirmation avec les équipes qui l'ont choisie, la fausse en couleur
+  if(step.item.choices){
+    // la bonne réponse en vert ; la réponse de l'équipe, si elle est fausse, reste visible en rouge
+    const myV=r.answers[myId]?r.answers[myId].v:null;
+    setMain(main,head+`<div class="games">${step.item.choices.map((c,ci)=>{return `<div class="gcard pick ${ci===step.item.answer?'good':ci===myV?'bad':'dim'}"><div class="row" style="gap:12px;align-items:center;flex:1;min-width:0"><span class="num">${ci+1}</span><span>${esc(c)}</span></div></div>`;}).join('')}</div>
+      <button class="aq-btn aq-btn-mixe btn-full" onclick="goNext()">${s.step+1>=s.steps.length?'Voir le classement':'Suivant'}</button>`);
+    return;
+  }
+  setMain(main,head+(step.item.map?'<div class="lmap sm" id="rmap"></div>':'')+`<div class="card" style="text-align:center"><div class="muted">Bonne réponse</div><div class="answer">${esc(correctText(step))}</div></div>
     <div class="list">${ST.teams.map((x,i)=>`<div class="res ${r.winners.includes(x.id)?'win':''}" style="--tc:${teamColor(i)}"><span>${esc(x.name)}${r.winners.includes(x.id)?' +1':''}</span><span class="v">${esc(answerText(step,r.answers[x.id]))}</span></div>`).join('')}</div>
     <button class="aq-btn aq-btn-mixe btn-full" onclick="goNext()">${s.step+1>=s.steps.length?'Voir le classement':'Suivant'}</button>`);
+  if(step.item.map)revealMap('rmap',step.item,r.answers,ST.teams);
 }
 // le chrono se met à jour seul
+// fin du chrono : une proposition sélectionnée mais pas validée est envoyée juste avant la fin
+let autoSent=-1;
+setInterval(()=>{const s=ST&&ST.s;if(!s||s.phase!=='play'||pickStep!==s.step||pickSel==null||autoSent===s.step)return;
+  const mine=myAns();if(mine&&mine.v!=null)return;
+  if(new Date(s.ends_at).getTime()-Date.now()<=700){autoSent=s.step;sendPick(pickSel);}},100);
 setInterval(()=>{const e=document.getElementById('chrono');if(!e||!ST)return;const l=secondsLeft(ST.s);e.textContent=l;e.classList.toggle('low',l<=5);if(l===0&&ST.s.phase==='play')tick();},250);
 tick();setInterval(tick,1500);
 </script>

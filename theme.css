@@ -67,9 +67,9 @@
   --red-bg: rgba(248,113,113,.12);
 
   --nav-h:     64px;
-  --radius:    10px;
-  --radius-lg: 14px;
-  --radius-xl: 16px;
+  --radius:    8px;
+  --radius-lg: 8px;
+  --radius-xl: 8px;
 }
 
 body {
