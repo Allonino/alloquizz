@@ -6,7 +6,7 @@
 <title>Le Mixed Blind Test</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
-<link rel="stylesheet" href="theme.css?v=6">
+<link rel="stylesheet" href="theme.css?v=8">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 html,body{height:100%;overflow:hidden}
@@ -164,7 +164,8 @@ function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random
 let themes=[], tracks=[];
 async function loadData(){
   const [t,k]=await Promise.all([db.from('bt_themes').select('*').order('sort_order'),db.from('bt_tracks').select('id,theme_id,title,artist,work,cover_url,deezer_id').not('deezer_id','is',null)]);
-  themes=t.data||[];tracks=k.data||[];
+  // les playlists marquées hors Mixed (Cris d'animaux) ne sont pas proposées ici
+  themes=(t.data||[]).filter(x=>x.in_mixed!==false);tracks=(k.data||[]).filter(x=>themes.some(th=>th.id===x.theme_id));
 }
 function themeOf(id){return themes.find(t=>t.id===id);}
 function secondOf(k){return themeOf(k.theme_id)?.label&&k.work?k.work:k.artist;}

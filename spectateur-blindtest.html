@@ -102,7 +102,7 @@ function renderBar(){
 function slots(){
   if(S.mode!=='two'&&!S.found.t)return '';
   const one=(l,v,f)=>`<div class="slot ${v?'ok':''}"><div class="l">${l}</div><div class="v">${v?esc(v):'?'}</div>${f?`<div class="by" style="color:var(--team-${f.color})">${esc(f.name)}</div>`:''}</div>`;
-  return `<div class="slots">${S.mode==='two'?one(S.track.lab||'Artiste',S.track.artist,S.found.a):''}${one('Titre',S.track.title,S.found.t)}</div>`;
+  return `<div class="slots">${S.mode==='two'?one(S.track.lab||'Artiste',S.track.artist,S.found.a):''}${one(S.track.tl||'Titre',S.track.title,S.found.t)}</div>`;
 }
 function render(){
   renderBar();

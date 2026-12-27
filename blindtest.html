@@ -6,7 +6,7 @@
 <title>Le Blind Test</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
-<link rel="stylesheet" href="theme.css?v=5">
+<link rel="stylesheet" href="theme.css?v=8">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 html,body{height:100%;overflow:hidden}
@@ -387,7 +387,17 @@ async function spPlay(uri,startMs){
   await spApi('/me/player/play?device_id='+spDevice,{method:'PUT',body:JSON.stringify({uris:[uri],position_ms:startMs||0})});
   return true;
 }
-function spPause(){try{if(spPlayer&&spReady)spPlayer.pause();}catch(e){}}
+function spPause(){try{if(dzAudio)dzAudio.pause();}catch(e){}try{if(spPlayer&&spReady)spPlayer.pause();}catch(e){}}
+/* Morceaux sans lien Spotify : on joue l'extrait Deezer de 30 s (lien redemandé à chaque fois, il expire) */
+let dzAudio=null;
+function dzJsonp(path){return new Promise((ok,ko)=>{const cb='dz'+Date.now()+Math.floor(Math.random()*1e4),sc=document.createElement('script');window[cb]=d=>{delete window[cb];sc.remove();ok(d);};sc.onerror=()=>{delete window[cb];sc.remove();ko(new Error('Deezer'));};sc.src='https://api.deezer.com'+path+(path.includes('?')?'&':'?')+'output=jsonp&callback='+cb;document.body.appendChild(sc);});}
+async function dzPlay(id){
+  const d=await dzJsonp('/track/'+id);if(!d||!d.preview){aqToast('Extrait Deezer introuvable');return false;}
+  if(dzAudio)dzAudio.pause();dzAudio=new Audio(d.preview);await dzAudio.play();return true;
+}
+// lance un morceau : Spotify s'il a un lien, sinon Deezer
+async function playTrack(k){if(dzAudio)dzAudio.pause();if(k.spotify_uri)return spPlay(k.spotify_uri,k.start_ms);if(k.deezer_id){try{if(spPlayer&&spReady)spPlayer.pause();}catch(e){}return dzPlay(k.deezer_id);}return false;}
+async function resumeTrack(k){if(!k.spotify_uri&&dzAudio)return dzAudio.play();if(spPlayer&&spReady)return spPlayer.resume();}
 
 // ══ PLAYLISTS (bt_themes / bt_tracks) ═══════════
 let themes=[], currentThemeId=null, testingId=null, searchT=null;
@@ -411,13 +421,17 @@ function teamColor(i){return 'var(--team-'+(i%6+1)+')';}
 function genCode(){const a='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<4;i++)s+=a[Math.floor(Math.random()*a.length)];return s;}
 function joinUrl(){return location.origin+location.pathname.replace(/[^/]*$/,'')+'blindtest-joueur.html?code='+(sess?.code||'');}
 function st(){if(!sess)return {};if(sess._st)return sess._st;let o={};try{o=JSON.parse(sess.items_order||'{}');}catch(e){}if(!o||typeof o!=='object'||Array.isArray(o))o={};sess._st=o;return o;}
-// morceaux jouables dans le Blind Test : ceux qui ont un lien Spotify (certains n'existent que sur Deezer, pour le Mixed Blind Test)
-function playable(t){return t.tracks.filter(k=>k.spotify_uri);}
-function globalTheme(){return {id:0,name:'Global',tracks:themes.flatMap(t=>t.tracks)};}
+// morceaux jouables : lien Spotify, ou à défaut extrait Deezer
+function playable(t){return t.tracks.filter(k=>k.spotify_uri||k.deezer_id);}
+// Global : toutes les playlists de musique, sans celles mises à part (Cris d'animaux)
+function globalTheme(){return {id:0,name:'Global',tracks:themes.filter(t=>t.in_mixed!==false).flatMap(t=>t.tracks)};}
 function themeById(id){return id===0?globalTheme():themes.find(t=>t.id===id);}
 function theme(){return themeById(st().theme);}
 // deuxième info d'un morceau : l'artiste, ou l'œuvre (film, série, Disney, émission) si le thème a un libellé
 function labelOf(k){return (k&&themes.find(t=>t.id===k.theme_id)?.label)||'Artiste';}
+// thème à une seule réponse (Cris d'animaux) : on ne trouve que le nom
+function single(k){return labelOf(k)==='Animal';}
+function modeOf(k){return single(k)?'one':(st().mode||'one');}
 function secondOf(k){return k?(themes.find(t=>t.id===k.theme_id)?.label&&k.work?k.work:k.artist):'';}
 // nombre de buzz autorisés par morceau (0 = illimité)
 function maxBuzz(){return st().maxBuzz||0;}
@@ -525,8 +539,8 @@ async function play(){
   const k=curTrack();if(!k)return;
   // le morceau démarre au début choisi la première fois, ensuite on reprend où il s'était arrêté
   try{
-    if(startedFor!==k.id){if(await spPlay(k.spotify_uri,k.start_ms))startedFor=k.id;}
-    else if(spPlayer&&spReady)await spPlayer.resume();
+    if(startedFor!==k.id){if(await playTrack(k))startedFor=k.id;}
+    else await resumeTrack(k);
   }catch(e){aqToast('Lecture impossible : '+e.message);}
   await saveSess({status:sess.status==='reveal'?'reveal':'playing'},{playing:true,hand:null});render();
 }
@@ -545,10 +559,11 @@ async function good(what){
   const o=st(),k=curTrack(),pid=o.hand;if(!k||!pid)return;
   const found={...(o.found||{})},pts={...(o.pts||{})},mine={...(pts[k.id]||{})};
   let n=0;
-  if(o.mode==='one'){found.t=pid;n=1;}
+  const md=modeOf(k);
+  if(md==='one'){found.t=pid;n=1;}
   else for(const c of what.split('')){if(!found[c]){found[c]=pid;n++;}}
   mine[pid]=(mine[pid]||0)+n;pts[k.id]=mine;
-  const all=o.mode==='one'?!!found.t:!!(found.t&&found.a);
+  const all=md==='one'?!!found.t:!!(found.t&&found.a);
   await saveSess(all?{status:'reveal'}:{},{found,pts,hand:null});
   syncScores();render();
 }
@@ -611,7 +626,7 @@ function renderTeams(){
 function renderStage(){
   const el=document.getElementById('stage'),o=st(),k=curTrack();
   if(!k){el.innerHTML='<div class="idle">Cette playlist est vide.</div>';return;}
-  const two=o.mode==='two',f=o.found||{},s=sess.status;
+  const two=modeOf(k)==='two',f=o.found||{},s=sess.status;
   let h=`<div class="trk-n">Morceau ${o.idx+1} / ${order().length}</div>
     <div class="trk-main">${k.cover_url?`<img onerror="this.remove()" src="${esc(k.cover_url)}" alt="">`:''}<div><div class="t">${esc(k.title)}</div><div class="a">${esc(secondOf(k))}</div></div></div>`;
   if(two||f.t)h+=`<div class="found">${two?`<div class="fd ${f.a?'ok':''}"><div class="l">${esc(labelOf(k))}</div><div class="v">${f.a?esc(playerName(f.a)):'Pas trouvé'}</div></div>`:''}<div class="fd ${f.t?'ok':''}"><div class="l">Titre</div><div class="v">${f.t?esc(playerName(f.t)):'Pas trouvé'}</div></div></div>`;
@@ -658,10 +673,10 @@ function state(){
   const o=st(),k=curTrack(),f=o.found||{},rev=sess.status==='reveal';
   const team=id=>{const i=pIndex(id);return i<0?null:{name:players[i].name,color:i%6+1};};
   const ptsNow=(k&&o.pts&&o.pts[k.id])||{};
-  return {active:true,timer:o.timer||null,code:sess.code,url:joinUrl(),status:sess.status,view:o.view||'game',mode:o.mode||'one',playing:!!o.playing,
+  return {active:true,timer:o.timer||null,code:sess.code,url:joinUrl(),status:sess.status,view:o.view||'game',mode:k?modeOf(k):(o.mode||'one'),playing:!!o.playing,
     hand:o.hand?team(o.hand):null,n:(o.idx||0)+1,total:order().length,
     found:{t:f.t?team(f.t):null,a:f.a?team(f.a):null},
-    track:k?{id:k.id,title:rev||f.t?k.title:null,artist:rev||f.a?secondOf(k):null,lab:labelOf(k),cover:rev?k.cover_url:null}:null,
+    track:k?{id:k.id,title:rev||f.t?k.title:null,artist:rev||f.a?secondOf(k):null,lab:labelOf(k),tl:single(k)?'Animal':'Titre',cover:rev?k.cover_url:null}:null,
     teams:players.map((p,i)=>({id:p.id,name:p.name,color:i%6+1,score:p.score||0,locked:(o.locked||[]).includes(p.id),pts:ptsNow[p.id]||0}))};
 }
 function push(){const s=state();try{bc&&bc.postMessage(s);}catch(e){}try{localStorage.setItem('aq_bt',JSON.stringify(s));}catch(e){}}
@@ -747,7 +762,7 @@ async function deleteTrack(id){
 async function toggleTest(id){
   if(testingId===id){stopTest();return;}
   const k=findTrack(id);
-  try{if(await spPlay(k.spotify_uri,k.start_ms)){const prev=testingId;testingId=id;refreshTrack(prev);refreshTrack(id);}}
+  try{if(await playTrack(k)){const prev=testingId;testingId=id;refreshTrack(prev);refreshTrack(id);}}
   catch(e){aqToast('Lecture impossible : '+e.message);}
 }
 function stopTest(silent){

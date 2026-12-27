@@ -59,6 +59,9 @@
   --mx:            #dcf5c9;  --mx-strong:     #365314;
   --mx-bg:         rgba(220,245,201,.08);
   --mx-border:     rgba(220,245,201,.38);
+  --mixe:          #cdf3fb;  --mixe-strong:   #155e75;
+  --mixe-bg:       rgba(205,243,251,.08);
+  --mixe-border:   rgba(205,243,251,.38);
 
   --red:    #fca5a5;
   --red-bg: rgba(248,113,113,.12);
@@ -124,8 +127,9 @@ button, input, textarea, select { font-family: inherit; }
 .aq-btn-baro   { background: var(--baro);   border: 1px solid var(--baro);   color: var(--baro-strong); }
 .aq-btn-bt     { background: var(--bt);     border: 1px solid var(--bt);     color: var(--bt-strong); }
 .aq-btn-mx     { background: var(--mx);     border: 1px solid var(--mx);     color: var(--mx-strong); }
+.aq-btn-mixe   { background: var(--mixe);   border: 1px solid var(--mixe);   color: var(--mixe-strong); }
 .aq-btn-panel:hover, .aq-btn-grille:hover, .aq-btn-mot:hover,
-.aq-btn-podium:hover, .aq-btn-jp:hover, .aq-btn-baro:hover, .aq-btn-bt:hover, .aq-btn-mx:hover { background: #fff; border-color: #fff; }
+.aq-btn-podium:hover, .aq-btn-jp:hover, .aq-btn-baro:hover, .aq-btn-bt:hover, .aq-btn-mx:hover, .aq-btn-mixe:hover { background: #fff; border-color: #fff; }
 
 .aq-btn-danger { background: transparent; border: 1px solid rgba(252,165,165,.45); color: var(--red); }
 .aq-btn-danger:hover { background: var(--red-bg); border-color: var(--red); }
@@ -144,3 +148,16 @@ button, input, textarea, select { font-family: inherit; }
 
 /* ── TOAST ── */
 #aq-toast { font-family: inherit; }
+
+/* Listes déroulantes : même hauteur que les boutons, flèche maison avec de l'air à droite */
+select.select, select.modal-input {
+  -webkit-appearance: none; appearance: none;
+  height: 38px; padding: 0 40px 0 14px; line-height: 36px;
+  font-size: 14px; color: var(--text);
+  background-color: rgba(255,255,255,.05);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5' fill='none' stroke='%23a1a1aa' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 14px center; background-size: 12px;
+  border: 1px solid var(--border2); border-radius: var(--radius); cursor: pointer;
+}
+select.select:focus, select.modal-input:focus { border-color: var(--border3, rgba(255,255,255,.25)); outline: none; }
+select.select option, select.modal-input option { background: #18181b; color: var(--text); }
