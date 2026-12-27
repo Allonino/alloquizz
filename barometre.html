@@ -87,6 +87,8 @@ body{display:flex;flex-direction:column}
 .a-q{font-size:15px;font-weight:700}
 .a-p{font-size:13px;color:var(--text2);margin-top:4px}
 .a-p.miss{color:var(--red)}
+.a-src{font-size:13px;color:var(--text3);margin-top:4px}
+.a-src a{color:var(--baro)}
 .a-body{flex:1;min-width:0}
 .a-actions{display:flex;gap:16px;flex-shrink:0}
 
@@ -193,6 +195,7 @@ body{display:flex;flex-direction:column}
     <div class="modal-body">
       <div class="modal-field"><label class="modal-label">Question</label><input class="modal-input" id="qm-q" style="font-weight:700"></div>
       <div class="modal-field"><label class="modal-label">Bonne réponse (%)</label><input class="modal-input" id="qm-p" inputmode="numeric" style="max-width:160px"></div>
+      <div class="modal-field" id="qm-s-f"><label class="modal-label">Source</label><input class="modal-input" id="qm-s"></div>
       <div class="modal-field"><label class="modal-label">Image (lien)</label><input class="modal-input" id="qm-i" oninput="previewImg()"></div>
       <div class="modal-field"><label class="modal-label">Ou importer une image</label><input type="file" accept="image/*" id="qm-f" onchange="previewImg()"></div>
       <img class="img-prev" id="qm-prev" alt="" style="display:none">
@@ -449,9 +452,13 @@ function push(){const s=state();try{bc&&bc.postMessage(s);}catch(e){}try{localSt
 function openSpectator(){push();window.open('spectateur-barometre.html','baro_tv');}
 
 // ══ BACK OFFICE ══
+// la colonne source n'existe que si elle a été ajoutée dans Supabase
+function hasSrc(){return items.length&&'source' in items[0];}
+function srcHtml(t){if(!t)return '';const m=t.match(/https?:\/\/\S+/);const txt=esc(t.replace(/\s*-\s*https?:\/\/\S+/,'').replace(/https?:\/\/\S+/,''));
+  return `<div class="a-src">${txt}${m?` - <a href="${esc(m[0])}" target="_blank" rel="noopener">${esc(new URL(m[0]).hostname.replace(/^www\./,''))}</a>`:''}</div>`;}
 function renderAdmin(){
   document.getElementById('admin-count').textContent=items.length+' questions';
-  document.getElementById('admin-list').innerHTML=items.map(it=>`<div class="a-card">${it.image_url?`<img class="a-img" onerror="this.style.visibility='hidden'" src="${esc(it.image_url)}" alt="">`:'<div class="a-img"></div>'}<div class="a-body"><div class="a-q">${esc(it.question)}</div><div class="a-p ${playable(it)?'':'miss'}">${playable(it)?fmt(it.price,it.storage_path):'Pas de réponse'}</div></div>
+  document.getElementById('admin-list').innerHTML=items.map(it=>`<div class="a-card">${it.image_url?`<img class="a-img" onerror="this.style.visibility='hidden'" src="${esc(it.image_url)}" alt="">`:''}<div class="a-body"><div class="a-q">${esc(it.question)}</div><div class="a-p ${playable(it)?'':'miss'}">${playable(it)?fmt(it.price,it.storage_path):'Pas de réponse'}</div>${srcHtml(it.source)}</div>
     <div class="a-actions"><button class="aq-btn aq-btn-ghost aq-btn-sm" onclick="openQModal(${it.id})">Modifier</button><button class="aq-btn aq-btn-danger aq-btn-sm" onclick="deleteItem(${it.id})">Supprimer</button></div></div>`).join('')||'<div class="empty">Aucune question.</div>';
 }
 function openQModal(id){
@@ -460,6 +467,7 @@ function openQModal(id){
   document.getElementById('qm-q').value=editing?.question||'';
   document.getElementById('qm-p').value=editing?.price??'';
   document.getElementById('qm-i').value=editing?.image_url||'';
+  document.getElementById('qm-s').value=editing?.source||'';document.getElementById('qm-s-f').style.display=hasSrc()?'':'none';
   document.getElementById('qm-f').value='';
   previewImg();openModal('q-modal');
 }
@@ -480,6 +488,7 @@ async function saveQuestion(){
     img=db.storage.from('images').getPublicUrl(path).data.publicUrl;
   }
   const row={question:q,price:p,storage_path:'%',image_url:img};
+  if(hasSrc())row.source=document.getElementById('qm-s').value.trim()||null;
   let r;
   if(editing)r=await db.from('jp_items').update(row).eq('id',editing.id);
   else r=await db.from('jp_items').insert({...row,sort_order:Math.max(0,...items.map(i=>i.sort_order||0))+1});
