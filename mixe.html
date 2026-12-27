@@ -24,6 +24,10 @@ h2{font-size:22px;font-weight:800;margin:0}
 .lbl{font-size:13px;font-weight:700;color:var(--text2);margin-bottom:8px}
 .field{width:100%;background:rgba(255,255,255,.05);border:1px solid var(--border2);border-radius:8px;padding:13px 14px;font-size:16px;color:var(--text);outline:none;font-family:inherit}
 .field:focus{border-color:var(--mixe-border)}
+.field::placeholder,.item input::placeholder{color:rgba(255,255,255,.28);opacity:1}
+.field:disabled{opacity:.5}
+.row>.field{flex:1;min-width:0}
+.row>.aq-btn{flex-shrink:0}
 .row{display:flex;gap:16px;align-items:center}
 .btn-full{width:100%;justify-content:center}
 .list{display:flex;flex-direction:column;gap:8px}
@@ -41,9 +45,10 @@ h2{font-size:22px;font-weight:800;margin:0}
 .tag{font-size:12px;font-weight:700;padding:3px 8px;border-radius:8px;background:rgba(255,255,255,.06);color:var(--text3)}
 .tag.ok{background:rgba(74,222,128,.14);color:#4ade80}
 .card{padding:16px;border-radius:8px;border:1px solid var(--border2);background:rgba(255,255,255,.03);display:flex;flex-direction:column;gap:14px}
-.stepper{display:flex;align-items:center;gap:10px}
-.stepper button{min-width:38px;height:34px;padding:0 6px;border-radius:8px;border:1px solid var(--border2);background:none;color:var(--text);font-size:18px;font-weight:700;cursor:pointer}
-.stepper span{min-width:28px;text-align:center;font-size:17px;font-weight:800}
+.stepper{display:flex;align-items:center;gap:8px}
+.stepper button{flex:1;height:40px;padding:0;border-radius:8px;border:1px solid var(--border);background:rgba(255,255,255,.03);color:var(--text2);font:inherit;font-size:15px;font-weight:600;cursor:pointer}
+.stepper span{flex:1.4;text-align:center;font-size:34px;font-weight:800;color:var(--mixe);font-variant-numeric:tabular-nums}
+.total{font-size:34px;font-weight:800;color:var(--mixe);text-align:center}
 .select{width:100%;background:rgba(255,255,255,.05);border:1px solid var(--border2);border-radius:8px;padding:12px 14px;font-size:15px;color:var(--text);outline:none;font-family:inherit}
 .select option{background:#18181b}
 .games{display:flex;flex-direction:column;gap:8px}
@@ -64,32 +69,35 @@ button.gcard{cursor:pointer}
 .rmsg{padding:10px 14px;border-radius:8px;background:rgba(239,68,68,.12);color:#fca5a5;font-size:15px;font-weight:700}
 .rmsg.ok{background:rgba(74,222,128,.14);color:#4ade80}
 .answer{font-size:30px;font-weight:800;text-align:center;color:var(--mixe)}
-/* Fenêtre joueurs */
-.modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:flex-end;justify-content:center;z-index:50}
+/* Fenêtres (même DA que les autres jeux) */
+.modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.7);backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
 .modal-backdrop.show{display:flex}
-.modal-box{background:var(--bg3);border-top:1px solid var(--border2);border-radius:8px 8px 0 0;width:100%;max-width:560px;max-height:85vh;overflow-y:auto;padding:20px 18px 28px;display:flex;flex-direction:column;gap:16px}
+.modal-box{background:var(--bg3);border:1px solid var(--border2);border-radius:8px;width:100%;max-width:480px;max-height:90vh;display:flex;flex-direction:column;overflow:hidden}
+.modal-header{display:flex;align-items:center;justify-content:space-between;padding:16px 18px;border-bottom:1px solid var(--border)}
+.modal-title{font-size:17px;font-weight:800}
+.modal-close{background:none;border:none;color:var(--text3);font-size:18px;cursor:pointer;padding:4px 8px}
+.modal-body{padding:18px;display:flex;flex-direction:column;gap:16px;overflow-y:auto}
+@media (max-width:380px){main{padding:16px 14px 32px}.top{padding:12px 14px}.tcard{padding:12px}.card{padding:14px}}
 </style>
 </head>
 <body>
-<div class="top"><div class="t">Le Mixé</div><div class="row" style="gap:12px"><div class="me" id="me"></div><button class="aq-btn aq-btn-ghost aq-btn-sm" id="set-btn" style="display:none" onclick="openSettings()">Réglages</button></div></div>
+<div class="top"><div class="t">Le Mixé</div><div class="me" id="me"></div></div>
 <main id="main"><div class="muted">Chargement…</div></main>
 
-<div class="modal-backdrop" id="set-modal" onclick="if(event.target===this)closeSettings()">
-  <div class="modal-box">
-    <div class="row" style="justify-content:space-between"><h2>Réglages</h2><button class="aq-btn aq-btn-ghost aq-btn-sm" onclick="closeSettings()">Fermer</button></div>
-    <div id="cast-box"></div>
-  </div>
-</div>
 <div class="modal-backdrop" id="pl-modal" onclick="if(event.target===this)closePlayers()">
   <div class="modal-box">
-    <div class="row" style="justify-content:space-between"><h2>Joueurs</h2><button class="aq-btn aq-btn-ghost aq-btn-sm" onclick="closePlayers()">Fermer</button></div>
+    <div class="modal-header"><div class="modal-title">Joueurs</div><button class="modal-close" onclick="closePlayers()">✕</button></div>
     <div id="pl-edit"></div>
   </div>
 </div>
 
 <script>
 const code=(new URLSearchParams(location.search).get('code')||'').toUpperCase();
-function setMain(el,h){if(el._h===h)return;el._h=h;el.innerHTML=h;}
+function setMain(el,h){if(el._h===h)return;el._h=h;el.innerHTML=h;syncBtns(el);}
+// un bouton qui dépend d'un champ (même ligne, ou data-for) reste grisé tant que le champ est vide
+function btnFor(inp){const r=inp.closest('.row');return (r&&r.querySelector('.aq-btn'))||document.querySelector(`[data-for="${inp.id}"]`);}
+function syncBtns(root){root.querySelectorAll('input.field').forEach(i=>{const b=btnFor(i);if(b&&!(b.id==='ans-go'&&Date.now()<lockUntil))b.disabled=!i.value.trim();});}
+document.addEventListener('input',e=>{if(e.target.matches&&e.target.matches('input.field')){const b=btnFor(e.target);if(b&&!(b.id==='ans-go'&&Date.now()<lockUntil))b.disabled=!e.target.value.trim();}});
 let ST=null, myId=null, busy=false, typing=false;
 const keyTeam=()=>'mixe_team_'+code;
 // identifiant de ce téléphone : une équipe ne se joue que sur un téléphone à la fois
@@ -126,31 +134,6 @@ async function addTeam(){
 
 async function pickTeam(id){busy=true;await db.from('mix_teams').update({device:DEVICE}).eq('id',id);myId=id;localStorage.setItem(keyTeam(),String(id));busy=false;tick();}
 
-/* ── Afficher l'écran joueur sur la télé (Presentation API : le navigateur cherche les Chromecast / télés du réseau) ──
-   Disponible surtout dans Chrome ; pas sur iPhone. Le bouton reste cliquable même si le téléphone annonce aucun écran (l'annonce n'est pas fiable partout). */
-let castReq=null,castConn=null,castAvail=false;
-function tvUrl(){return location.origin+location.pathname.replace(/[^/]*$/,'')+'mixe-tv.html?code='+code;}
-function initCast(){
-  if(!('PresentationRequest' in window)||!code)return;
-  try{castReq=new PresentationRequest([tvUrl()]);navigator.presentation.defaultRequest=castReq;
-    castReq.getAvailability().then(a=>{castAvail=a.value;a.onchange=()=>{castAvail=a.value;renderCast();};renderCast();}).catch(()=>{castAvail=true;renderCast();});
-  }catch(e){castReq=null;}
-}
-function renderCast(){
-  const b=document.getElementById('cast-box');if(!b)return;
-  if(castConn&&castConn.state==='connected'){b.innerHTML=`<div class="muted">Affiché sur la télé</div><button class="aq-btn aq-btn-ghost btn-full" onclick="stopCast()">Arrêter l'affichage</button>`;return;}
-  b.innerHTML=`<button class="aq-btn aq-btn-mixe btn-full" onclick="startCast()" ${castReq?'':'disabled'}>Afficher sur la télé</button>${castReq?'':'<div class="muted">Non disponible sur ce téléphone</div>'}`;
-}
-async function startCast(){
-  if(!castReq)return;
-  try{castConn=await castReq.start();castConn.onclose=castConn.onterminate=()=>{castConn=null;renderCast();};castConn.onconnect=renderCast;renderCast();}
-  catch(e){if(e&&e.name!=='AbortError'&&e.name!=='NotAllowedError')aqToastSafe('Impossible d\'afficher sur la télé : '+(e.message||e.name));}
-}
-function stopCast(){try{castConn&&castConn.terminate();}catch(e){}castConn=null;renderCast();}
-function aqToastSafe(m){if(window.aqToast)aqToast(m);else alert(m);}
-function openSettings(){renderCast();document.getElementById('set-modal').classList.add('show');}
-function closeSettings(){document.getElementById('set-modal').classList.remove('show');}
-
 /* ── Joueurs ──
    chaque équipe gère les siens ; l'équipe qui a créé la partie peut aussi gérer les équipes qu'elle a ajoutées
    tant qu'aucun téléphone ne les a reprises */
@@ -182,7 +165,7 @@ function programHtml(edit){
   const rows=`<div class="games">${Object.entries(GAMES).map(([k,g])=>edit
       ?`<button class="gcard ${p.games.includes(k)?'on':''}" onclick="toggleGame('${k}')">${esc(g.name)}</button>`
       :`<div class="gcard ${p.games.includes(k)?'on':''}">${esc(g.name)}</div>`).join('')}</div>`;
-  return `<div class="card"><div class="row" style="justify-content:space-between"><span style="font-weight:700">Manches</span>${edit?`<div class="stepper"><button onclick="stepTotal(-5)">-5</button><button onclick="stepTotal(-1)">-1</button><span>${p.total}</span><button onclick="stepTotal(1)">+1</button><button onclick="stepTotal(5)">+5</button></div>`:`<span class="tag">${p.total}</span>`}</div>
+  return `<div class="card"><div class="lbl" style="margin:0">Manches</div>${edit?`<div class="stepper"><button onclick="stepTotal(-5)" ${p.total<=1?'disabled':''}>-5</button><button onclick="stepTotal(-1)" ${p.total<=1?'disabled':''}>-1</button><span>${p.total}</span><button onclick="stepTotal(1)">+1</button><button onclick="stepTotal(5)">+5</button></div>`:`<div class="total">${p.total}</div>`}
     <div class="lbl" style="margin:0">Programme</div>${rows}</div>`;
 }
 
@@ -205,7 +188,7 @@ async function sendAnswer(){
 /* Le Mixed : on tape un nom, le téléphone cherche parmi les sons encore ouverts */
 let raceMsg=null,lockUntil=0;
 // mauvaise réponse : la saisie est bloquée 3 s, pour ne pas tenter tous les noms au hasard
-function lockTick(){const e=document.getElementById('ans'),b=document.getElementById('ans-go');if(!e||!b)return;const l=Math.ceil((lockUntil-Date.now())/1000);if(l>0){e.disabled=true;b.disabled=true;b.textContent=l+' s';setTimeout(lockTick,200);}else{e.disabled=false;b.disabled=false;b.textContent='Valider';e.focus();}}
+function lockTick(){const e=document.getElementById('ans'),b=document.getElementById('ans-go');if(!e||!b)return;const l=Math.ceil((lockUntil-Date.now())/1000);if(l>0){e.disabled=true;b.disabled=true;b.textContent=l+' s';setTimeout(lockTick,200);}else{e.disabled=false;b.textContent='Valider';b.disabled=!e.value.trim();e.focus();}}
 async function sendGuess(){
   if(Date.now()<lockUntil)return;
   const e=document.getElementById('ans'),v=e.value.trim();if(!v)return;
@@ -236,7 +219,6 @@ async function goNext(){busy=true;await nextStep(ST);busy=false;tick();}
 /* ── Affichage ── */
 function render(force){
   const s=ST.s,t=me(),main=document.getElementById('main');
-  document.getElementById('set-btn').style.display=t?'':'none';
   document.getElementById('me').innerHTML=t?`<span style="color:${teamColor(myIndex())}">${esc(t.name)}</span>${s.status==='playing'||s.status==='done'?` <span class="sc">${t.score} pt${t.score>1?'s':''}</span>`:''}`:'';
   // Le Mixed en cours : on ne redessine que la liste, le champ garde ce qu'on tape
   if(s.status==='playing'&&s.phase==='play'&&s.steps[s.step]&&GAMES[s.steps[s.step].kind].type==='race'&&document.getElementById('race-list')&&main.dataset.step==String(s.step)){renderRace();return;}
@@ -259,13 +241,13 @@ function render(force){
   if(!t){
     // reprendre une équipe déjà créée (lien perdu, autre téléphone), possible à tout moment
     const resume=ST.teams.length?`<div><div class="lbl">Reprendre une équipe</div><div class="list">${ST.teams.map((x,i)=>`<button class="tcard pick" style="--tc:${teamColor(i)}" onclick="pickTeam(${x.id})"><div class="hd"><span class="nm">${esc(x.name)}</span></div><div class="pl">${(x.members||[]).length?esc(x.members.join(', ')):'Aucun joueur'}</div></button>`).join('')}</div></div>`:'';
-    setMain(main,s.status==='lobby'?`<h2>Rejoindre la partie</h2><div><div class="lbl">Nom de l'équipe</div><input class="field" id="tn" placeholder="Les Bleus" onfocus="typing=true" onblur="typing=false" onkeydown="if(event.key==='Enter')addTeam()"></div><button class="aq-btn aq-btn-mixe btn-full" onclick="addTeam()">Ajouter une équipe</button>${resume}`
+    setMain(main,s.status==='lobby'?`<h2>Rejoindre la partie</h2><div><div class="lbl">Nom de l'équipe</div><input class="field" id="tn" placeholder="Les Bleus" onfocus="typing=true" onblur="typing=false" onkeydown="if(event.key==='Enter')addTeam()"></div><button class="aq-btn aq-btn-mixe btn-full" data-for="tn" onclick="addTeam()">Ajouter une équipe</button>${resume}`
       :`<h2>La partie a déjà commencé</h2>${resume}`);
     return;
   }
   if(s.status==='lobby'){
     setMain(main,`<h2>Équipes</h2>${teamsList(false)}
-      ${isHost()?`<div class="row"><input class="field" id="ot" placeholder="Autre équipe" onfocus="typing=true" onblur="typing=false" onkeydown="if(event.key==='Enter')addOtherTeam()"><button class="aq-btn aq-btn-mixe" onclick="addOtherTeam()">Ajouter une équipe</button></div>`:''}
+      ${isHost()?`<div class="row"><input class="field" id="ot" placeholder="Autre équipe" onfocus="typing=true" onblur="typing=false" onkeydown="if(event.key==='Enter')addOtherTeam()"><button class="aq-btn aq-btn-mixe" onclick="addOtherTeam()">Ajouter</button></div>`:''}
       ${programHtml(isHost())}
       <button class="aq-btn aq-btn-mixe btn-full" onclick="validateTeams()" ${ST.teams.length<2?'disabled':''}>${ST.teams.length<2?'En attente d\'une autre équipe':'Valider les équipes'}</button>`);
     return;
@@ -313,7 +295,7 @@ function render(force){
 }
 // le chrono se met à jour seul
 setInterval(()=>{const e=document.getElementById('chrono');if(!e||!ST)return;const l=secondsLeft(ST.s);e.textContent=l;e.classList.toggle('low',l<=5);if(l===0&&ST.s.phase==='play')tick();},250);
-initCast();tick();setInterval(tick,1500);
+tick();setInterval(tick,1500);
 </script>
 </body>
 </html>
