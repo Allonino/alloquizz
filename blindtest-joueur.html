@@ -188,14 +188,14 @@ async function apply(){
     document.body.classList.remove('mine');
     show('v-rev');document.getElementById('rv-num').textContent=num;
     const id=(o.order||[])[o.idx],k=await track(id),p=((o.pts||{})[id]||{})[me.id]||0;
-    setH(document.getElementById('rv-ans'),k?`${k.cover_url?`<img onerror="this.remove()" src="${esc(k.cover_url)}" alt="">`:''}<div class="t">${esc(k.title)}</div><div class="a">${esc(k.artist)}</div>`:'');
+    setH(document.getElementById('rv-ans'),k?`${k.cover_url?`<img onerror="this.remove()" src="${esc(k.cover_url)}" alt="">`:''}<div class="t">${esc(k.title)}</div><div class="a">${esc(k.work||k.artist)}</div>`:'');
     const r=document.getElementById('rv-res');setT(r,p?'+'+p+' point'+(p>1?'s':''):'0 point');r.className='res'+(p?' ok':'');
     return;
   }
   show('v-buzz');document.getElementById('bz-num').textContent=num;
   const b=document.getElementById('buzzer'),msg=document.getElementById('bz-msg'),sub=document.getElementById('bz-sub');
   const locked=(o.locked||[]).includes(me.id),f=o.found||{};
-  const open=sess.status==='playing'&&o.playing&&!o.hand&&!locked&&!pending;
+  const open=sess.status==='playing'&&o.playing&&!o.hand&&!locked&&!pending&&!(o.maxBuzz&&(o.nb||0)>=o.maxBuzz);
   b.disabled=!open;
   let m='',c='',sb='';
   if(mine){m='Vous avez la main !';b.disabled=true;}
@@ -203,9 +203,10 @@ async function apply(){
   else if(pending)m='Buzz envoyé…';
   else if(locked)m='Raté pour ce morceau';
   else if(sess.status==='waiting')m='Prêts ?';
+  else if(o.maxBuzz&&(o.nb||0)>=o.maxBuzz)m='Plus de buzz pour ce morceau';
   else if(!o.playing)m='Pause';
   
-  if(o.mode==='two'&&(f.a||f.t))sb=f.a&&!f.t?'Artiste trouvé, il reste le titre':f.t&&!f.a?'Titre trouvé, il reste l\'artiste':'';
+  if(o.mode==='two'&&(f.a||f.t)){const k=await track((o.order||[])[o.idx]),w=k&&k.work;sb=f.a&&!f.t?(w?'Œuvre trouvée':'Artiste trouvé')+', il reste le titre':f.t&&!f.a?'Titre trouvé, il reste '+(w?'l\'œuvre':'l\'artiste'):'';}
   setT(msg,m);if(msg.style.color!==c)msg.style.color=c;setT(sub,sb);
 }
 function renderScores(){

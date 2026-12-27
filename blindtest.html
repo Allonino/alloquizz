@@ -92,6 +92,10 @@ body{display:flex;flex-direction:column}
 .aq-sidebar-item.active{background:var(--bt-bg);border-color:var(--bt-border)}
 .aq-sidebar-item.active .aq-sidebar-item-num{color:var(--bt)}
 .ed-head{display:flex;align-items:center;gap:16px;margin-bottom:20px}
+.ed-lab{display:flex;align-items:center;gap:16px;margin:-4px 0 20px;font-size:14px;color:var(--text2)}
+.ed-lab .select{width:auto}
+.trk-work{margin-top:4px;width:100%;max-width:280px;background:transparent;border:1px solid var(--border);border-radius:8px;padding:4px 8px;color:var(--text2);font:inherit;font-size:13px}
+.trk-work:focus{outline:none;border-color:var(--text3)}
 .ed-name{flex:1;background:transparent;border:1px solid transparent;border-radius:var(--radius);padding:6px 10px;margin-left:-10px;font-size:22px;font-weight:800;color:var(--text);outline:none}
 .ed-name:hover{border-color:var(--border2)}.ed-name:focus{border-color:var(--bt)}
 .search-box{position:relative;margin-bottom:24px}
@@ -179,6 +183,7 @@ body{display:flex;flex-direction:column}
       <div class="ctrl"><button class="aq-btn aq-btn-ghost aq-btn-sm" onclick="quitGame()">← Quitter</button></div>
       <div class="ctrl">
         <button class="aq-btn aq-btn-ghost aq-btn-sm" id="btn-mode" onclick="toggleMode()"></button>
+        <button class="aq-btn aq-btn-ghost aq-btn-sm" id="btn-buzz" onclick="cycleBuzz()"></button>
         <button class="aq-btn aq-btn-ghost aq-btn-sm" id="btn-scores" onclick="toggleScores()">Classement sur l'écran TV</button>
       </div>
       <div class="ctrl" id="ctrl-main"></div>
@@ -212,10 +217,11 @@ body{display:flex;flex-direction:column}
     <div class="modal-header"><div class="modal-title">Nouvelle partie</div><button class="modal-close" onclick="closeModal('game-modal')">✕</button></div>
     <div class="modal-body">
       <div><div class="modal-label">Playlist</div><select class="select" id="gm-theme"></select></div>
+      <div><div class="modal-label">Buzz par morceau</div><select class="select" id="gm-buzz"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="0" selected>Illimité</option></select></div>
       <div><div class="modal-label">Points</div>
         <div class="opt">
           <label><input type="radio" name="gm-mode" value="one" checked>Titre : 1 point</label>
-          <label><input type="radio" name="gm-mode" value="two">Artiste + titre : 1 point chacun</label>
+          <label><input type="radio" name="gm-mode" value="two">Artiste (ou film, série…) + titre : 1 point chacun</label>
         </div>
       </div>
     </div>
@@ -394,6 +400,12 @@ function st(){if(!sess)return {};if(sess._st)return sess._st;let o={};try{o=JSON
 function globalTheme(){return {id:0,name:'Global',tracks:themes.flatMap(t=>t.tracks)};}
 function themeById(id){return id===0?globalTheme():themes.find(t=>t.id===id);}
 function theme(){return themeById(st().theme);}
+// deuxième info d'un morceau : l'artiste, ou l'œuvre (film, série, Disney, émission) si le thème a un libellé
+function labelOf(k){return (k&&themes.find(t=>t.id===k.theme_id)?.label)||'Artiste';}
+function secondOf(k){return k?(themes.find(t=>t.id===k.theme_id)?.label&&k.work?k.work:k.artist):'';}
+// nombre de buzz autorisés par morceau (0 = illimité)
+function maxBuzz(){return st().maxBuzz||0;}
+function buzzLeft(){const m=maxBuzz();return !m||(st().nb||0)<m;}
 function order(){const th=theme();if(!th)return [];return (st().order||[]).map(id=>th.tracks.find(k=>k.id===id)).filter(Boolean);}
 function curTrack(){return order()[st().idx]||null;}
 function playerName(id){return players.find(p=>String(p.id)===String(id))?.name||'';}
@@ -432,7 +444,7 @@ async function createGame(){
   const th=themeById(Number(document.getElementById('gm-theme').value));if(!th)return;
   const mode=document.querySelector('input[name="gm-mode"]:checked').value;
   const ids=th.tracks.map(k=>k.id);for(let i=ids.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]];}
-  const o={game:'bt',theme:th.id,mode,order:ids,idx:0,playing:false,hand:null,locked:[],found:{},view:'game',pts:{},adj:{}};
+  const o={game:'bt',theme:th.id,mode,maxBuzz:Number(document.getElementById('gm-buzz').value)||0,nb:0,order:ids,idx:0,playing:false,hand:null,locked:[],found:{},view:'game',pts:{},adj:{}};
   const {data,error}=await db.from('jp_sessions').insert({code:genCode(),status:'waiting',current_item_id:null,current_item_index:0,items_order:JSON.stringify(o)}).select().single();
   if(error){aqToast('Erreur : '+error.message);return;}
   closeModal('game-modal');await openGame(data.id);
@@ -490,9 +502,9 @@ async function pause(){spPause();await saveSess({},{playing:false});render();}
 async function onBuzz(pid){
   if(!sess||buzzLock||!pid)return;
   const o=st();
-  if(sess.status!=='playing'||!o.playing||o.hand||(o.locked||[]).includes(pid)||pIndex(pid)<0)return;
+  if(sess.status!=='playing'||!o.playing||o.hand||(o.locked||[]).includes(pid)||pIndex(pid)<0||!buzzLeft())return;
   buzzLock=true;spPause();
-  await saveSess({},{hand:pid,playing:false});
+  await saveSess({},{hand:pid,playing:false,nb:(o.nb||0)+1});
   buzzLock=false;render();
   try{navigator.vibrate&&navigator.vibrate(80);}catch(e){}
 }
@@ -514,14 +526,17 @@ async function wrong(){
   await saveSess({},{locked,hand:null});
   // tout le monde s'est trompé : la réponse s'affiche, sinon la musique repart pour les autres
   if(players.length&&players.every(p=>locked.includes(p.id)))return reveal();
+  // plus de buzz possible sur ce morceau : la musique reste en pause, le maître du jeu dévoile quand il veut
+  if(!buzzLeft()){render();return;}
   play();
 }
-async function release(){await saveSess({},{hand:null});render();}
+async function release(){await saveSess({},{hand:null,nb:Math.max(0,(st().nb||0)-1)});render();}
+async function cycleBuzz(){const c=[1,2,3,0],m=maxBuzz();await saveSess({},{maxBuzz:c[(c.indexOf(m)+1)%c.length]});render();}
 async function reveal(){spPause();await saveSess({status:'reveal'},{hand:null,playing:false});render();}
 async function goTo(i){
   const n=order().length;if(i<0||i>=n)return;
   spPause();startedFor=null;
-  await saveSess({status:'waiting'},{idx:i,playing:false,hand:null,locked:[],found:{},view:'game'});render();
+  await saveSess({status:'waiting'},{idx:i,playing:false,hand:null,locked:[],found:{},nb:0,view:'game'});render();
 }
 function next(){if(st().idx+1>=order().length){aqToast('Dernier morceau de la playlist');return;}goTo(st().idx+1);}
 async function toggleMode(){await saveSess({},{mode:st().mode==='two'?'one':'two'});render();}
@@ -549,33 +564,35 @@ function renderStage(){
   if(!k){el.innerHTML='<div class="idle">Cette playlist est vide.</div>';return;}
   const two=o.mode==='two',f=o.found||{},s=sess.status;
   let h=`<div class="trk-n">Morceau ${o.idx+1} / ${order().length}</div>
-    <div class="trk-main">${k.cover_url?`<img onerror="this.remove()" src="${esc(k.cover_url)}" alt="">`:''}<div><div class="t">${esc(k.title)}</div><div class="a">${esc(k.artist)}</div></div></div>`;
-  if(two||f.t)h+=`<div class="found">${two?`<div class="fd ${f.a?'ok':''}"><div class="l">Artiste</div><div class="v">${f.a?esc(playerName(f.a)):'Pas trouvé'}</div></div>`:''}<div class="fd ${f.t?'ok':''}"><div class="l">Titre</div><div class="v">${f.t?esc(playerName(f.t)):'Pas trouvé'}</div></div></div>`;
+    <div class="trk-main">${k.cover_url?`<img onerror="this.remove()" src="${esc(k.cover_url)}" alt="">`:''}<div><div class="t">${esc(k.title)}</div><div class="a">${esc(secondOf(k))}</div></div></div>`;
+  if(two||f.t)h+=`<div class="found">${two?`<div class="fd ${f.a?'ok':''}"><div class="l">${esc(labelOf(k))}</div><div class="v">${f.a?esc(playerName(f.a)):'Pas trouvé'}</div></div>`:''}<div class="fd ${f.t?'ok':''}"><div class="l">Titre</div><div class="v">${f.t?esc(playerName(f.t)):'Pas trouvé'}</div></div></div>`;
   if(o.hand){
     const i=pIndex(o.hand);
     h+=`<div class="hand-box" style="--tc:${teamColor(i)}"><div class="nm">${esc(playerName(o.hand))}</div><div class="sub">a la main</div></div><div class="judge">`;
     if(two){
       if(!f.a&&!f.t)h+=`<button class="aq-btn aq-btn-ok" onclick="good('ta')">Les deux (+2)</button>`;
-      if(!f.a)h+=`<button class="aq-btn aq-btn-ok" onclick="good('a')">Artiste (+1)</button>`;
+      if(!f.a)h+=`<button class="aq-btn aq-btn-ok" onclick="good('a')">${esc(labelOf(k))} (+1)</button>`;
       if(!f.t)h+=`<button class="aq-btn aq-btn-ok" onclick="good('t')">Titre (+1)</button>`;
     }else h+=`<button class="aq-btn aq-btn-ok" onclick="good('t')">Bonne réponse (+1)</button>`;
     h+=`<button class="aq-btn aq-btn-danger" onclick="wrong()">Mauvaise réponse</button><button class="aq-btn aq-btn-ghost" onclick="release()">Annuler le buzz</button></div>`;
   }else{
     const locked=(o.locked||[]).map(playerName).filter(Boolean);
-    h+=`<div class="state">${s==='waiting'?'Prêt à lancer':s==='reveal'?'Réponse affichée sur l\'écran TV':o.playing?'En écoute, les buzzers sont ouverts':'En pause'}</div>`;
-    if(locked.length&&s!=='reveal')h+=`<div class="trk-n">Ne peuvent plus buzzer : ${esc(locked.join(', '))}</div>`;
+    h+=`<div class="state">${s==='waiting'?'Prêt à lancer':s==='reveal'?'Réponse affichée sur l\'écran TV':o.playing?(buzzLeft()?'En écoute, les buzzers sont ouverts':'En écoute, plus de buzz'):'En pause'}</div>`;
+    if(!buzzLeft()&&s!=='reveal')h+=`<div class="trk-n">Plus de buzz pour ce morceau</div>`;
+    else if(locked.length&&s!=='reveal')h+=`<div class="trk-n">Ne peuvent plus buzzer : ${esc(locked.join(', '))}</div>`;
   }
   el.innerHTML=h;
 }
 function renderQueue(){
   const o=st(),list=order();
   document.getElementById('queue-head').textContent=(theme()?.name||'Morceaux')+' · '+list.length;
-  document.getElementById('queue-list').innerHTML=list.map((k,i)=>`<div class="ql-item ${i===o.idx?'active':''} ${i<o.idx?'done':''}" ${i===o.idx?'':`onclick="goTo(${i})"`}>${k.cover_url?`<img onerror="this.remove()" src="${esc(k.cover_url)}" alt="">`:''}<div class="x"><div>${i+1}. ${esc(k.title)}</div><div class="ar">${esc(k.artist)}</div></div></div>`).join('')||'<div class="empty">Aucun morceau.</div>';
+  document.getElementById('queue-list').innerHTML=list.map((k,i)=>`<div class="ql-item ${i===o.idx?'active':''} ${i<o.idx?'done':''}" ${i===o.idx?'':`onclick="goTo(${i})"`}>${k.cover_url?`<img onerror="this.remove()" src="${esc(k.cover_url)}" alt="">`:''}<div class="x"><div>${i+1}. ${esc(k.title)}</div><div class="ar">${esc(secondOf(k))}</div></div></div>`).join('')||'<div class="empty">Aucun morceau.</div>';
   const a=document.querySelector('.ql-item.active');if(a)a.scrollIntoView({block:'nearest'});
 }
 function renderControls(){
   const o=st(),s=sess.status;
-  document.getElementById('btn-mode').textContent=o.mode==='two'?'Points : artiste + titre':'Points : titre';
+  document.getElementById('btn-mode').textContent=o.mode==='two'?'Points : '+(labelOf(curTrack())==='Disney'?'Disney':labelOf(curTrack()).toLowerCase())+' + titre':'Points : titre';
+  document.getElementById('btn-buzz').textContent=maxBuzz()?maxBuzz()+' buzz par morceau':'Buzz illimités';
   document.getElementById('btn-scores').textContent=o.view==='scores'?'Revenir au morceau sur l\'écran TV':'Classement sur l\'écran TV';
   const c=document.getElementById('ctrl-main');
   if(!curTrack()){c.innerHTML='';return;}
@@ -594,7 +611,7 @@ function state(){
   return {active:true,code:sess.code,url:joinUrl(),status:sess.status,view:o.view||'game',mode:o.mode||'one',playing:!!o.playing,
     hand:o.hand?team(o.hand):null,n:(o.idx||0)+1,total:order().length,
     found:{t:f.t?team(f.t):null,a:f.a?team(f.a):null},
-    track:k?{id:k.id,title:rev||f.t?k.title:null,artist:rev||f.a?k.artist:null,cover:rev?k.cover_url:null}:null,
+    track:k?{id:k.id,title:rev||f.t?k.title:null,artist:rev||f.a?secondOf(k):null,lab:labelOf(k),cover:rev?k.cover_url:null}:null,
     teams:players.map((p,i)=>({id:p.id,name:p.name,color:i%6+1,score:p.score||0,locked:(o.locked||[]).includes(p.id),pts:ptsNow[p.id]||0}))};
 }
 function push(){const s=state();try{bc&&bc.postMessage(s);}catch(e){}try{localStorage.setItem('aq_bt',JSON.stringify(s));}catch(e){}}
@@ -618,6 +635,7 @@ function renderEditor(){
       <input class="ed-name" value="${esc(t.name)}" onchange="renameTheme(this.value)">
       <button class="aq-btn aq-btn-danger aq-btn-sm" onclick="askDelete()">Supprimer la playlist</button>
     </div>
+    <div class="ed-lab">À trouver avec le titre <select class="select" onchange="saveLabel(this.value)">${['Artiste','Film','Série','Disney','Émission'].map(v=>`<option ${(t.label||'Artiste')===v?'selected':''}>${v}</option>`).join('')}</select></div>
     <div class="search-box">
       ${connected?`<div style="display:flex;gap:16px"><input class="field" id="search" placeholder="Ajouter un morceau : rechercher sur Spotify" oninput="onSearch(this.value)"><button class="aq-btn aq-btn-ghost" style="flex-shrink:0" onclick="openPaste()">Coller une liste</button></div>`:`<button class="aq-btn aq-btn-bt" onclick="spLogin()">Se connecter à Spotify</button>`}
       <div class="results" id="results"></div>
@@ -625,10 +643,13 @@ function renderEditor(){
     <div class="sec-lbl">${t.tracks.length} morceau${t.tracks.length>1?'x':''}</div>
     <div class="trk-list">${t.tracks.length?t.tracks.map(trackHtml).join(''):'<div class="empty">Aucun morceau</div>'}</div>`;
 }
+async function saveLabel(v){const t=themes.find(x=>x.id===currentThemeId);t.label=v==='Artiste'?null:v;await db.from('bt_themes').update({label:t.label}).eq('id',t.id);renderEditor();saved();}
+async function saveWork(id,inp){const k=findTrack(id);k.work=inp.value.trim()||null;await db.from('bt_tracks').update({work:k.work}).eq('id',id);saved();}
 function trackHtml(k){
+  const lab=themes.find(t=>t.id===k.theme_id)?.label;
   return `<div class="trk ${testingId===k.id?'playing':''}" id="trk-${k.id}">
     <img onerror="this.remove()" src="${esc(k.cover_url||'')}" alt="">
-    <div class="trk-txt"><div class="trk-t">${esc(k.title)}</div><div class="trk-a">${esc(k.artist)}</div></div>
+    <div class="trk-txt"><div class="trk-t">${esc(k.title)}</div>${lab?`<input class="trk-work" value="${esc(k.work||'')}" placeholder="${esc(lab)}" onchange="saveWork(${k.id},this)">`:`<div class="trk-a">${esc(k.artist)}</div>`}</div>
     <label class="trk-start">Départ <input value="${fmtStart(k.start_ms)}" onchange="saveStart(${k.id},this)"></label>
     <button class="aq-btn aq-btn-ghost aq-btn-sm" onclick="toggleTest(${k.id})">${testingId===k.id?'Stop':'Écouter'}</button>
     <button class="aq-btn aq-btn-danger aq-btn-sm" onclick="deleteTrack(${k.id})">Supprimer</button>
@@ -652,7 +673,9 @@ function onSearch(q){
     }catch(e){box.innerHTML=`<div class="empty">Recherche impossible : ${esc(e.message)}</div>`;}
   },300);
 }
-function trackRow(it,themeId,i){return {theme_id:themeId,title:it.name,artist:it.artists.map(a=>a.name).join(', '),spotify_uri:it.uri,cover_url:it.album?.images?.[1]?.url||it.album?.images?.[0]?.url||null,duration_ms:it.duration_ms,start_ms:0,difficulty:1,sort_order:i};}
+// titre Spotify sans les mentions qui donnent la réponse (« - From "Titanic" », « (Extrait de …) », « - Radio Edit »…)
+function cleanTitle(t){return t.replace(/\s*[-–]\s*(de|from|theme from|from the|extrait|bande originale|original|radio edit|remaster|\d{4} remaster|instrumental|version|edit|mono|stereo)\b.*$/i,'').replace(/\s*[(\[](from|de|extrait|theme from|feat|bande|original|remaster|\d{4})[^)\]]*[)\]]/gi,'').trim()||t;}
+function trackRow(it,themeId,i){return {theme_id:themeId,title:cleanTitle(it.name),artist:it.artists.map(a=>a.name).join(', '),spotify_uri:it.uri,cover_url:it.album?.images?.[1]?.url||it.album?.images?.[0]?.url||null,duration_ms:it.duration_ms,start_ms:0,difficulty:1,sort_order:i};}
 async function addTrack(i,btn){
   const it=window._res[i],t=themes.find(x=>x.id===currentThemeId);
   btn.disabled=true;
@@ -686,16 +709,16 @@ function stopTest(silent){
 function refreshTrack(id){if(!id)return;const el=document.getElementById('trk-'+id),k=findTrack(id);if(el&&k)el.outerHTML=trackHtml(k);}
 
 // Liste collée : une ligne « Artiste - Titre » par morceau, cherché sur Spotify puis ajouté au thème ouvert
-function openPaste(){document.getElementById('pm-text').value='';document.getElementById('pm-res').innerHTML='';document.getElementById('pm-btn').disabled=false;openModalEl('paste-modal');setTimeout(()=>document.getElementById('pm-text').focus(),50);}
+function openPaste(){document.getElementById('pm-text').value='';document.getElementById('pm-text').placeholder=(themes.find(x=>x.id===currentThemeId)?.label||'Artiste')+' - Titre';document.getElementById('pm-res').innerHTML='';document.getElementById('pm-btn').disabled=false;openModalEl('paste-modal');setTimeout(()=>document.getElementById('pm-text').focus(),50);}
 function parseLine(l){l=l.trim().replace(/^\d+[.)]\s*/,'');if(!l)return null;const m=l.split(/\s+[-–—]\s+/);return m.length>1?{artist:m[0].trim(),title:m.slice(1).join(' - ').trim(),raw:l}:{artist:'',title:l,raw:l};}
 async function findOnSpotify(x){
-  const tries=x.artist?[`track:"${x.title}" artist:"${x.artist}"`,`${x.artist} ${x.title}`]:[x.title];
+  const tries=x.work?[`${x.title} ${x.work}`,x.title]:x.artist?[`track:"${x.title}" artist:"${x.artist}"`,`${x.artist} ${x.title}`]:[x.title];
   for(const q of tries){const j=await spApi('/search?type=track&limit=1&market=FR&q='+encodeURIComponent(q));const it=j?.tracks?.items?.[0];if(it)return it;}
   return null;
 }
 async function importPaste(){
   const t=themes.find(x=>x.id===currentThemeId);if(!t)return;
-  const lines=document.getElementById('pm-text').value.split('\n').map(parseLine).filter(Boolean);if(!lines.length)return;
+  const lines=document.getElementById('pm-text').value.split('\n').map(parseLine).filter(Boolean).map(x=>t.label&&x.artist?{work:x.artist,title:x.title,raw:x.raw}:x);if(!lines.length)return;
   const res=document.getElementById('pm-res'),btn=document.getElementById('pm-btn');btn.disabled=true;
   const have=new Set(t.tracks.map(x=>x.spotify_uri)),miss=[];let added=0,dup=0;
   for(let i=0;i<lines.length;i++){
@@ -703,7 +726,7 @@ async function importPaste(){
     let it=null;try{it=await findOnSpotify(lines[i]);}catch(e){res.innerHTML=`<div class="empty">Recherche impossible : ${esc(e.message)}</div>`;btn.disabled=false;return;}
     if(!it){miss.push(lines[i].raw);continue;}
     if(have.has(it.uri)){dup++;continue;}
-    const {data,error}=await db.from('bt_tracks').insert(trackRow(it,t.id,t.tracks.length)).select().single();
+    const {data,error}=await db.from('bt_tracks').insert({...trackRow(it,t.id,t.tracks.length),work:lines[i].work||null}).select().single();
     if(error){miss.push(lines[i].raw);continue;}
     have.add(it.uri);t.tracks.push(data);added++;
   }
