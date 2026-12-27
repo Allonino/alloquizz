@@ -282,6 +282,19 @@ async function shuffleOne(oldId){
   if(!pool.length){aqToast('Plus d\'autre morceau disponible');return;}
   await replaceWith(oldId,pool[0]);
 }
+// ajouter / retirer un morceau tant que la musique n'est pas lancée
+async function addOne(){
+  const o=st();if(o.cur.length>=8){aqToast('8 morceaux maximum');return;}
+  const used=new Set(o.cur.map(c=>key(trackById(c.id))));
+  const pool=shuffle(unplayed(o.themes||[]).filter(k=>!used.has(key(k))));
+  if(!pool.length){aqToast('Plus d\'autre morceau disponible');return;}
+  stopAll();await save({cur:[...o.cur,{id:pool[0].id,by:null}]});await loadAudio();
+}
+async function removeOne(id){
+  const o=st();if(o.cur.length<=1)return;
+  if(audios[id]){audios[id].pause();delete audios[id];}
+  await save({cur:o.cur.filter(c=>c.id!==id)});
+}
 function openSearch(oldId){replacing=oldId;document.getElementById('sr-q').value='';renderSearch();openModalEl('search-modal');setTimeout(()=>document.getElementById('sr-q').focus(),50);}
 function renderSearch(){
   const n=x=>(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
@@ -325,9 +338,10 @@ function render(){
     return `<div class="trk ${c.by!=null?'found':''}"><div class="n">${i+1}</div>${k.cover_url?`<img src="${esc(k.cover_url)}" onerror="this.remove()" alt="">`:''}
       <div class="x"><div class="ti">${esc(k.title)}</div><div class="ar">${esc(secondOf(k))}</div><div class="th">${esc(th?.name||'')}${audios[c.id]||!Object.keys(audios).length?'':' · <span class="err">extrait introuvable</span>'}</div></div>
       ${c.by!=null?`<span class="by" style="--tc:${teamColor(c.by)}">${esc(o.teams[c.by]?.name)}</span><button class="aq-btn aq-btn-ghost aq-btn-sm" onclick="unfound(${c.id})">Annuler</button>`
-        :o.revealed?'':!o.started?`<button class="aq-btn aq-btn-ghost aq-btn-sm" onclick="shuffleOne(${c.id})">Changer</button><button class="aq-btn aq-btn-ghost aq-btn-sm" onclick="openSearch(${c.id})">Chercher</button>`:`<button class="aq-btn aq-btn-mx aq-btn-sm" onclick="found(${c.id})">Trouvé</button>`}</div>`;}).join('');
+        :o.revealed?'':!o.started?`<button class="aq-btn aq-btn-ghost aq-btn-sm" onclick="shuffleOne(${c.id})">Changer</button><button class="aq-btn aq-btn-ghost aq-btn-sm" onclick="openSearch(${c.id})">Chercher</button>${cur.length>1?`<button class="aq-btn aq-btn-danger aq-btn-sm" onclick="removeOne(${c.id})">✕</button>`:''}`:`<button class="aq-btn aq-btn-mx aq-btn-sm" onclick="found(${c.id})">Trouvé</button>`}</div>`;}).join('');
   const all=cur.length&&cur.every(c=>c.by!=null);
   let h='';
+  if(cur.length&&!o.started&&!o.revealed&&cur.length<8)h+=`<button class="aq-btn aq-btn-ghost" onclick="addOne()">+ Morceau</button>`;
   if(cur.length){
     if(!all&&!o.revealed)h+=o.playing?`<button class="aq-btn aq-btn-ghost" onclick="pause()">Pause</button>`:`<button class="aq-btn aq-btn-mx" onclick="play()">${!o.started?'Lancer la musique':'Lecture'}</button>`;
     if(!all&&!o.revealed)h+=`<button class="aq-btn aq-btn-ghost" onclick="nextTurn()">Équipe suivante</button><button class="aq-btn aq-btn-ghost" onclick="revealAll()">Tout dévoiler</button>`;
