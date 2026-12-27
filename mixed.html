@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="fr" spellcheck="false">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Le Mixed Blind Test</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="theme.css?v=6">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+html,body{height:100%;overflow:hidden}
+body{display:flex;flex-direction:column}
+.view{display:none;flex:1;flex-direction:column;overflow:hidden}
+.view.active{display:flex}
+/* Parties */
+#view-home{padding:32px 40px 48px;gap:24px;max-width:900px;margin:0 auto;width:100%;overflow-y:auto}
+.sel-title{font-size:28px;font-weight:800}
+.sel-title span{color:var(--mx)}
+.section-lbl{font-size:13px;font-weight:700;color:var(--text3);margin-bottom:10px}
+.session-row{display:flex;align-items:center;gap:16px;background:rgba(255,255,255,.03);border:1px solid var(--border);border-radius:8px;padding:14px 18px;margin-bottom:8px}
+.session-code{font-size:15px;font-weight:800;color:var(--mx);min-width:52px}
+.session-info{flex:1;min-width:0}
+.session-teams{font-size:14px;font-weight:700}
+.session-meta{font-size:12px;color:var(--text3);margin-top:2px}
+.empty{font-size:14px;color:var(--text3);padding:12px 0}
+/* Partie */
+#view-game{padding:24px 32px;gap:20px;overflow-y:auto}
+.teams{display:flex;gap:16px;flex-wrap:wrap}
+.team{display:flex;align-items:center;gap:10px;padding:8px 10px 8px 14px;border-radius:8px;border:1px solid var(--border2);cursor:pointer;font-weight:700;font-size:15px}
+.team.on{border:2px solid var(--tc);background:color-mix(in srgb,var(--tc) 18%,transparent)}
+.team .dot{width:10px;height:10px;border-radius:50%;background:var(--tc)}
+.team .sc{min-width:28px;text-align:center;font-size:17px;font-weight:800}
+.team .sm{background:none;border:1px solid var(--border2);color:var(--text2);border-radius:8px;width:26px;height:26px;cursor:pointer;font-size:14px;font-weight:700;line-height:1}
+.round-head{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.round-head .t{font-size:20px;font-weight:800}
+.round-head .m{font-size:14px;color:var(--text3)}
+.tracks{display:flex;flex-direction:column;gap:8px;max-width:900px}
+.trk{display:flex;align-items:center;gap:16px;padding:10px 14px;border-radius:8px;border:1px solid var(--border);background:rgba(255,255,255,.03)}
+.trk.found{border-color:rgba(74,222,128,.45);background:rgba(74,222,128,.08)}
+.trk .n{width:28px;height:28px;border-radius:8px;background:var(--mx);color:var(--mx-strong);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;flex-shrink:0}
+.trk img{width:44px;height:44px;border-radius:8px;object-fit:cover;flex-shrink:0}
+.trk .x{flex:1;min-width:0}
+.trk .ti{font-size:15px;font-weight:700}
+.trk .ar{font-size:13px;color:var(--text2);margin-top:2px}
+.trk .th{font-size:12px;color:var(--text3);margin-top:2px}
+.trk .by{font-size:13px;font-weight:800;color:var(--tc)}
+.trk .err{font-size:12px;color:var(--red)}
+.ctrl{display:flex;gap:16px;flex-wrap:wrap;align-items:center}
+.next{display:flex;flex-direction:column;gap:10px;max-width:900px;padding:16px;border-radius:8px;border:1px solid var(--mx-border);background:var(--mx-bg)}
+.next-t{font-size:14px;font-weight:800;color:var(--mx)}
+.next .select{width:auto;min-width:150px}
+/* Fenêtres */
+.modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:50;padding:20px}
+.modal-backdrop.show{display:flex}
+.modal-box{background:var(--bg3);border:1px solid var(--border2);border-radius:8px;width:100%;max-width:480px;display:flex;flex-direction:column;max-height:90vh;overflow:hidden}
+.modal-header{display:flex;align-items:center;justify-content:space-between;padding:18px 20px;border-bottom:1px solid var(--border)}
+.modal-title{font-size:17px;font-weight:800}
+.modal-close{background:none;border:none;color:var(--text3);font-size:18px;cursor:pointer;padding:4px 8px}
+.modal-body{padding:20px;display:flex;flex-direction:column;gap:16px;overflow-y:auto}
+.modal-label{font-size:13px;font-weight:700;color:var(--text2);margin-bottom:8px}
+.modal-footer{padding:16px 20px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:16px}
+.select,.field{width:100%;background:rgba(255,255,255,.05);border:1px solid var(--border2);border-radius:8px;padding:11px 14px;font-size:14px;color:var(--text);outline:none;font-family:inherit}
+.select option{background:#18181b}
+.row{display:flex;gap:16px;align-items:center}
+.chk{display:flex;align-items:center;gap:12px;font-size:14px;font-weight:600;cursor:pointer}
+.chk input{width:18px;height:18px;accent-color:var(--mx)}
+#aq-toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--bg3);border:1px solid var(--border2);padding:10px 16px;border-radius:8px;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:99}
+#aq-toast.show{opacity:1}
+</style>
+</head>
+<body>
+
+<nav class="aq-nav">
+  <a href="index.html" class="aq-nav-logo" style="text-decoration:none">Nino</a>
+  <div class="aq-nav-title">Le Mixed Blind Test</div>
+  <div class="aq-nav-actions">
+    <button class="aq-btn aq-btn-ghost aq-btn-sm" onclick="openSpectator()">Écran TV</button>
+  </div>
+</nav>
+
+<!-- ══ PARTIES ══ -->
+<div class="view active" id="view-home">
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:16px">
+    <div class="sel-title">Le <span>Mixed Blind Test</span></div>
+    <button class="aq-btn aq-btn-mx" onclick="openNewGame()">+ Nouvelle partie</button>
+  </div>
+  <div>
+    <div class="section-lbl">Parties</div>
+    <div id="sessions-list"><div class="empty">Chargement…</div></div>
+  </div>
+</div>
+
+<!-- ══ PARTIE ══ -->
+<div class="view" id="view-game">
+  <div class="teams" id="teams"></div>
+  <div class="round-head">
+    <div class="t" id="round-t"></div>
+    <div class="m" id="round-m"></div>
+  </div>
+  <div class="tracks" id="tracks"></div>
+  <div class="ctrl" id="ctrl-main"></div>
+  <div class="next" id="next">
+    <div class="next-t">Prochaine manche</div>
+    <div class="ctrl">
+      <select class="select" id="nx-a" onchange="syncNext()"></select>
+      <select class="select" id="nx-b"></select>
+      <select class="select" id="nx-n"><option value="3">3 morceaux</option><option value="4">4 morceaux</option><option value="5" selected>5 morceaux</option><option value="6">6 morceaux</option><option value="7">7 morceaux</option><option value="8">8 morceaux</option></select>
+      <button class="aq-btn aq-btn-mx" id="nx-go" onclick="newRound()"></button>
+    </div>
+  </div>
+  <div class="ctrl">
+    <button class="aq-btn aq-btn-ghost aq-btn-sm" id="btn-show" onclick="toggleShow()"></button>
+    <button class="aq-btn aq-btn-ghost aq-btn-sm" id="btn-scores" onclick="toggleScores()"></button>
+    <button class="aq-btn aq-btn-ghost aq-btn-sm" onclick="quitGame()">← Quitter</button>
+  </div>
+</div>
+
+<!-- ══ NOUVELLE PARTIE ══ -->
+<div class="modal-backdrop" id="game-modal" onclick="if(event.target===this)closeModal('game-modal')">
+  <div class="modal-box">
+    <div class="modal-header"><div class="modal-title">Nouvelle partie</div><button class="modal-close" onclick="closeModal('game-modal')">✕</button></div>
+    <div class="modal-body">
+      <div><div class="modal-label">Équipes</div><div id="gm-teams" style="display:flex;flex-direction:column;gap:8px"></div>
+        <button class="aq-btn aq-btn-ghost aq-btn-sm" style="margin-top:8px" onclick="addTeamField()">+ Équipe</button></div>
+      <label class="chk"><input type="checkbox" id="gm-show" checked> Afficher le thème sur l'écran TV</label>
+    </div>
+    <div class="modal-footer"><button class="aq-btn aq-btn-ghost" onclick="closeModal('game-modal')">Annuler</button><button class="aq-btn aq-btn-mx" onclick="createGame()">Créer</button></div>
+  </div>
+</div>
+
+<script>
+const db=supabase.createClient('https://tsneytqibltnjarajcll.supabase.co','sb_publishable_yxIJa12tOnd1UqEkdo7p_Q_7SwjwZH1');
+let bc=null;try{bc=new BroadcastChannel('aq_mx');}catch(e){}
+function aqToast(m){let e=document.getElementById('aq-toast');if(!e){e=document.createElement('div');e.id='aq-toast';document.body.appendChild(e);}e.textContent=m;e.className='show';setTimeout(()=>e.className='',2400);}
+function esc(s){return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function closeModal(id){document.getElementById(id).classList.remove('show');}
+function openModalEl(id){document.getElementById(id).classList.add('show');}
+function showView(v){document.querySelectorAll('.view').forEach(e=>e.classList.toggle('active',e.id==='view-'+v));}
+function teamColor(i){return 'var(--team-'+(i%6+1)+')';}
+function genCode(){const a='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<4;i++)s+=a[Math.floor(Math.random()*a.length)];return s;}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+
+/* Morceaux : ceux du Blind Test (bt_tracks) qui ont un équivalent Deezer (deezer_id).
+   Deezer fournit un extrait de 30 s jouable sans compte ; le lien expire, donc on le redemande à chaque manche. */
+let themes=[], tracks=[];
+async function loadData(){
+  const [t,k]=await Promise.all([db.from('bt_themes').select('*').order('sort_order'),db.from('bt_tracks').select('id,theme_id,title,artist,work,cover_url,deezer_id').not('deezer_id','is',null)]);
+  themes=t.data||[];tracks=k.data||[];
+}
+function themeOf(id){return themes.find(t=>t.id===id);}
+function secondOf(k){return themeOf(k.theme_id)?.label&&k.work?k.work:k.artist;}
+function trackById(id){return tracks.find(k=>k.id===id);}
+function themeName(ids){return !ids||!ids.length?'Mix global':ids.map(i=>themeOf(i)?.name||'?').join(' + ');}
+
+/* Session (jp_sessions, repérée par "game":"mx"). items_order = état en JSON :
+   { game:'mx', show (thème affiché sur la TV), teams:[{name,score}], turn (équipe qui joue), round,
+     themes:[ids] (thèmes de la manche en cours, [] = mix global), played:[ids des morceaux déjà passés],
+     next:{a,b,n} (choix de la prochaine manche : a = 'random' | 'global' | id de thème, b = 2e thème ou 0, n = morceaux),
+     cur:[{id, by (index équipe qui l'a trouvé ou null)}], playing, revealed, view:'game'|'scores' } */
+let sess=null;
+function st(){if(!sess)return {};if(sess._st)return sess._st;let o={};try{o=JSON.parse(sess.items_order||'{}');}catch(e){}sess._st=o;return o;}
+async function save(stPatch){
+  const o={...st(),...stPatch};sess.items_order=JSON.stringify(o);sess._st=o;push();render();
+  const {error}=await db.from('jp_sessions').update({items_order:sess.items_order}).eq('id',sess.id);
+  if(error)aqToast('Erreur de sauvegarde : '+error.message);
+}
+
+async function loadSessions(){
+  const {data}=await db.from('jp_sessions').select('*').like('items_order','%"game":"mx"%').order('created_at',{ascending:false}).limit(10);
+  const list=document.getElementById('sessions-list');
+  if(!data?.length){list.innerHTML='<div class="empty">Aucune partie pour l\'instant.</div>';return;}
+  list.innerHTML=data.map(s=>{let o={};try{o=JSON.parse(s.items_order||'{}');}catch(e){}
+    const date=new Date(s.created_at).toLocaleDateString('fr-FR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+    return `<div class="session-row"><div class="session-code">${esc(s.code)}</div>
+      <div class="session-info"><div class="session-teams">${esc((o.teams||[]).map(t=>t.name).join(', '))}</div><div class="session-meta">${date} · manche ${o.round||0}</div></div>
+      <div style="display:flex;gap:16px"><button class="aq-btn aq-btn-mx aq-btn-sm" onclick="openGame(${s.id})">Reprendre →</button><button class="aq-btn aq-btn-danger aq-btn-sm" onclick="deleteSession(${s.id})">✕</button></div></div>`;}).join('');
+}
+async function deleteSession(id){if(!confirm('Supprimer cette partie ?'))return;await db.from('jp_sessions').delete().eq('id',id);loadSessions();}
+
+function addTeamField(v=''){const w=document.getElementById('gm-teams');w.insertAdjacentHTML('beforeend',`<div class="row"><input class="field" placeholder="Équipe ${w.children.length+1}" value="${esc(v)}"><button class="aq-btn aq-btn-ghost aq-btn-sm" onclick="this.parentNode.remove()">✕</button></div>`);}
+function openNewGame(){
+  if(!tracks.length){aqToast('Aucun morceau disponible');return;}
+  document.getElementById('gm-teams').innerHTML='';addTeamField();addTeamField();
+  openModalEl('game-modal');
+}
+async function createGame(){
+  const teams=[...document.querySelectorAll('#gm-teams input')].map((e,i)=>e.value.trim()||('Équipe '+(i+1))).map(name=>({name,score:0}));
+  if(!teams.length){aqToast('Ajoute au moins une équipe');return;}
+  const o={game:'mx',show:document.getElementById('gm-show').checked,teams,turn:0,round:0,themes:[],played:[],next:{a:'random',b:0,n:5},cur:[],playing:false,revealed:false,view:'game'};
+  const {data,error}=await db.from('jp_sessions').insert({code:genCode(),status:'waiting',current_item_index:0,items_order:JSON.stringify(o)}).select().single();
+  if(error){aqToast('Erreur : '+error.message);return;}
+  closeModal('game-modal');await openGame(data.id);
+}
+async function openGame(id){
+  const {data}=await db.from('jp_sessions').select('*').eq('id',id).single();
+  if(!data){aqToast('Partie introuvable');return;}
+  sess=data;stopAll();showView('game');
+  if(st().playing)st().playing=false;
+  render();push();
+  if(st().cur?.length)loadAudio();
+}
+function quitGame(){stopAll();sess=null;push();loadSessions();showView('home');}
+
+/* ── Audio : un lecteur par morceau de la manche ── */
+let audios={};
+function jsonp(u){return new Promise(res=>{const cb='dz'+Math.random().toString(36).slice(2),s=document.createElement('script');const to=setTimeout(()=>{delete window[cb];s.remove();res(null);},8000);
+  window[cb]=d=>{clearTimeout(to);delete window[cb];s.remove();res(d);};s.src=u+(u.includes('?')?'&':'?')+'output=jsonp&callback='+cb;s.onerror=()=>{clearTimeout(to);res(null);};document.head.appendChild(s);});}
+function stopAll(){Object.values(audios).forEach(a=>{try{a.pause();}catch(e){}});audios={};}
+async function loadAudio(){
+  stopAll();const cur=st().cur||[];
+  await Promise.all(cur.map(async c=>{const k=trackById(c.id);if(!k)return;const d=await jsonp('https://api.deezer.com/track/'+k.deezer_id);
+    if(d&&d.preview){const a=new Audio(d.preview);a.loop=true;a.preload='auto';audios[c.id]=a;}}));
+  render();
+}
+function playAll(){Object.entries(audios).forEach(([id,a])=>{const c=(st().cur||[]).find(x=>String(x.id)===id);if(c&&c.by==null&&!st().revealed)a.play().catch(()=>{});});}
+function pauseAll(){Object.values(audios).forEach(a=>a.pause());}
+
+/* ── Manche ── */
+// morceaux pas encore passés, pour un choix de thèmes ([] = tous)
+function unplayed(ids){const done=new Set([...(st().played||[]),...(st().cur||[]).map(c=>c.id)]);return tracks.filter(k=>!done.has(k.id)&&(!ids.length||ids.includes(k.theme_id)));}
+function readNext(){return {a:document.getElementById('nx-a').value,b:Number(document.getElementById('nx-b').value)||0,n:Number(document.getElementById('nx-n').value)||5};}
+function syncNext(){
+  const a=document.getElementById('nx-a').value,b=document.getElementById('nx-b'),keep=b.value;
+  b.style.display=a==='random'||a==='global'?'none':'';
+  b.innerHTML='<option value="0">Seul</option>'+themes.filter(t=>String(t.id)!==a&&unplayed([t.id]).length).map(t=>`<option value="${t.id}">+ ${esc(t.name)}</option>`).join('');
+  if([...b.options].some(x=>x.value===keep))b.value=keep;
+}
+function renderNext(){
+  const o=st(),nx=o.next||{a:'random',b:0,n:5},sa=document.getElementById('nx-a');
+  if(document.activeElement&&document.activeElement.closest('#next'))return;
+  sa.innerHTML=`<option value="random">Aléatoire</option><option value="global">Mix global (${unplayed([]).length})</option>`+themes.filter(t=>unplayed([t.id]).length).map(t=>`<option value="${t.id}">${esc(t.name)} (${unplayed([t.id]).length})</option>`).join('');
+  sa.value=[...sa.options].some(x=>x.value===String(nx.a))?String(nx.a):'random';
+  syncNext();document.getElementById('nx-b').value=String(nx.b||0);if(!document.getElementById('nx-b').value)document.getElementById('nx-b').value='0';
+  document.getElementById('nx-n').value=String(nx.n||5);
+  document.getElementById('nx-go').textContent=o.round?'Lancer la manche '+(o.round+1):'Lancer la première manche';
+}
+async function newRound(){
+  const o=st(),nx=readNext();let ids;
+  if(nx.a==='global')ids=[];
+  else if(nx.a==='random'){const ok=themes.filter(t=>unplayed([t.id]).length>=nx.n);const pick=(ok.length?ok:themes.filter(t=>unplayed([t.id]).length))[Math.floor(Math.random()*(ok.length||1))];if(!pick){aqToast('Tous les morceaux ont été joués');return;}ids=[pick.id];}
+  else ids=[Number(nx.a),...(nx.b?[nx.b]:[])];
+  // deux thèmes : moitié de chaque (on alterne), sinon tirage au hasard
+  let pick;
+  if(ids.length===2){const A=shuffle(unplayed([ids[0]])),B=shuffle(unplayed([ids[1]]));pick=[];while(pick.length<nx.n&&(A.length||B.length)){const src=(pick.length%2?B:A).length?(pick.length%2?B:A):(pick.length%2?A:B);pick.push(src.shift());}pick=shuffle(pick).map(k=>k.id);}
+  else pick=shuffle(unplayed(ids)).slice(0,nx.n).map(k=>k.id);
+  if(!pick.length){aqToast('Plus de morceaux pour ce choix');return;}
+  stopAll();
+  await save({played:[...(o.played||[]),...(o.cur||[]).map(c=>c.id)],themes:ids,next:nx,cur:pick.map(id=>({id,by:null})),round:(o.round||0)+1,playing:false,revealed:false,view:'game'});
+  await loadAudio();
+}
+async function play(){playAll();await save({playing:true});}
+async function pause(){pauseAll();await save({playing:false});}
+async function found(id){
+  const o=st(),cur=o.cur.map(c=>c.id===id?{...c,by:o.turn}:c);
+  const teams=o.teams.map((t,i)=>i===o.turn?{...t,score:t.score+1}:t);
+  if(audios[id])audios[id].pause();
+  const done=cur.every(c=>c.by!=null);
+  if(done)pauseAll();
+  await save({cur,teams,playing:done?false:o.playing});
+}
+async function unfound(id){
+  const o=st(),c=o.cur.find(x=>x.id===id);if(!c||c.by==null)return;
+  const teams=o.teams.map((t,i)=>i===c.by?{...t,score:t.score-1}:t);
+  await save({cur:o.cur.map(x=>x.id===id?{...x,by:null}:x),teams});
+  if(o.playing&&audios[id])audios[id].play().catch(()=>{});
+}
+async function revealAll(){pauseAll();await save({revealed:true,playing:false});}
+async function nextTurn(){const o=st();await save({turn:(o.turn+1)%o.teams.length});}
+async function setTurn(i){await save({turn:i});}
+async function adjust(i,d){const o=st();await save({teams:o.teams.map((t,j)=>j===i?{...t,score:t.score+d}:t)});}
+async function toggleShow(){await save({show:!st().show});}
+async function toggleScores(){await save({view:st().view==='scores'?'game':'scores'});}
+
+/* ── Affichage maître du jeu ── */
+function render(){
+  if(!sess)return;const o=st();
+  document.getElementById('teams').innerHTML=o.teams.map((t,i)=>`<div class="team ${i===o.turn?'on':''}" style="--tc:${teamColor(i)}" onclick="setTurn(${i})"><span class="dot"></span>${esc(t.name)}
+    <button class="sm" onclick="event.stopPropagation();adjust(${i},-1)">-</button><span class="sc">${t.score}</span><button class="sm" onclick="event.stopPropagation();adjust(${i},1)">+</button></div>`).join('');
+  document.getElementById('round-t').textContent=o.round?'Manche '+o.round:'Prêt';
+  document.getElementById('round-m').textContent=o.round?themeName(o.themes):'';
+  renderNext();
+  const cur=o.cur||[];
+  document.getElementById('tracks').innerHTML=cur.map((c,i)=>{const k=trackById(c.id);if(!k)return '';const th=themeOf(k.theme_id);
+    return `<div class="trk ${c.by!=null?'found':''}"><div class="n">${i+1}</div>${k.cover_url?`<img src="${esc(k.cover_url)}" onerror="this.remove()" alt="">`:''}
+      <div class="x"><div class="ti">${esc(k.title)}</div><div class="ar">${esc(secondOf(k))}</div><div class="th">${esc(th?.name||'')}${audios[c.id]||!Object.keys(audios).length?'':' · <span class="err">extrait introuvable</span>'}</div></div>
+      ${c.by!=null?`<span class="by" style="--tc:${teamColor(c.by)}">${esc(o.teams[c.by]?.name)}</span><button class="aq-btn aq-btn-ghost aq-btn-sm" onclick="unfound(${c.id})">Annuler</button>`
+        :o.revealed?'':`<button class="aq-btn aq-btn-mx aq-btn-sm" onclick="found(${c.id})">Trouvé</button>`}</div>`;}).join('');
+  const all=cur.length&&cur.every(c=>c.by!=null);
+  let h='';
+  if(cur.length){
+    if(!all&&!o.revealed)h+=o.playing?`<button class="aq-btn aq-btn-ghost" onclick="pause()">Pause</button>`:`<button class="aq-btn aq-btn-mx" onclick="play()">${o.round&&!Object.values(audios).some(a=>a.currentTime>0)?'Lancer la musique':'Lecture'}</button>`;
+    if(!all&&!o.revealed)h+=`<button class="aq-btn aq-btn-ghost" onclick="nextTurn()">Équipe suivante</button><button class="aq-btn aq-btn-ghost" onclick="revealAll()">Tout dévoiler</button>`;
+  }
+  document.getElementById('ctrl-main').innerHTML=h;
+  document.getElementById('btn-show').textContent=o.show?'Thème affiché sur la TV':'Thème caché sur la TV';
+  document.getElementById('btn-scores').textContent=o.view==='scores'?'Revenir à la manche sur la TV':'Classement sur la TV';
+}
+
+/* ── Écran TV (même navigateur) ── */
+function state(){
+  if(!sess)return {screen:'home'};const o=st();
+  return {screen:'game',code:sess.code,theme:o.show&&o.round?themeName(o.themes):null,round:o.round,view:o.view,playing:o.playing,revealed:o.revealed,turn:o.turn,
+    teams:o.teams.map((t,i)=>({name:t.name,score:t.score,i})),
+    cur:(o.cur||[]).map(c=>{const k=trackById(c.id);const show=c.by!=null||o.revealed;return {by:c.by,title:show?k?.title:null,second:show&&k?secondOf(k):null,cover:show?k?.cover_url:null};})};
+}
+function push(){const s=state();try{bc&&bc.postMessage(s);}catch(e){}try{localStorage.setItem('aq_mx',JSON.stringify(s));}catch(e){}}
+function openSpectator(){push();window.open('spectateur-mixed.html','mx_tv');}
+
+(async()=>{await loadData();loadSessions();})();
+</script>
+</body>
+</html>

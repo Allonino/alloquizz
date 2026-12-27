@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="fr" spellcheck="false">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Le Mixed Blind Test - Écran TV</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="stable.js"></script>
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="theme.css?v=6">
+<style>
+html{zoom:1.2}
+html,body{height:100%;overflow:hidden}
+body{display:flex;flex-direction:column}
+.top{display:flex;align-items:center;gap:24px;padding:20px 32px;min-height:90px}
+.title{font-size:22px;font-weight:800;color:var(--mx)}
+.num{flex:1;text-align:center;font-size:22px;font-weight:700;color:var(--text3)}
+.theme{font-size:22px;font-weight:800;padding:6px 16px;border-radius:8px;background:var(--mx-bg);border:1px solid var(--mx-border);color:var(--mx)}
+main{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:safe center;padding:8px 48px 32px;gap:32px;overflow-y:auto}
+.muted{font-size:22px;color:var(--text3)}
+.big{font-size:44px;font-weight:800;text-align:center}
+/* Égaliseur */
+.eq{display:flex;align-items:flex-end;gap:10px;height:90px}
+.eq span{width:18px;border-radius:8px;background:var(--mx);height:30%;animation:eq 1s ease-in-out infinite alternate}
+.eq span:nth-child(2n){animation-duration:.8s}.eq span:nth-child(3n){animation-duration:1.25s}.eq span:nth-child(5n){animation-duration:.65s}
+.eq.paused span{animation-play-state:paused;opacity:.35}
+@keyframes eq{0%{height:12%}100%{height:100%}}
+/* Équipe qui joue */
+.turn{display:flex;align-items:center;gap:16px;font-size:22px;font-weight:700;color:var(--text3)}
+.turn b{font-size:40px;font-weight:800;color:var(--tc);padding:4px 20px;border-radius:8px;border:2px solid var(--tc)}
+/* Cases des morceaux */
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px;width:100%;max-width:1500px}
+.card{display:flex;align-items:center;gap:18px;padding:18px 20px;border-radius:8px;border:1px solid var(--border2);background:rgba(255,255,255,.03);min-height:120px}
+.card .n{width:56px;height:56px;border-radius:8px;background:var(--mx);color:var(--mx-strong);display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:800;flex-shrink:0}
+.card .q{font-size:40px;font-weight:800;color:var(--text3)}
+.card img{width:84px;height:84px;border-radius:8px;object-fit:cover;flex-shrink:0}
+.card .x{min-width:0}
+.card .t{font-size:24px;font-weight:800;line-height:1.15}
+.card .a{font-size:18px;font-weight:700;color:var(--text2);margin-top:4px}
+.card .by{font-size:16px;font-weight:800;margin-top:6px;color:var(--tc)}
+.card.ok{border:2px solid var(--tc);background:color-mix(in srgb,var(--tc) 14%,transparent);animation:pop .35s ease-out}
+.card.miss{border-color:var(--border2);opacity:.75}
+@keyframes pop{from{transform:scale(.9);opacity:0}to{transform:none;opacity:1}}
+/* Scores en bas */
+.teambar{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;padding:14px 32px;border-top:1px solid var(--border);flex-shrink:0;min-height:64px}
+.tb{display:flex;align-items:center;gap:12px;font-size:20px;font-weight:800;padding:8px 16px;border-radius:8px;background:color-mix(in srgb,var(--tc) 30%,transparent);border:1px solid var(--tc);color:#fff}
+.tb .s{font-size:22px;min-width:40px;text-align:center;padding:2px 10px;border-radius:6px;background:#fff;color:#111}
+/* Classement */
+.board{display:flex;flex-direction:column;gap:12px;width:100%;max-width:900px}
+.br{display:flex;align-items:center;gap:20px;padding:16px 24px;border-radius:8px;border:1px solid var(--border2);background:rgba(255,255,255,.03)}
+.br .p{font-size:32px;font-weight:800;width:44px;color:var(--text2)}
+.br .nm{flex:1;font-size:32px;font-weight:800}
+.br .s{font-size:40px;font-weight:800}
+.br:first-child{border-color:var(--mx-border);background:var(--mx-bg)}
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="title">Le Mixed Blind Test</div>
+  <div class="num" id="num"></div>
+  <div id="theme"></div>
+</div>
+<main id="main"><div class="muted">En attente du maître du jeu…</div></main>
+<div class="teambar" id="teambar" style="display:none"></div>
+
+<script>
+let S=null;
+function esc(s){return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function col(i){return 'var(--team-'+(i%6+1)+')';}
+function eq(paused){return `<div class="eq ${paused?'paused':''}">${Array.from({length:14},(_,i)=>`<span style="animation-delay:-${(i*137)%900}ms"></span>`).join('')}</div>`;}
+function render(){
+  const main=document.getElementById('main'),bar=document.getElementById('teambar');
+  if(!S||S.screen!=='game'){main.innerHTML='<div class="muted">En attente du maître du jeu…</div>';bar.style.display='none';document.getElementById('num').textContent='';document.getElementById('theme').innerHTML='';return;}
+  document.getElementById('theme').innerHTML=S.theme?`<div class="theme">${esc(S.theme)}</div>`:'';
+  document.getElementById('num').textContent=S.round&&S.view!=='scores'?'Manche '+S.round:'';
+  const sorted=[...S.teams].sort((a,b)=>b.score-a.score);
+  if(S.view==='scores'){bar.style.display='none';
+    main.innerHTML=`<div class="big">Classement</div><div class="board">${sorted.map((t,i)=>`<div class="br"><span class="p">${i+1}</span><span class="nm" style="color:${col(t.i)}">${esc(t.name)}</span><span class="s">${t.score}</span></div>`).join('')}</div>`;return;}
+  bar.style.display='flex';
+  bar.innerHTML=sorted.map(t=>`<div class="tb" style="--tc:${col(t.i)}"><span>${esc(t.name)}</span><span class="s">${t.score}</span></div>`).join('');
+  if(!S.cur.length){main.innerHTML='<div class="big">Prêts ?</div>';return;}
+  const all=S.cur.every(c=>c.by!=null),t=S.teams[S.turn];
+  const cards=S.cur.map((c,i)=>c.title!=null
+    ?`<div class="card ${c.by!=null?'ok':'miss'}" style="--tc:${c.by!=null?col(c.by):'var(--border2)'}">${c.cover?`<img src="${esc(c.cover)}" onerror="this.remove()" alt="">`:`<div class="n">${i+1}</div>`}<div class="x"><div class="t">${esc(c.title)}</div><div class="a">${esc(c.second)}</div>${c.by!=null?`<div class="by">${esc(S.teams[c.by]?.name)}</div>`:''}</div></div>`
+    :`<div class="card"><div class="n">${i+1}</div><div class="q">?</div></div>`).join('');
+  main.innerHTML=`${all||S.revealed?'':eq(!S.playing)}${!all&&!S.revealed&&t?`<div class="turn">À vous<b style="--tc:${col(S.turn)}">${esc(t.name)}</b></div>`:''}<div class="grid">${cards}</div>`;
+}
+function apply(s){if(!s)return;S=s;render();}
+try{const bc=new BroadcastChannel('aq_mx');bc.onmessage=e=>apply(e.data);}catch(e){}
+window.addEventListener('storage',e=>{if(e.key==='aq_mx'&&e.newValue)apply(JSON.parse(e.newValue));});
+try{apply(JSON.parse(localStorage.getItem('aq_mx')));}catch(e){}
+</script>
+</body>
+</html>

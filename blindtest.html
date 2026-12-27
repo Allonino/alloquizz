@@ -404,6 +404,8 @@ function teamColor(i){return 'var(--team-'+(i%6+1)+')';}
 function genCode(){const a='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<4;i++)s+=a[Math.floor(Math.random()*a.length)];return s;}
 function joinUrl(){return location.origin+location.pathname.replace(/[^/]*$/,'')+'blindtest-joueur.html?code='+(sess?.code||'');}
 function st(){if(!sess)return {};if(sess._st)return sess._st;let o={};try{o=JSON.parse(sess.items_order||'{}');}catch(e){}if(!o||typeof o!=='object'||Array.isArray(o))o={};sess._st=o;return o;}
+// morceaux jouables dans le Blind Test : ceux qui ont un lien Spotify (certains n'existent que sur Deezer, pour le Mixed Blind Test)
+function playable(t){return t.tracks.filter(k=>k.spotify_uri);}
 function globalTheme(){return {id:0,name:'Global',tracks:themes.flatMap(t=>t.tracks)};}
 function themeById(id){return id===0?globalTheme():themes.find(t=>t.id===id);}
 function theme(){return themeById(st().theme);}
@@ -419,14 +421,14 @@ function order(){const all=allTracks();return (st().order||[]).map(id=>all.find(
 function playedIds(){const o=st(),n=(o.idx||0)+(sess.status==='waiting'?0:1);return order().slice(0,n).map(k=>k.id);}
 function openThemeSwitch(){
   const done=new Set(playedIds());
-  const ok=[globalTheme(),...themes].map(t=>({t,left:t.tracks.filter(k=>!done.has(k.id)).length})).filter(x=>x.left);
+  const ok=[globalTheme(),...themes].map(t=>({t,left:playable(t).filter(k=>!done.has(k.id)).length})).filter(x=>x.left);
   document.getElementById('ts-list').innerHTML=ok.map(x=>`<label onclick="switchTheme(${x.t.id})"><span>${esc(x.t.name)}</span><span style="margin-left:auto;color:var(--text3)">${x.left}</span></label>`).join('')||'<div class="empty">Tous les morceaux ont été joués.</div>';
   openModalEl('theme-modal');
 }
 async function switchTheme(id){
   const th=themeById(id);if(!th)return;
   const played=playedIds(),done=new Set(played);
-  const ids=th.tracks.map(k=>k.id).filter(i=>!done.has(i));for(let i=ids.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]];}
+  const ids=playable(th).map(k=>k.id).filter(i=>!done.has(i));for(let i=ids.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]];}
   closeModal('theme-modal');spPause();startedFor=null;
   await saveSess({status:'waiting'},{theme:th.id,order:[...played,...ids],idx:played.length,playing:false,hand:null,locked:[],found:{},nb:0,view:'game'});render();
 }
@@ -458,15 +460,15 @@ async function deleteSession(id){
   loadSessions();
 }
 function openNewGame(){
-  const ok=themes.filter(t=>t.tracks.length);
+  const ok=themes.filter(t=>playable(t).length);
   if(!ok.length){aqToast('Importe d\'abord une playlist dans le back office');return;}
-  const all=globalTheme();document.getElementById('gm-theme').innerHTML=(ok.length>1?`<option value="0">Global (${all.tracks.length})</option>`:'')+ok.map(t=>`<option value="${t.id}">${esc(t.name)} (${t.tracks.length})</option>`).join('');
+  const all=globalTheme();document.getElementById('gm-theme').innerHTML=(ok.length>1?`<option value="0">Global (${playable(all).length})</option>`:'')+ok.map(t=>`<option value="${t.id}">${esc(t.name)} (${playable(t).length})</option>`).join('');
   openModalEl('game-modal');
 }
 async function createGame(){
   const th=themeById(Number(document.getElementById('gm-theme').value));if(!th)return;
   const mode=document.querySelector('input[name="gm-mode"]:checked').value;
-  const ids=th.tracks.map(k=>k.id);for(let i=ids.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]];}
+  const ids=playable(th).map(k=>k.id);for(let i=ids.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]];}
   const o={game:'bt',theme:th.id,mode,maxBuzz:Number(document.getElementById('gm-buzz').value)||0,nb:0,order:ids,idx:0,playing:false,hand:null,locked:[],found:{},view:'game',pts:{},adj:{}};
   const {data,error}=await db.from('jp_sessions').insert({code:genCode(),status:'waiting',current_item_id:null,current_item_index:0,items_order:JSON.stringify(o)}).select().single();
   if(error){aqToast('Erreur : '+error.message);return;}
