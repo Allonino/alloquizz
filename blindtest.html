@@ -182,6 +182,7 @@ body{display:flex;flex-direction:column}
     <div class="game-controls">
       <div class="ctrl"><button class="aq-btn aq-btn-ghost aq-btn-sm" onclick="quitGame()">← Quitter</button></div>
       <div class="ctrl">
+        <button class="aq-btn aq-btn-ghost aq-btn-sm" id="btn-theme" onclick="openThemeSwitch()"></button>
         <button class="aq-btn aq-btn-ghost aq-btn-sm" id="btn-mode" onclick="toggleMode()"></button>
         <button class="aq-btn aq-btn-ghost aq-btn-sm" id="btn-buzz" onclick="cycleBuzz()"></button>
         <button class="aq-btn aq-btn-ghost aq-btn-sm" id="btn-scores" onclick="toggleScores()">Classement sur l'écran TV</button>
@@ -212,6 +213,12 @@ body{display:flex;flex-direction:column}
 </div>
 
 <!-- Nouvelle partie -->
+<div class="modal-backdrop" id="theme-modal" onclick="if(event.target===this)closeModal('theme-modal')">
+  <div class="modal-box">
+    <div class="modal-header"><div class="modal-title">Changer de thème</div><button class="modal-close" onclick="closeModal('theme-modal')">✕</button></div>
+    <div class="modal-body"><div class="opt" id="ts-list"></div></div>
+  </div>
+</div>
 <div class="modal-backdrop" id="game-modal" onclick="if(event.target===this)closeModal('game-modal')">
   <div class="modal-box">
     <div class="modal-header"><div class="modal-title">Nouvelle partie</div><button class="modal-close" onclick="closeModal('game-modal')">✕</button></div>
@@ -406,7 +413,23 @@ function secondOf(k){return k?(themes.find(t=>t.id===k.theme_id)?.label&&k.work?
 // nombre de buzz autorisés par morceau (0 = illimité)
 function maxBuzz(){return st().maxBuzz||0;}
 function buzzLeft(){const m=maxBuzz();return !m||(st().nb||0)<m;}
-function order(){const th=theme();if(!th)return [];return (st().order||[]).map(id=>th.tracks.find(k=>k.id===id)).filter(Boolean);}
+function allTracks(){return themes.flatMap(t=>t.tracks);}
+function order(){const all=allTracks();return (st().order||[]).map(id=>all.find(k=>k.id===id)).filter(Boolean);}
+// morceaux déjà passés dans la partie (jusqu'au morceau en cours s'il a été lancé)
+function playedIds(){const o=st(),n=(o.idx||0)+(sess.status==='waiting'?0:1);return order().slice(0,n).map(k=>k.id);}
+function openThemeSwitch(){
+  const done=new Set(playedIds());
+  const ok=[globalTheme(),...themes].map(t=>({t,left:t.tracks.filter(k=>!done.has(k.id)).length})).filter(x=>x.left);
+  document.getElementById('ts-list').innerHTML=ok.map(x=>`<label onclick="switchTheme(${x.t.id})"><span>${esc(x.t.name)}</span><span style="margin-left:auto;color:var(--text3)">${x.left}</span></label>`).join('')||'<div class="empty">Tous les morceaux ont été joués.</div>';
+  openModalEl('theme-modal');
+}
+async function switchTheme(id){
+  const th=themeById(id);if(!th)return;
+  const played=playedIds(),done=new Set(played);
+  const ids=th.tracks.map(k=>k.id).filter(i=>!done.has(i));for(let i=ids.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]];}
+  closeModal('theme-modal');spPause();startedFor=null;
+  await saveSess({status:'waiting'},{theme:th.id,order:[...played,...ids],idx:played.length,playing:false,hand:null,locked:[],found:{},nb:0,view:'game'});render();
+}
 function curTrack(){return order()[st().idx]||null;}
 function playerName(id){return players.find(p=>String(p.id)===String(id))?.name||'';}
 function pIndex(id){return players.findIndex(p=>String(p.id)===String(id));}
@@ -538,7 +561,7 @@ async function goTo(i){
   spPause();startedFor=null;
   await saveSess({status:'waiting'},{idx:i,playing:false,hand:null,locked:[],found:{},nb:0,view:'game'});render();
 }
-function next(){if(st().idx+1>=order().length){aqToast('Dernier morceau de la playlist');return;}goTo(st().idx+1);}
+function next(){if(st().idx+1>=order().length){openThemeSwitch();return;}goTo(st().idx+1);}
 async function toggleMode(){await saveSess({},{mode:st().mode==='two'?'one':'two'});render();}
 async function toggleScores(){await saveSess({},{view:st().view==='scores'?'game':'scores'});render();}
 async function removeTeam(id){
@@ -592,6 +615,7 @@ function renderQueue(){
 function renderControls(){
   const o=st(),s=sess.status;
   document.getElementById('btn-mode').textContent=o.mode==='two'?'Points : '+(labelOf(curTrack())==='Disney'?'Disney':labelOf(curTrack()).toLowerCase())+' + titre':'Points : titre';
+  document.getElementById('btn-theme').textContent='Thème : '+(theme()?.name||'-');
   document.getElementById('btn-buzz').textContent=maxBuzz()?maxBuzz()+' buzz par morceau':'Buzz illimités';
   document.getElementById('btn-scores').textContent=o.view==='scores'?'Revenir au morceau sur l\'écran TV':'Classement sur l\'écran TV';
   const c=document.getElementById('ctrl-main');
