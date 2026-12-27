@@ -84,10 +84,17 @@ async function newGame(){
   if(error){alert('Erreur : '+error.message);return;}
   history.replaceState(null,'','?code='+code);qrFor='';tick();
 }
+// écran de départ : rien n'est créé tant qu'on n'a pas cliqué
+function showStart(){
+  ST=null;document.getElementById('qr').innerHTML='';document.getElementById('num').textContent='';
+  document.getElementById('teambar').style.display='none';document.querySelector('.new').style.display='none';
+  setMain(document.getElementById('main'),`<div class="big">Le Mixé</div><button class="aq-btn aq-btn-mixe aq-btn-lg" onclick="newGame()">Créer une partie</button>`);
+}
 async function tick(){
-  if(!code){await newGame();return;}
+  document.querySelector('.new').style.display='';
+  if(!code){showStart();return;}
   const st=await loadState(code);
-  if(!st){await newGame();return;}
+  if(!st){showStart();return;}
   ST=st;render();
 }
 function progTags(p){if(!p||!Array.isArray(p.games))return '';const g=p.games.filter(k=>GAMES[k]);return g.length?g.map(k=>`<span>${esc(GAMES[k].name)}</span>`).join('')+`<span>${p.total} manches</span>`:'';}

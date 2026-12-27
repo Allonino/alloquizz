@@ -423,8 +423,8 @@ function joinUrl(){return location.origin+location.pathname.replace(/[^/]*$/,'')
 function st(){if(!sess)return {};if(sess._st)return sess._st;let o={};try{o=JSON.parse(sess.items_order||'{}');}catch(e){}if(!o||typeof o!=='object'||Array.isArray(o))o={};sess._st=o;return o;}
 // morceaux jouables : lien Spotify, ou à défaut extrait Deezer
 function playable(t){return t.tracks.filter(k=>k.spotify_uri||k.deezer_id);}
-// Global : toutes les playlists de musique, sans celles mises à part (Cris d'animaux)
-function globalTheme(){return {id:0,name:'Global',tracks:themes.filter(t=>t.in_mixed!==false).flatMap(t=>t.tracks)};}
+// Global : toutes les playlists, sans celles mises à part (Cris d'animaux, décennies qui reprennent les mêmes titres)
+function globalTheme(){return {id:0,name:'Global',tracks:themes.filter(t=>t.in_global!==false).flatMap(t=>t.tracks)};}
 function themeById(id){return id===0?globalTheme():themes.find(t=>t.id===id);}
 function theme(){return themeById(st().theme);}
 // deuxième info d'un morceau : l'artiste, ou l'œuvre (film, série, Disney, émission) si le thème a un libellé

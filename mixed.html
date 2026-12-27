@@ -239,7 +239,9 @@ function pauseAll(){Object.values(audios).forEach(a=>a.pause());}
 // morceaux pas encore passés, pour un choix de thèmes ([] = tous)
 // œuvre (ou artiste) d'un morceau : jamais deux fois la même dans une manche
 function key(k){return (k.work||k.artist.split(',')[0]).toLowerCase().trim();}
-function unplayed(ids){const done=new Set([...(st().played||[]),...(st().cur||[]).map(c=>c.id)]);return tracks.filter(k=>!done.has(k.id)&&(!ids.length||ids.includes(k.theme_id)));}
+// Mix global : seulement les playlists qui comptent dans Global (pas les décennies, qui reprennent les mêmes titres)
+function inGlobal(k){return themeOf(k.theme_id)?.in_global!==false;}
+function unplayed(ids){const done=new Set([...(st().played||[]),...(st().cur||[]).map(c=>c.id)]);return tracks.filter(k=>!done.has(k.id)&&(ids.length?ids.includes(k.theme_id):inGlobal(k)));}
 function readNext(){return {a:document.getElementById('nx-a').value,b:Number(document.getElementById('nx-b').value)||0,n:Number(document.getElementById('nx-n').value)||5};}
 function syncNext(){
   const a=document.getElementById('nx-a').value,b=document.getElementById('nx-b'),keep=b.value;
