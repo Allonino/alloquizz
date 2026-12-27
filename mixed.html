@@ -116,6 +116,17 @@ body{display:flex;flex-direction:column}
   </div>
 </div>
 
+<!-- ══ CHERCHER UN MORCEAU ══ -->
+<div class="modal-backdrop" id="search-modal" onclick="if(event.target===this)closeModal('search-modal')">
+  <div class="modal-box">
+    <div class="modal-header"><div class="modal-title">Remplacer le morceau</div><button class="modal-close" onclick="closeModal('search-modal')">✕</button></div>
+    <div class="modal-body">
+      <input class="field" id="sr-q" placeholder="Titre, artiste, film, série…" oninput="renderSearch()">
+      <div id="sr-list" style="display:flex;flex-direction:column;gap:8px"></div>
+    </div>
+  </div>
+</div>
+
 <!-- ══ NOUVELLE PARTIE ══ -->
 <div class="modal-backdrop" id="game-modal" onclick="if(event.target===this)closeModal('game-modal')">
   <div class="modal-box">
@@ -218,6 +229,8 @@ function pauseAll(){Object.values(audios).forEach(a=>a.pause());}
 
 /* ── Manche ── */
 // morceaux pas encore passés, pour un choix de thèmes ([] = tous)
+// œuvre (ou artiste) d'un morceau : jamais deux fois la même dans une manche
+function key(k){return (k.work||k.artist.split(',')[0]).toLowerCase().trim();}
 function unplayed(ids){const done=new Set([...(st().played||[]),...(st().cur||[]).map(c=>c.id)]);return tracks.filter(k=>!done.has(k.id)&&(!ids.length||ids.includes(k.theme_id)));}
 function readNext(){return {a:document.getElementById('nx-a').value,b:Number(document.getElementById('nx-b').value)||0,n:Number(document.getElementById('nx-n').value)||5};}
 function syncNext(){
@@ -241,15 +254,42 @@ async function newRound(){
   else if(nx.a==='random'){const ok=themes.filter(t=>unplayed([t.id]).length>=nx.n);const pick=(ok.length?ok:themes.filter(t=>unplayed([t.id]).length))[Math.floor(Math.random()*(ok.length||1))];if(!pick){aqToast('Tous les morceaux ont été joués');return;}ids=[pick.id];}
   else ids=[Number(nx.a),...(nx.b?[nx.b]:[])];
   // deux thèmes : moitié de chaque (on alterne), sinon tirage au hasard
-  let pick;
-  if(ids.length===2){const A=shuffle(unplayed([ids[0]])),B=shuffle(unplayed([ids[1]]));pick=[];while(pick.length<nx.n&&(A.length||B.length)){const src=(pick.length%2?B:A).length?(pick.length%2?B:A):(pick.length%2?A:B);pick.push(src.shift());}pick=shuffle(pick).map(k=>k.id);}
-  else pick=shuffle(unplayed(ids)).slice(0,nx.n).map(k=>k.id);
+  // jamais deux morceaux de la même œuvre (ou du même artiste) dans une manche
+  const seen=new Set();
+  const take=list=>{while(list.length){const k=list.shift();if(!seen.has(key(k))){seen.add(key(k));return k;}}return null;};
+  let pick=[];
+  if(ids.length===2){const L=[shuffle(unplayed([ids[0]])),shuffle(unplayed([ids[1]]))];let i=0;while(pick.length<nx.n&&(L[0].length||L[1].length)){const k=take(L[i%2])||take(L[(i+1)%2]);if(k)pick.push(k);i++;}}
+  else{const L=shuffle(unplayed(ids));while(pick.length<nx.n){const k=take(L);if(!k)break;pick.push(k);}}
+  pick=shuffle(pick).map(k=>k.id);
   if(!pick.length){aqToast('Plus de morceaux pour ce choix');return;}
   stopAll();
-  await save({played:[...(o.played||[]),...(o.cur||[]).map(c=>c.id)],themes:ids,next:nx,cur:pick.map(id=>({id,by:null})),round:(o.round||0)+1,playing:false,revealed:false,view:'game'});
+  await save({played:[...(o.played||[]),...(o.cur||[]).map(c=>c.id)],themes:ids,next:nx,cur:pick.map(id=>({id,by:null})),round:(o.round||0)+1,playing:false,started:false,revealed:false,view:'game'});
   await loadAudio();
 }
-async function play(){playAll();await save({playing:true});}
+async function play(){playAll();await save({playing:true,started:true});}
+/* ── Remplacer un morceau avant de lancer la musique ── */
+let replacing=null;
+async function replaceWith(oldId,k){
+  const o=st();stopAll();
+  await save({cur:o.cur.map(c=>c.id===oldId?{id:k.id,by:null}:c)});
+  await loadAudio();
+}
+async function shuffleOne(oldId){
+  const o=st(),others=new Set(o.cur.filter(c=>c.id!==oldId).map(c=>key(trackById(c.id))));
+  const old=trackById(oldId),ids=o.themes&&o.themes.length?o.themes:[];
+  // même thème que le morceau remplacé si la manche en a plusieurs
+  const pool=shuffle(unplayed(ids.length>1?[old.theme_id]:ids).filter(k=>!others.has(key(k))&&key(k)!==key(old)));
+  if(!pool.length){aqToast('Plus d\'autre morceau disponible');return;}
+  await replaceWith(oldId,pool[0]);
+}
+function openSearch(oldId){replacing=oldId;document.getElementById('sr-q').value='';renderSearch();openModalEl('search-modal');setTimeout(()=>document.getElementById('sr-q').focus(),50);}
+function renderSearch(){
+  const n=x=>(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+  const q=n(document.getElementById('sr-q').value.trim()),others=new Set(st().cur.filter(c=>c.id!==replacing).map(c=>key(trackById(c.id))));
+  const list=q.length<2?[]:unplayed([]).filter(k=>!others.has(key(k))&&n(k.title+' '+k.artist+' '+(k.work||'')).includes(q)).slice(0,30);
+  document.getElementById('sr-list').innerHTML=q.length<2?'':list.map(k=>`<div class="trk" style="cursor:pointer" onclick="pickSearch(${k.id})">${k.cover_url?`<img src="${esc(k.cover_url)}" onerror="this.remove()" alt="">`:''}<div class="x"><div class="ti">${esc(k.title)}</div><div class="ar">${esc(secondOf(k))}</div><div class="th">${esc(themeOf(k.theme_id)?.name||'')}</div></div></div>`).join('')||'<div class="empty">Aucun morceau trouvé.</div>';
+}
+async function pickSearch(id){closeModal('search-modal');const k=trackById(id);if(k&&replacing!=null)await replaceWith(replacing,k);replacing=null;}
 async function pause(){pauseAll();await save({playing:false});}
 async function found(id){
   const o=st(),cur=o.cur.map(c=>c.id===id?{...c,by:o.turn}:c);
@@ -285,11 +325,11 @@ function render(){
     return `<div class="trk ${c.by!=null?'found':''}"><div class="n">${i+1}</div>${k.cover_url?`<img src="${esc(k.cover_url)}" onerror="this.remove()" alt="">`:''}
       <div class="x"><div class="ti">${esc(k.title)}</div><div class="ar">${esc(secondOf(k))}</div><div class="th">${esc(th?.name||'')}${audios[c.id]||!Object.keys(audios).length?'':' · <span class="err">extrait introuvable</span>'}</div></div>
       ${c.by!=null?`<span class="by" style="--tc:${teamColor(c.by)}">${esc(o.teams[c.by]?.name)}</span><button class="aq-btn aq-btn-ghost aq-btn-sm" onclick="unfound(${c.id})">Annuler</button>`
-        :o.revealed?'':`<button class="aq-btn aq-btn-mx aq-btn-sm" onclick="found(${c.id})">Trouvé</button>`}</div>`;}).join('');
+        :o.revealed?'':!o.started?`<button class="aq-btn aq-btn-ghost aq-btn-sm" onclick="shuffleOne(${c.id})">Changer</button><button class="aq-btn aq-btn-ghost aq-btn-sm" onclick="openSearch(${c.id})">Chercher</button>`:`<button class="aq-btn aq-btn-mx aq-btn-sm" onclick="found(${c.id})">Trouvé</button>`}</div>`;}).join('');
   const all=cur.length&&cur.every(c=>c.by!=null);
   let h='';
   if(cur.length){
-    if(!all&&!o.revealed)h+=o.playing?`<button class="aq-btn aq-btn-ghost" onclick="pause()">Pause</button>`:`<button class="aq-btn aq-btn-mx" onclick="play()">${o.round&&!Object.values(audios).some(a=>a.currentTime>0)?'Lancer la musique':'Lecture'}</button>`;
+    if(!all&&!o.revealed)h+=o.playing?`<button class="aq-btn aq-btn-ghost" onclick="pause()">Pause</button>`:`<button class="aq-btn aq-btn-mx" onclick="play()">${!o.started?'Lancer la musique':'Lecture'}</button>`;
     if(!all&&!o.revealed)h+=`<button class="aq-btn aq-btn-ghost" onclick="nextTurn()">Équipe suivante</button><button class="aq-btn aq-btn-ghost" onclick="revealAll()">Tout dévoiler</button>`;
   }
   document.getElementById('ctrl-main').innerHTML=h;

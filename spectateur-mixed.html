@@ -29,7 +29,8 @@ main{flex:1;display:flex;flex-direction:column;align-items:center;justify-conten
 .turn{display:flex;align-items:center;gap:16px;font-size:22px;font-weight:700;color:var(--text3)}
 .turn b{font-size:40px;font-weight:800;color:var(--tc);padding:4px 20px;border-radius:8px;border:2px solid var(--tc)}
 /* Cases des morceaux */
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px;width:100%;max-width:1500px}
+.grid{display:flex;flex-wrap:wrap;justify-content:center;gap:20px;width:100%;max-width:1500px}
+.grid .card{flex:0 1 340px}
 .card{display:flex;align-items:center;gap:18px;padding:18px 20px;border-radius:8px;border:1px solid var(--border2);background:rgba(255,255,255,.03);min-height:120px}
 .card .n{width:56px;height:56px;border-radius:8px;background:var(--mx);color:var(--mx-strong);display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:800;flex-shrink:0}
 .card .q{font-size:40px;font-weight:800;color:var(--text3)}
@@ -83,7 +84,7 @@ function render(){
   const cards=S.cur.map((c,i)=>c.title!=null
     ?`<div class="card ${c.by!=null?'ok':'miss'}" style="--tc:${c.by!=null?col(c.by):'var(--border2)'}">${c.cover?`<img src="${esc(c.cover)}" onerror="this.remove()" alt="">`:`<div class="n">${i+1}</div>`}<div class="x"><div class="t">${esc(c.title)}</div><div class="a">${esc(c.second)}</div>${c.by!=null?`<div class="by">${esc(S.teams[c.by]?.name)}</div>`:''}</div></div>`
     :`<div class="card"><div class="n">${i+1}</div><div class="q">?</div></div>`).join('');
-  main.innerHTML=`${all||S.revealed?'':eq(!S.playing)}${!all&&!S.revealed&&t?`<div class="turn">À vous<b style="--tc:${col(S.turn)}">${esc(t.name)}</b></div>`:''}<div class="grid">${cards}</div>`;
+  main.innerHTML=`${all||S.revealed?'':eq(!S.playing)}${!all&&!S.revealed&&t?`<div class="turn"><b style="--tc:${col(S.turn)}">${esc(t.name)}</b></div>`:''}<div class="grid">${cards}</div>`;
 }
 function apply(s){if(!s)return;S=s;render();}
 try{const bc=new BroadcastChannel('aq_mx');bc.onmessage=e=>apply(e.data);}catch(e){}
