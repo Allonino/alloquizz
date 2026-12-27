@@ -237,6 +237,21 @@ body{display:flex;flex-direction:column}
   </div>
 </div>
 
+<!-- Coller une liste « Artiste - Titre » -->
+<div class="modal-backdrop" id="paste-modal" onclick="if(event.target===this)closeModal('paste-modal')">
+  <div class="modal-box" style="max-width:560px">
+    <div class="modal-header"><div class="modal-title">Coller une liste</div><button class="modal-close" onclick="closeModal('paste-modal')">✕</button></div>
+    <div class="modal-body">
+      <textarea class="field" id="pm-text" rows="12" placeholder="Artiste - Titre" style="resize:vertical;font-family:inherit"></textarea>
+      <div id="pm-res"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="aq-btn aq-btn-ghost" onclick="closeModal('paste-modal')">Fermer</button>
+      <button class="aq-btn aq-btn-bt" id="pm-btn" onclick="importPaste()">Ajouter</button>
+    </div>
+  </div>
+</div>
+
 <!-- Nouvelle playlist vide -->
 <div class="modal-backdrop" id="new-modal" onclick="if(event.target===this)closeModal('new-modal')">
   <div class="modal-box">
@@ -604,7 +619,7 @@ function renderEditor(){
       <button class="aq-btn aq-btn-danger aq-btn-sm" onclick="askDelete()">Supprimer la playlist</button>
     </div>
     <div class="search-box">
-      ${connected?`<input class="field" id="search" placeholder="Ajouter un morceau : rechercher sur Spotify" oninput="onSearch(this.value)">`:`<button class="aq-btn aq-btn-bt" onclick="spLogin()">Se connecter à Spotify</button>`}
+      ${connected?`<div style="display:flex;gap:16px"><input class="field" id="search" placeholder="Ajouter un morceau : rechercher sur Spotify" oninput="onSearch(this.value)"><button class="aq-btn aq-btn-ghost" style="flex-shrink:0" onclick="openPaste()">Coller une liste</button></div>`:`<button class="aq-btn aq-btn-bt" onclick="spLogin()">Se connecter à Spotify</button>`}
       <div class="results" id="results"></div>
     </div>
     <div class="sec-lbl">${t.tracks.length} morceau${t.tracks.length>1?'x':''}</div>
@@ -669,6 +684,33 @@ function stopTest(silent){
   refreshTrack(prev);
 }
 function refreshTrack(id){if(!id)return;const el=document.getElementById('trk-'+id),k=findTrack(id);if(el&&k)el.outerHTML=trackHtml(k);}
+
+// Liste collée : une ligne « Artiste - Titre » par morceau, cherché sur Spotify puis ajouté au thème ouvert
+function openPaste(){document.getElementById('pm-text').value='';document.getElementById('pm-res').innerHTML='';document.getElementById('pm-btn').disabled=false;openModalEl('paste-modal');setTimeout(()=>document.getElementById('pm-text').focus(),50);}
+function parseLine(l){l=l.trim().replace(/^\d+[.)]\s*/,'');if(!l)return null;const m=l.split(/\s+[-–—]\s+/);return m.length>1?{artist:m[0].trim(),title:m.slice(1).join(' - ').trim(),raw:l}:{artist:'',title:l,raw:l};}
+async function findOnSpotify(x){
+  const tries=x.artist?[`track:"${x.title}" artist:"${x.artist}"`,`${x.artist} ${x.title}`]:[x.title];
+  for(const q of tries){const j=await spApi('/search?type=track&limit=1&market=FR&q='+encodeURIComponent(q));const it=j?.tracks?.items?.[0];if(it)return it;}
+  return null;
+}
+async function importPaste(){
+  const t=themes.find(x=>x.id===currentThemeId);if(!t)return;
+  const lines=document.getElementById('pm-text').value.split('\n').map(parseLine).filter(Boolean);if(!lines.length)return;
+  const res=document.getElementById('pm-res'),btn=document.getElementById('pm-btn');btn.disabled=true;
+  const have=new Set(t.tracks.map(x=>x.spotify_uri)),miss=[];let added=0,dup=0;
+  for(let i=0;i<lines.length;i++){
+    res.innerHTML=`<div class="empty">Recherche ${i+1} / ${lines.length}…</div>`;
+    let it=null;try{it=await findOnSpotify(lines[i]);}catch(e){res.innerHTML=`<div class="empty">Recherche impossible : ${esc(e.message)}</div>`;btn.disabled=false;return;}
+    if(!it){miss.push(lines[i].raw);continue;}
+    if(have.has(it.uri)){dup++;continue;}
+    const {data,error}=await db.from('bt_tracks').insert(trackRow(it,t.id,t.tracks.length)).select().single();
+    if(error){miss.push(lines[i].raw);continue;}
+    have.add(it.uri);t.tracks.push(data);added++;
+  }
+  renderSidebar();renderEditor();
+  res.innerHTML=`<div class="sec-lbl">${added} ajouté${added>1?'s':''}${dup?` · ${dup} déjà là`:''}${miss.length?` · ${miss.length} introuvable${miss.length>1?'s':''}`:''}</div>${miss.map(m=>`<div class="trk-a">${esc(m)}</div>`).join('')}`;
+  document.getElementById('pm-text').value=miss.join('\n');btn.disabled=false;
+}
 
 // Import : une playlist Spotify devient une playlist du jeu, avec tous ses morceaux
 async function openImport(){
