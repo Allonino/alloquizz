@@ -47,6 +47,8 @@ body{display:flex;flex-direction:column}
 .trk .by{font-size:13px;font-weight:800;color:var(--tc)}
 .trk .err{font-size:12px;color:var(--red)}
 .ctrl{display:flex;gap:16px;flex-wrap:wrap;align-items:center}
+.tm{font-size:28px;font-weight:800;font-variant-numeric:tabular-nums;min-width:70px}
+.tm.low{color:var(--red)}
 .next{display:flex;flex-direction:column;gap:10px;max-width:900px;padding:16px;border-radius:8px;border:1px solid var(--mx-border);background:var(--mx-bg)}
 .next-t{font-size:14px;font-weight:800;color:var(--mx)}
 .next .select{width:auto;min-width:150px}
@@ -100,6 +102,11 @@ body{display:flex;flex-direction:column}
   </div>
   <div class="tracks" id="tracks"></div>
   <div class="ctrl" id="ctrl-main"></div>
+  <div class="ctrl" id="ctrl-timer">
+    <select class="select" id="tm-d" style="width:auto"><option value="15">15 s</option><option value="30" selected>30 s</option><option value="45">45 s</option><option value="60">1 min</option><option value="90">1 min 30</option><option value="120">2 min</option></select>
+    <button class="aq-btn aq-btn-ghost" id="tm-go" onclick="toggleTimer()"></button>
+    <div class="tm" id="tm"></div>
+  </div>
   <div class="next" id="next">
     <div class="next-t">Prochaine manche</div>
     <div class="ctrl">
@@ -263,7 +270,7 @@ async function newRound(){
   pick=shuffle(pick).map(k=>k.id);
   if(!pick.length){aqToast('Plus de morceaux pour ce choix');return;}
   stopAll();
-  await save({played:[...(o.played||[]),...(o.cur||[]).map(c=>c.id)],themes:ids,next:nx,cur:pick.map(id=>({id,by:null})),round:(o.round||0)+1,playing:false,started:false,revealed:false,view:'game'});
+  await save({played:[...(o.played||[]),...(o.cur||[]).map(c=>c.id)],themes:ids,next:nx,cur:pick.map(id=>({id,by:null})),round:(o.round||0)+1,playing:false,started:false,timer:null,revealed:false,view:'game'});
   await loadAudio();
 }
 async function play(){playAll();await save({playing:true,started:true});}
@@ -318,7 +325,24 @@ async function unfound(id){
   await save({cur:o.cur.map(x=>x.id===id?{...x,by:null}:x),teams});
   if(o.playing&&audios[id])audios[id].play().catch(()=>{});
 }
-async function revealAll(){pauseAll();await save({revealed:true,playing:false});}
+async function revealAll(){pauseAll();await save({revealed:true,playing:false,timer:null});}
+/* ── Chrono : fin = horodatage ; à zéro, la musique se met en pause ── */
+let tmTick=null;
+function tmLeft(){const t=st().timer;return t?Math.max(0,Math.ceil((t.end-Date.now())/1000)):0;}
+async function toggleTimer(){
+  if(st().timer){await save({timer:null});return;}
+  const d=Number(document.getElementById('tm-d').value)||30;
+  await save({timer:{end:Date.now()+d*1000,dur:d}});
+}
+function renderTimer(){
+  const o=st(),el=document.getElementById('tm'),left=tmLeft();
+  document.getElementById('ctrl-timer').style.display=(o.cur||[]).length&&!o.revealed?'':'none';
+  document.getElementById('tm-go').textContent=o.timer?'Arrêter le chrono':'Lancer le chrono';
+  el.textContent=o.timer?(left?left+' s':'Temps écoulé'):'';el.classList.toggle('low',!!o.timer&&left<=5);
+  clearTimeout(tmTick);
+  if(o.timer&&left>0)tmTick=setTimeout(()=>{if(tmLeft()===0)timeUp();else renderTimer();},250);
+}
+async function timeUp(){pauseAll();await save({playing:false,timer:{...st().timer,done:true}});}
 async function nextTurn(){const o=st();await save({turn:(o.turn+1)%o.teams.length});}
 async function setTurn(i){await save({turn:i});}
 async function adjust(i,d){const o=st();await save({teams:o.teams.map((t,j)=>j===i?{...t,score:t.score+d}:t)});}
@@ -332,7 +356,7 @@ function render(){
     <button class="sm" onclick="event.stopPropagation();adjust(${i},-1)">-</button><span class="sc">${t.score}</span><button class="sm" onclick="event.stopPropagation();adjust(${i},1)">+</button></div>`).join('');
   document.getElementById('round-t').textContent=o.round?'Manche '+o.round:'Prêt';
   document.getElementById('round-m').textContent=o.round?themeName(o.themes):'';
-  renderNext();
+  renderNext();renderTimer();
   const cur=o.cur||[];
   document.getElementById('tracks').innerHTML=cur.map((c,i)=>{const k=trackById(c.id);if(!k)return '';const th=themeOf(k.theme_id);
     return `<div class="trk ${c.by!=null?'found':''}"><div class="n">${i+1}</div>${k.cover_url?`<img src="${esc(k.cover_url)}" onerror="this.remove()" alt="">`:''}
@@ -354,7 +378,7 @@ function render(){
 /* ── Écran TV (même navigateur) ── */
 function state(){
   if(!sess)return {screen:'home'};const o=st();
-  return {screen:'game',code:sess.code,theme:o.show&&o.round?themeName(o.themes):null,round:o.round,view:o.view,playing:o.playing,revealed:o.revealed,turn:o.turn,
+  return {screen:'game',code:sess.code,timer:o.timer||null,theme:o.show&&o.round?themeName(o.themes):null,round:o.round,view:o.view,playing:o.playing,revealed:o.revealed,turn:o.turn,
     teams:o.teams.map((t,i)=>({name:t.name,score:t.score,i})),
     cur:(o.cur||[]).map(c=>{const k=trackById(c.id);const show=c.by!=null||o.revealed;return {by:c.by,title:show?k?.title:null,second:show&&k?secondOf(k):null,cover:show?k?.cover_url:null};})};
 }

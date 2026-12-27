@@ -26,6 +26,9 @@ main{flex:1;display:flex;flex-direction:column;align-items:center;justify-conten
 .eq.paused span{animation-play-state:paused;opacity:.35}
 @keyframes eq{0%{height:12%}100%{height:100%}}
 /* Équipe qui joue */
+.chrono{font-size:72px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1;color:var(--text)}
+.chrono.low{color:var(--red)}
+.chrono.end{font-size:48px;color:var(--red)}
 .turn{display:flex;align-items:center;gap:16px;font-size:22px;font-weight:700;color:var(--text3)}
 .turn b{font-size:40px;font-weight:800;color:var(--tc);padding:4px 20px;border-radius:8px;border:2px solid var(--tc)}
 /* Cases des morceaux */
@@ -65,7 +68,8 @@ main{flex:1;display:flex;flex-direction:column;align-items:center;justify-conten
 <div class="teambar" id="teambar" style="display:none"></div>
 
 <script>
-let S=null;
+let S=null,tick=null;
+function chrono(){const t=S&&S.timer;if(!t||S.revealed)return '';const left=Math.max(0,Math.ceil((t.end-Date.now())/1000));return left?`<div class="chrono ${left<=5?'low':''}" id="chrono">${left}</div>`:'<div class="chrono end" id="chrono">Temps écoulé</div>';}
 function esc(s){return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
 function col(i){return 'var(--team-'+(i%6+1)+')';}
 function eq(paused){return `<div class="eq ${paused?'paused':''}">${Array.from({length:14},(_,i)=>`<span style="animation-delay:-${(i*137)%900}ms"></span>`).join('')}</div>`;}
@@ -84,9 +88,11 @@ function render(){
   const cards=S.cur.map((c,i)=>c.title!=null
     ?`<div class="card ${c.by!=null?'ok':'miss'}" style="--tc:${c.by!=null?col(c.by):'var(--border2)'}">${c.cover?`<img src="${esc(c.cover)}" onerror="this.remove()" alt="">`:`<div class="n">${i+1}</div>`}<div class="x"><div class="t">${esc(c.title)}</div><div class="a">${esc(c.second)}</div>${c.by!=null?`<div class="by">${esc(S.teams[c.by]?.name)}</div>`:''}</div></div>`
     :`<div class="card"><div class="n">${i+1}</div><div class="q">?</div></div>`).join('');
-  main.innerHTML=`${all||S.revealed?'':eq(!S.playing)}${!all&&!S.revealed&&t?`<div class="turn"><b style="--tc:${col(S.turn)}">${esc(t.name)}</b></div>`:''}<div class="grid">${cards}</div>`;
+  main.innerHTML=`${chrono()}${all||S.revealed||S.timer?'':eq(!S.playing)}${!all&&!S.revealed&&t?`<div class="turn"><b style="--tc:${col(S.turn)}">${esc(t.name)}</b></div>`:''}<div class="grid">${cards}</div>`;
 }
 function apply(s){if(!s)return;S=s;render();}
+// le chrono se met à jour seul chaque quart de seconde
+setInterval(()=>{if(!S||!S.timer)return;const el=document.getElementById('chrono');if(!el)return;const h=chrono();if(h&&el.outerHTML!==h)el.outerHTML=h;},250);
 try{const bc=new BroadcastChannel('aq_mx');bc.onmessage=e=>apply(e.data);}catch(e){}
 window.addEventListener('storage',e=>{if(e.key==='aq_mx'&&e.newValue)apply(JSON.parse(e.newValue));});
 try{apply(JSON.parse(localStorage.getItem('aq_mx')));}catch(e){}
