@@ -57,6 +57,10 @@ main{flex:1;display:flex;flex-direction:column;align-items:center;justify-conten
 .ans .a{font-size:34px;font-weight:700;color:var(--text2);margin-top:12px}
 .ans .win{margin-top:24px;display:flex;gap:12px;flex-wrap:wrap}
 .chip{font-size:20px;font-weight:800;padding:6px 16px;border-radius:8px;background:color-mix(in srgb,var(--tc) 40%,transparent);border:1px solid var(--tc);color:#fff}
+/* Chrono */
+.chrono{font-size:72px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1;color:var(--text)}
+.chrono.low{color:var(--red)}
+.chrono.end{font-size:48px;color:var(--red)}
 /* Scores en bas */
 .teambar{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;padding:14px 32px;border-top:1px solid var(--border);flex-shrink:0;min-height:64px}
 .tb{display:flex;align-items:center;gap:12px;font-size:20px;font-weight:800;padding:8px 16px;border-radius:8px;background:color-mix(in srgb,var(--tc) 30%,transparent);border:1px solid var(--tc);color:#fff}
@@ -84,6 +88,7 @@ main{flex:1;display:flex;flex-direction:column;align-items:center;justify-conten
 
 <script>
 let S=null, qrFor='', lastMain='', lastBar='';
+function chrono(){const t=S&&S.timer;if(!t||S.status==='reveal')return '';const left=Math.max(0,Math.ceil((t.end-Date.now())/1000));return left?`<div class="chrono ${left<=5?'low':''}" id="chrono">${left}</div>`:'<div class="chrono end" id="chrono">Temps écoulé</div>';}
 function esc(s){return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
 function qrSvg(url){const q=qrcode(0,'M');q.addData(url);q.make();return q.createSvgTag({cellSize:4,margin:0,scalable:true});}
 function eq(paused){return `<div class="eq ${paused?'paused':''}">${Array.from({length:14},(_,i)=>`<span style="animation-delay:-${(i*137)%900}ms"></span>`).join('')}</div>`;}
@@ -112,11 +117,13 @@ function render(){
     const k=S.track,w=S.teams.filter(t=>t.pts);
     main.innerHTML=`<div class="ans">${k.cover?`<img onerror="this.remove()" src="${esc(k.cover)}" alt="">`:''}<div><div class="t">${esc(k.title)}</div><div class="a">${esc(k.artist)}</div>${w.length?`<div class="win">${w.map(t=>`<span class="chip" style="--tc:var(--team-${t.color})">${esc(t.name)} +${t.pts}</span>`).join('')}</div>`:''}</div></div>`;return;
   }
-  if(S.hand){main.innerHTML=`${eq(true)}<div class="handbox" style="--tc:var(--team-${S.hand.color})"><svg class="bzi" viewBox="0 0 64 64" aria-hidden="true"><path d="M13 40a19 19 0 0 1 38 0z" fill="var(--tc)"/><path d="M20 30a12 12 0 0 1 9-8" stroke="#fff" stroke-opacity=".55" stroke-width="3.5" stroke-linecap="round" fill="none"/><rect x="7" y="41" width="50" height="11" rx="4" fill="rgba(255,255,255,.28)"/><rect x="11" y="52" width="42" height="4" rx="2" fill="rgba(255,255,255,.14)"/></svg><div class="nm">${esc(S.hand.name)}</div></div>${slots()}`;return;}
+  if(S.hand){main.innerHTML=`${chrono()}${eq(true)}<div class="handbox" style="--tc:var(--team-${S.hand.color})"><svg class="bzi" viewBox="0 0 64 64" aria-hidden="true"><path d="M13 40a19 19 0 0 1 38 0z" fill="var(--tc)"/><path d="M20 30a12 12 0 0 1 9-8" stroke="#fff" stroke-opacity=".55" stroke-width="3.5" stroke-linecap="round" fill="none"/><rect x="7" y="41" width="50" height="11" rx="4" fill="rgba(255,255,255,.28)"/><rect x="11" y="52" width="42" height="4" rx="2" fill="rgba(255,255,255,.14)"/></svg><div class="nm">${esc(S.hand.name)}</div></div>${slots()}`;return;}
   if(S.status==='waiting'){main.innerHTML=`<div class="lbl">Morceau ${S.n}</div><div class="big">Prêts ?</div>${eq(true)}`;return;}
-  main.innerHTML=`${eq(!S.playing)}<div class="big" style="font-size:36px;color:${S.playing?'var(--text)':'var(--text3)'}">${S.playing?'À vos buzzers !':'Pause'}</div>${slots()}`;
+  main.innerHTML=`${chrono()}${eq(!S.playing)}<div class="big" style="font-size:36px;color:${S.playing?'var(--text)':'var(--text3)'}">${S.playing?'À vos buzzers !':'Pause'}</div>${slots()}`;
 }
 function apply(s){if(!s)return;S=s;render();}
+// le chrono se met à jour seul chaque quart de seconde
+setInterval(()=>{if(!S||!S.timer)return;const el=document.getElementById('chrono');if(!el)return;const h=chrono();if(h&&el.outerHTML!==h){el.outerHTML=h;lastMain=document.getElementById('main').innerHTML;}},250);
 try{const bc=new BroadcastChannel('aq_bt');bc.onmessage=e=>apply(e.data);}catch(e){}
 window.addEventListener('storage',e=>{if(e.key==='aq_bt'&&e.newValue)apply(JSON.parse(e.newValue));});
 try{apply(JSON.parse(localStorage.getItem('aq_bt')));}catch(e){}

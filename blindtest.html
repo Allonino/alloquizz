@@ -73,6 +73,8 @@ body{display:flex;flex-direction:column}
 
 .game-controls{padding:12px 20px 14px;display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--border);gap:16px;background:var(--bg2);flex-shrink:0}
 .ctrl{display:flex;gap:16px;align-items:center}
+.tm{font-size:24px;font-weight:800;font-variant-numeric:tabular-nums;min-width:60px}
+.tm.low{color:var(--red)}
 
 .queue{width:300px;flex-shrink:0;border-left:1px solid var(--border);display:flex;flex-direction:column;background:rgba(0,0,0,.15);overflow:hidden}
 .queue-head{padding:14px 16px 10px;border-bottom:1px solid var(--border);font-size:12px;font-weight:800;color:var(--text3)}
@@ -188,6 +190,11 @@ body{display:flex;flex-direction:column}
         <button class="aq-btn aq-btn-ghost aq-btn-sm" id="btn-scores" onclick="toggleScores()">Classement sur l'écran TV</button>
       </div>
       <div class="ctrl" id="ctrl-main"></div>
+      <div class="ctrl" id="ctrl-timer">
+        <select class="select" id="tm-d" style="width:auto"><option value="10">10 s</option><option value="15">15 s</option><option value="20">20 s</option><option value="30" selected>30 s</option><option value="45">45 s</option><option value="60">1 min</option></select>
+        <button class="aq-btn aq-btn-ghost aq-btn-sm" id="tm-go" onclick="toggleTimer()"></button>
+        <div class="tm" id="tm"></div>
+      </div>
     </div>
   </div>
   <div class="queue"><div class="queue-head" id="queue-head">Morceaux</div><div class="queue-list" id="queue-list"></div></div>
@@ -557,11 +564,28 @@ async function wrong(){
 }
 async function release(){await saveSess({},{hand:null,nb:Math.max(0,(st().nb||0)-1)});render();}
 async function cycleBuzz(){const c=[1,2,3,0],m=maxBuzz();await saveSess({},{maxBuzz:c[(c.indexOf(m)+1)%c.length]});render();}
-async function reveal(){spPause();await saveSess({status:'reveal'},{hand:null,playing:false});render();}
+async function reveal(){spPause();await saveSess({status:'reveal'},{hand:null,playing:false,timer:null});render();}
+/* ── Chrono (optionnel) : fin = horodatage ; à zéro, la musique se met en pause ── */
+let tmTick=null;
+function tmLeft(){const t=st().timer;return t?Math.max(0,Math.ceil((t.end-Date.now())/1000)):0;}
+async function toggleTimer(){
+  if(st().timer){await saveSess({},{timer:null});render();return;}
+  const d=Number(document.getElementById('tm-d').value)||30;
+  await saveSess({},{timer:{end:Date.now()+d*1000,dur:d}});render();
+}
+function renderTimer(){
+  const o=st(),el=document.getElementById('tm'),left=tmLeft();
+  document.getElementById('ctrl-timer').style.display=curTrack()&&sess.status!=='reveal'?'':'none';
+  document.getElementById('tm-go').textContent=o.timer?'Arrêter le chrono':'Lancer le chrono';
+  el.textContent=o.timer?(left?left+' s':'Temps écoulé'):'';el.classList.toggle('low',!!o.timer&&left<=5);
+  clearTimeout(tmTick);
+  if(o.timer&&left>0)tmTick=setTimeout(()=>{if(tmLeft()===0)timeUp();else renderTimer();},250);
+}
+async function timeUp(){spPause();await saveSess({},{playing:false,timer:{...st().timer,done:true}});render();}
 async function goTo(i){
   const n=order().length;if(i<0||i>=n)return;
   spPause();startedFor=null;
-  await saveSess({status:'waiting'},{idx:i,playing:false,hand:null,locked:[],found:{},nb:0,view:'game'});render();
+  await saveSess({status:'waiting'},{idx:i,playing:false,hand:null,locked:[],found:{},nb:0,view:'game',timer:null});render();
 }
 function next(){if(st().idx+1>=order().length){openThemeSwitch();return;}goTo(st().idx+1);}
 async function toggleMode(){await saveSess({},{mode:st().mode==='two'?'one':'two'});render();}
@@ -573,7 +597,7 @@ async function removeTeam(id){
 function copyLink(){navigator.clipboard.writeText(joinUrl()).then(()=>aqToast('Lien copié')).catch(()=>prompt('Lien :',joinUrl()));}
 
 // ══ RENDU ════════════════════════════════════════
-function render(){if(!sess)return;renderTeams();renderStage();renderQueue();renderControls();push();}
+function render(){if(!sess)return;renderTeams();renderStage();renderQueue();renderControls();renderTimer();push();}
 function renderTeams(){
   if(!sess)return;
   document.getElementById('g-code').textContent=sess.code;
@@ -634,7 +658,7 @@ function state(){
   const o=st(),k=curTrack(),f=o.found||{},rev=sess.status==='reveal';
   const team=id=>{const i=pIndex(id);return i<0?null:{name:players[i].name,color:i%6+1};};
   const ptsNow=(k&&o.pts&&o.pts[k.id])||{};
-  return {active:true,code:sess.code,url:joinUrl(),status:sess.status,view:o.view||'game',mode:o.mode||'one',playing:!!o.playing,
+  return {active:true,timer:o.timer||null,code:sess.code,url:joinUrl(),status:sess.status,view:o.view||'game',mode:o.mode||'one',playing:!!o.playing,
     hand:o.hand?team(o.hand):null,n:(o.idx||0)+1,total:order().length,
     found:{t:f.t?team(f.t):null,a:f.a?team(f.a):null},
     track:k?{id:k.id,title:rev||f.t?k.title:null,artist:rev||f.a?secondOf(k):null,lab:labelOf(k),cover:rev?k.cover_url:null}:null,
