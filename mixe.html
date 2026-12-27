@@ -61,6 +61,8 @@ button.gcard{cursor:pointer}
 .res{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:8px;border:1px solid var(--border);font-size:16px;font-weight:700}
 .res.win{border:2px solid var(--tc);background:color-mix(in srgb,var(--tc) 14%,transparent)}
 .res .v{margin-left:auto;font-variant-numeric:tabular-nums}
+.rmsg{padding:10px 14px;border-radius:8px;background:rgba(239,68,68,.12);color:#fca5a5;font-size:15px;font-weight:700}
+.rmsg.ok{background:rgba(74,222,128,.14);color:#4ade80}
 .answer{font-size:30px;font-weight:800;text-align:center;color:var(--mixe)}
 /* Fenêtre joueurs */
 .modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:flex-end;justify-content:center;z-index:50}
@@ -69,9 +71,15 @@ button.gcard{cursor:pointer}
 </style>
 </head>
 <body>
-<div class="top"><div class="t">Le Mixé</div><div class="me" id="me"></div></div>
+<div class="top"><div class="t">Le Mixé</div><div class="row" style="gap:12px"><div class="me" id="me"></div><button class="aq-btn aq-btn-ghost aq-btn-sm" id="set-btn" style="display:none" onclick="openSettings()">Réglages</button></div></div>
 <main id="main"><div class="muted">Chargement…</div></main>
 
+<div class="modal-backdrop" id="set-modal" onclick="if(event.target===this)closeSettings()">
+  <div class="modal-box">
+    <div class="row" style="justify-content:space-between"><h2>Réglages</h2><button class="aq-btn aq-btn-ghost aq-btn-sm" onclick="closeSettings()">Fermer</button></div>
+    <div id="cast-box"></div>
+  </div>
+</div>
 <div class="modal-backdrop" id="pl-modal" onclick="if(event.target===this)closePlayers()">
   <div class="modal-box">
     <div class="row" style="justify-content:space-between"><h2>Joueurs</h2><button class="aq-btn aq-btn-ghost aq-btn-sm" onclick="closePlayers()">Fermer</button></div>
@@ -101,7 +109,7 @@ async function tick(){
   if(myId!=null&&!me()){myId=null;localStorage.removeItem(keyTeam());}
   // fin de manche automatique : toutes les équipes ont répondu, ou le chrono est fini
   const s=ST.s;
-  if(s.status==='playing'&&s.phase==='play'&&(ST.answers.length>=ST.teams.length||(s.ends_at&&secondsLeft(s)===0))){await revealStep(ST);return tick();}
+  if(s.status==='playing'&&s.phase==='play'&&stepDone(ST)){await revealStep(ST);return tick();}
   render();
 }
 
@@ -118,19 +126,51 @@ async function addTeam(){
 
 async function pickTeam(id){busy=true;await db.from('mix_teams').update({device:DEVICE}).eq('id',id);myId=id;localStorage.setItem(keyTeam(),String(id));busy=false;tick();}
 
-/* ── Joueurs ── */
-function playersHtml(){
-  const t=me();if(!t)return '';
-  return `<div class="list">${(t.members||[]).map((m,i)=>`<div class="item"><input value="${esc(m)}" onfocus="typing=true" onblur="typing=false" onchange="renamePlayer(${i},this.value)"><button class="del" onclick="removePlayer(${i})">✕</button></div>`).join('')}</div>
-    <div class="row"><input class="field" id="pn" placeholder="Prénom" onfocus="typing=true" onblur="typing=false" onkeydown="if(event.key==='Enter')addPlayer()"><button class="aq-btn aq-btn-mixe" onclick="addPlayer()">Ajouter</button></div>`;
+/* ── Afficher l'écran joueur sur la télé (Presentation API : le navigateur cherche les Chromecast / télés du réseau) ──
+   Disponible surtout dans Chrome ; pas sur iPhone. Le bouton reste cliquable même si le téléphone annonce aucun écran (l'annonce n'est pas fiable partout). */
+let castReq=null,castConn=null,castAvail=false;
+function tvUrl(){return location.origin+location.pathname.replace(/[^/]*$/,'')+'mixe-tv.html?code='+code;}
+function initCast(){
+  if(!('PresentationRequest' in window)||!code)return;
+  try{castReq=new PresentationRequest([tvUrl()]);navigator.presentation.defaultRequest=castReq;
+    castReq.getAvailability().then(a=>{castAvail=a.value;a.onchange=()=>{castAvail=a.value;renderCast();};renderCast();}).catch(()=>{castAvail=true;renderCast();});
+  }catch(e){castReq=null;}
 }
-async function setMembers(m){busy=true;await db.from('mix_teams').update({members:m}).eq('id',myId);me().members=m;busy=false;render(true);renderPlayersModal();}
-async function addPlayer(){const m=document.getElementById('pl-modal').classList.contains('show');const e=m?document.querySelector('#pl-edit #pn'):document.getElementById('pn');const v=e.value.trim();if(!v)return;await setMembers([...(me().members||[]),v]);const n=m?document.querySelector('#pl-edit #pn'):document.getElementById('pn');if(n)n.focus();}
-async function removePlayer(i){await setMembers((me().members||[]).filter((_,j)=>j!==i));}
-async function renamePlayer(i,v){v=v.trim();if(!v)return removePlayer(i);await setMembers((me().members||[]).map((m,j)=>j===i?v:m));}
+function renderCast(){
+  const b=document.getElementById('cast-box');if(!b)return;
+  if(castConn&&castConn.state==='connected'){b.innerHTML=`<div class="muted">Affiché sur la télé</div><button class="aq-btn aq-btn-ghost btn-full" onclick="stopCast()">Arrêter l'affichage</button>`;return;}
+  b.innerHTML=`<button class="aq-btn aq-btn-mixe btn-full" onclick="startCast()" ${castReq?'':'disabled'}>Afficher sur la télé</button>${castReq?'':'<div class="muted">Non disponible sur ce téléphone</div>'}`;
+}
+async function startCast(){
+  if(!castReq)return;
+  try{castConn=await castReq.start();castConn.onclose=castConn.onterminate=()=>{castConn=null;renderCast();};castConn.onconnect=renderCast;renderCast();}
+  catch(e){if(e&&e.name!=='AbortError'&&e.name!=='NotAllowedError')aqToastSafe('Impossible d\'afficher sur la télé : '+(e.message||e.name));}
+}
+function stopCast(){try{castConn&&castConn.terminate();}catch(e){}castConn=null;renderCast();}
+function aqToastSafe(m){if(window.aqToast)aqToast(m);else alert(m);}
+function openSettings(){renderCast();document.getElementById('set-modal').classList.add('show');}
+function closeSettings(){document.getElementById('set-modal').classList.remove('show');}
+
+/* ── Joueurs ──
+   chaque équipe gère les siens ; l'équipe qui a créé la partie peut aussi gérer les équipes qu'elle a ajoutées
+   tant qu'aucun téléphone ne les a reprises */
+function teamById(id){return ST.teams.find(x=>x.id===id);}
+function canEdit(x){return x.id===myId||(isHost()&&!x.device);}
+function playersHtml(tid=myId,inModal=false){
+  const t=teamById(tid);if(!t)return '';const pid=(inModal?'pnm-':'pn-')+tid;
+  return `<div class="list">${(t.members||[]).map((m,i)=>`<div class="item"><input value="${esc(m)}" onfocus="typing=true" onblur="typing=false" onchange="renamePlayer(${tid},${i},this.value)"><button class="del" onclick="removePlayer(${tid},${i})">✕</button></div>`).join('')}</div>
+    <div class="row"><input class="field" id="${pid}" placeholder="Prénom" onfocus="typing=true" onblur="typing=false" onkeydown="if(event.key==='Enter')addPlayer(${tid},'${pid}')"><button class="aq-btn aq-btn-mixe" onclick="addPlayer(${tid},'${pid}')">Ajouter</button></div>`;
+}
+async function setMembers(tid,m){busy=true;await db.from('mix_teams').update({members:m}).eq('id',tid);teamById(tid).members=m;busy=false;render(true);renderPlayersModal();}
+async function addPlayer(tid,pid){const e=document.getElementById(pid);const v=e.value.trim();if(!v)return;await setMembers(tid,[...(teamById(tid).members||[]),v]);const n=document.getElementById(pid);if(n)n.focus();}
+async function removePlayer(tid,i){await setMembers(tid,(teamById(tid).members||[]).filter((_,j)=>j!==i));}
+async function renamePlayer(tid,i,v){v=v.trim();if(!v)return removePlayer(tid,i);await setMembers(tid,(teamById(tid).members||[]).map((m,j)=>j===i?v:m));}
+// l'équipe qui crée ajoute les autres équipes ; elles les reprendront ensuite depuis leur téléphone
+async function addOtherTeam(){const e=document.getElementById('ot');const name=e.value.trim();if(!name)return;busy=true;await db.from('mix_teams').insert({session_id:ST.s.id,name,members:[]});busy=false;e.value='';typing=false;tick();}
+async function removeTeam(id){const t=teamById(id);if(!t||!confirm('Supprimer '+t.name+' ?'))return;busy=true;await db.from('mix_teams').delete().eq('id',id);busy=false;tick();}
 function openPlayers(){document.getElementById('pl-modal').classList.add('show');renderPlayersModal();}
 function closePlayers(){document.getElementById('pl-modal').classList.remove('show');}
-function renderPlayersModal(){const m=document.getElementById('pl-modal');document.getElementById('pl-edit').innerHTML=m.classList.contains('show')?playersHtml():'';}
+function renderPlayersModal(){const m=document.getElementById('pl-modal');document.getElementById('pl-edit').innerHTML=m.classList.contains('show')?playersHtml(myId,true):'';}
 
 /* ── Programme (équipe qui a créé la partie) ── */
 function prog(){const p=ST.s.program;return p&&Array.isArray(p.games)?p:{games:Object.keys(GAMES),total:10};}
@@ -148,12 +188,12 @@ function programHtml(edit){
 
 /* ── Étapes ── */
 async function validateTeams(){if(ST.teams.length<2)return;busy=true;if(!ST.s.program||!Array.isArray(ST.s.program.games))await db.from('mix_sessions').update({program:prog()}).eq('id',ST.s.id);await db.from('mix_sessions').update({status:'players'}).eq('id',ST.s.id).eq('status','lobby');busy=false;tick();}
-async function setReady(v){busy=true;await db.from('mix_teams').update({ready:v}).eq('id',myId);busy=false;tick();}
+async function setReady(v,tid=myId){busy=true;await db.from('mix_teams').update({ready:v}).eq('id',tid);busy=false;tick();}
 async function launch(){
   busy=true;
   const p=prog();const steps=await buildSteps(p);
   if(!steps.length){busy=false;alert('Le programme est vide');return;}
-  await db.from('mix_sessions').update({status:'playing',steps,step:0,phase:'play',result:null,ends_at:new Date(Date.now()+ROUND_SECONDS*1000).toISOString()}).eq('id',ST.s.id).eq('status','players');
+  await db.from('mix_sessions').update({status:'playing',steps,step:0,phase:'play',result:null,ends_at:new Date(Date.now()+stepSeconds(steps[0])*1000).toISOString()}).eq('id',ST.s.id).eq('status','players');
   busy=false;tick();
 }
 async function sendAnswer(){
@@ -162,22 +202,55 @@ async function sendAnswer(){
   await db.from('mix_answers').upsert({session_id:ST.s.id,team_id:myId,step:ST.s.step,answer:{v:Number(v)}},{onConflict:'session_id,team_id,step'});
   busy=false;tick();
 }
+/* Le Mixed : on tape un nom, le téléphone cherche parmi les sons encore ouverts */
+let raceMsg=null,lockUntil=0;
+// mauvaise réponse : la saisie est bloquée 3 s, pour ne pas tenter tous les noms au hasard
+function lockTick(){const e=document.getElementById('ans'),b=document.getElementById('ans-go');if(!e||!b)return;const l=Math.ceil((lockUntil-Date.now())/1000);if(l>0){e.disabled=true;b.disabled=true;b.textContent=l+' s';setTimeout(lockTick,200);}else{e.disabled=false;b.disabled=false;b.textContent='Valider';e.focus();}}
+async function sendGuess(){
+  if(Date.now()<lockUntil)return;
+  const e=document.getElementById('ans'),v=e.value.trim();if(!v)return;
+  const step=ST.s.steps[ST.s.step],own=raceOwners(ST.answers),mine=ST.answers.find(a=>a.team_id===myId);
+  const myFound=new Set(((mine&&mine.answer&&mine.answer.found)||[]).map(f=>f.id));
+  const tr=findTrack(v,step.item.tracks);
+  if(!tr){raceMsg={ok:false,t:'Pas trouvé : '+v};lockUntil=Date.now()+3000;}
+  else if(myFound.has(tr.id)){raceMsg={ok:false,t:'Déjà trouvé : '+labelTrack(tr)};}
+  else if(own[tr.id]&&Date.now()-own[tr.id].t>RACE_GRACE){raceMsg={ok:false,t:'Trop tard, déjà trouvé : '+labelTrack(tr)};}
+  else{
+    busy=true;
+    const found=[...((mine&&mine.answer&&mine.answer.found)||[]),{id:tr.id,t:Date.now()}];
+    await db.from('mix_answers').upsert({session_id:ST.s.id,team_id:myId,step:ST.s.step,answer:{found}},{onConflict:'session_id,team_id,step'});
+    busy=false;raceMsg={ok:true,t:'Trouvé : '+labelTrack(tr)+(own[tr.id]?' (+1)':' (+2)')};
+  }
+  e.value='';e.focus();renderRace();lockTick();tick();
+}
+// liste des sons trouvés, mise à jour sans toucher au champ de saisie
+function renderRace(){
+  const l=document.getElementById('race-list'),m=document.getElementById('race-msg');if(!l||!ST)return;
+  const step=ST.s.steps[ST.s.step],own=raceOwners(ST.answers);
+  m.innerHTML=raceMsg?`<div class="rmsg ${raceMsg.ok?'ok':''}">${esc(raceMsg.t)}</div>`:'';
+  l.innerHTML=step.item.tracks.map(tr=>{const o=own[tr.id];if(!o)return `<div class="item"><span class="x" style="color:var(--text3)">?</span></div>`;const i=ST.teams.findIndex(x=>x.id===o.team);
+    return `<div class="item"><div class="x">${esc(labelTrack(tr))}<div class="sub" style="color:${teamColor(i)};font-weight:700">${esc(ST.teams[i]?.name||'')}</div></div></div>`;}).join('');
+}
 async function goNext(){busy=true;await nextStep(ST);busy=false;tick();}
 
 /* ── Affichage ── */
 function render(force){
   const s=ST.s,t=me(),main=document.getElementById('main');
-  document.getElementById('me').innerHTML=t?`<span class="dot" style="--tc:${teamColor(myIndex())}"></span>${esc(t.name)}${s.status==='playing'||s.status==='done'?` <span class="sc">${t.score} pt${t.score>1?'s':''}</span>`:''}`:'';
+  document.getElementById('set-btn').style.display=t?'':'none';
+  document.getElementById('me').innerHTML=t?`<span style="color:${teamColor(myIndex())}">${esc(t.name)}</span>${s.status==='playing'||s.status==='done'?` <span class="sc">${t.score} pt${t.score>1?'s':''}</span>`:''}`:'';
+  // Le Mixed en cours : on ne redessine que la liste, le champ garde ce qu'on tape
+  if(s.status==='playing'&&s.phase==='play'&&s.steps[s.step]&&GAMES[s.steps[s.step].kind].type==='race'&&document.getElementById('race-list')&&main.dataset.step==String(s.step)){renderRace();return;}
   if(!force&&typing&&document.activeElement&&document.activeElement.tagName==='INPUT')return;
   // cartes des équipes : la vôtre en premier, avec ses joueurs modifiables ; les autres en lecture
   const teamsList=(withReady)=>`<div class="list">${[...ST.teams].sort((a,b)=>(b.id===myId)-(a.id===myId)).map(x=>{
-    const i=ST.teams.indexOf(x),mine=x.id===myId,edit=mine&&!(withReady&&x.ready);
+    const i=ST.teams.indexOf(x),mine=x.id===myId,ed=canEdit(x),edit=ed&&!(withReady&&x.ready);
     const tag=withReady?`<span class="tag ${x.ready?'ok':''}">${x.ready?'Validé':'En attente'}</span>`:'';
-    const body=edit?playersHtml()
+    const del=!withReady&&!mine&&ed?`<button class="del" onclick="removeTeam(${x.id})">✕</button>`:'';
+    const body=edit?playersHtml(x.id)
       :`<div class="pl">${(x.members||[]).length?esc(x.members.join(', ')):'Aucun joueur'}</div>`;
-    const action=mine&&withReady?(x.ready?`<button class="aq-btn aq-btn-ghost btn-full" onclick="setReady(false)">Modifier</button>`
-      :`<button class="aq-btn aq-btn-mixe btn-full" onclick="setReady(true)" ${(x.members||[]).length?'':'disabled'}>Valider nos joueurs</button>`):'';
-    return `<div class="tcard" style="--tc:${teamColor(i)}"><div class="hd"><span class="nm">${esc(x.name)}${mine?' (vous)':''}</span>${tag}</div>${body}${action}</div>`;}).join('')}</div>`;
+    const action=ed&&withReady?(x.ready?`<button class="aq-btn aq-btn-ghost btn-full" onclick="setReady(false,${x.id})">Modifier</button>`
+      :`<button class="aq-btn aq-btn-mixe btn-full" onclick="setReady(true,${x.id})" ${(x.members||[]).length?'':'disabled'}>Valider ${mine?'nos':'les'} joueurs</button>`):'';
+    return `<div class="tcard" style="--tc:${teamColor(i)}"><div class="hd"><span class="nm">${esc(x.name)}${mine?' (vous)':''}</span>${tag}${del}</div>${body}${action}</div>`;}).join('')}</div>`;
 
   if(t&&t.device&&t.device!==DEVICE){
     setMain(main,`<h2>${esc(t.name)} joue sur un autre téléphone</h2><button class="aq-btn aq-btn-mixe btn-full" onclick="pickTeam(${t.id})">Reprendre ici</button>`);
@@ -192,6 +265,7 @@ function render(force){
   }
   if(s.status==='lobby'){
     setMain(main,`<h2>Équipes</h2>${teamsList(false)}
+      ${isHost()?`<div class="row"><input class="field" id="ot" placeholder="Autre équipe" onfocus="typing=true" onblur="typing=false" onkeydown="if(event.key==='Enter')addOtherTeam()"><button class="aq-btn aq-btn-mixe" onclick="addOtherTeam()">Ajouter une équipe</button></div>`:''}
       ${programHtml(isHost())}
       <button class="aq-btn aq-btn-mixe btn-full" onclick="validateTeams()" ${ST.teams.length<2?'disabled':''}>${ST.teams.length<2?'En attente d\'une autre équipe':'Valider les équipes'}</button>`);
     return;
@@ -212,6 +286,19 @@ function render(force){
   const step=s.steps[s.step],g=GAMES[step.kind],mine=ST.answers.find(a=>a.team_id===myId);
   const head=`<div class="row" style="justify-content:space-between"><span class="game-name">${esc(g.name)} · ${s.step+1} / ${s.steps.length}</span><button class="aq-btn aq-btn-ghost aq-btn-sm" onclick="openPlayers()">Joueurs</button></div>
     ${step.item.image?`<img class="qimg" src="${esc(step.item.image)}" onerror="this.remove()" alt="">`:''}<div class="q">${esc(step.item.q)}</div>`;
+  if(g.type==='race'){
+    if(s.phase==='play'){
+      main.dataset.step=String(s.step);raceMsg=null;
+      setMain(main,head+`<div class="chrono" id="chrono"></div><div class="row"><input class="field" id="ans" placeholder="Titre, artiste, film…" autocomplete="off" onfocus="typing=true" onblur="typing=false" onkeydown="if(event.key==='Enter')sendGuess()"><button class="aq-btn aq-btn-mixe" id="ans-go" onclick="sendGuess()">Valider</button></div><div id="race-msg"></div><div class="list" id="race-list"></div>`);
+      renderRace();return;
+    }
+    main.dataset.step='';
+    const r=s.result||{owners:{},points:{}},own=r.owners||{};
+    setMain(main,head+`<div class="list">${step.item.tracks.map(tr=>{const o=own[tr.id],i=o?ST.teams.findIndex(x=>x.id===o.team):-1;
+        return `<div class="res ${o?'win':''}" style="--tc:${o?teamColor(i):'var(--border2)'}"><div><div>${esc(labelTrack(tr))}</div><div class="muted" style="font-weight:500">${esc(subTrack(tr)||'')}</div></div><span class="v">${o?esc(ST.teams[i]?.name||'')+' +2'+(o.also.length?' · '+o.also.map(id=>esc(ST.teams.find(x=>x.id===id)?.name||'')+' +1').join(' · '):''):'Pas trouvé'}</span></div>`;}).join('')}</div>
+      <button class="aq-btn aq-btn-mixe btn-full" onclick="goNext()">${s.step+1>=s.steps.length?'Voir le classement':'Suivant'}</button>`);
+    return;
+  }
   if(s.phase==='play'){
     const left=secondsLeft(s);
     setMain(main,head+`<div class="chrono ${left<=5?'low':''}" id="chrono"></div>`+(mine
@@ -226,7 +313,7 @@ function render(force){
 }
 // le chrono se met à jour seul
 setInterval(()=>{const e=document.getElementById('chrono');if(!e||!ST)return;const l=secondsLeft(ST.s);e.textContent=l;e.classList.toggle('low',l<=5);if(l===0&&ST.s.phase==='play')tick();},250);
-tick();setInterval(tick,1500);
+initCast();tick();setInterval(tick,1500);
 </script>
 </body>
 </html>
