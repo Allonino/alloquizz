@@ -50,6 +50,9 @@
   --jp:            #ccefe9;  --jp-strong:     #134e4a;
   --jp-bg:         rgba(204,239,233,.08);
   --jp-border:     rgba(204,239,233,.38);
+  --baro:          #fdf0c4;  --baro-strong:   #713f12;
+  --baro-bg:       rgba(253,240,196,.08);
+  --baro-border:   rgba(253,240,196,.38);
   --bt:            #d9e5fd;  --bt-strong:     #1e3a8a;
   --bt-bg:         rgba(217,229,253,.08);
   --bt-border:     rgba(217,229,253,.38);
@@ -115,9 +118,10 @@ button, input, textarea, select { font-family: inherit; }
 .aq-btn-mot    { background: var(--mot);    border: 1px solid var(--mot);    color: var(--mot-strong); }
 .aq-btn-podium { background: var(--podium); border: 1px solid var(--podium); color: var(--podium-strong); }
 .aq-btn-jp     { background: var(--jp);     border: 1px solid var(--jp);     color: var(--jp-strong); }
+.aq-btn-baro   { background: var(--baro);   border: 1px solid var(--baro);   color: var(--baro-strong); }
 .aq-btn-bt     { background: var(--bt);     border: 1px solid var(--bt);     color: var(--bt-strong); }
 .aq-btn-panel:hover, .aq-btn-grille:hover, .aq-btn-mot:hover,
-.aq-btn-podium:hover, .aq-btn-jp:hover, .aq-btn-bt:hover { background: #fff; border-color: #fff; }
+.aq-btn-podium:hover, .aq-btn-jp:hover, .aq-btn-baro:hover, .aq-btn-bt:hover { background: #fff; border-color: #fff; }
 
 .aq-btn-danger { background: transparent; border: 1px solid rgba(252,165,165,.45); color: var(--red); }
 .aq-btn-danger:hover { background: var(--red-bg); border-color: var(--red); }

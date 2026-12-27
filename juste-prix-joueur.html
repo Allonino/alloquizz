@@ -1,10 +1,11 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="fr" spellcheck="false">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Le Juste Prix</title>
+<title>Le Juste Nombre</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="stable.js"></script>
 <link rel="stylesheet" href="styles.css">
 <link rel="stylesheet" href="theme.css?v=4">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -35,10 +36,10 @@ body{display:flex;flex-direction:column}
 .ans-box input{flex:1;min-width:0;background:none;border:none;outline:none;color:var(--text);font-size:34px;font-weight:800;text-align:right;padding:10px 0;font-variant-numeric:tabular-nums}
 .ans-box .u{font-size:22px;font-weight:700;color:var(--text2)}
 .card{border:1px solid var(--border);border-radius:var(--radius-lg);padding:14px 16px;display:flex;flex-direction:column;gap:6px;text-align:center}
-.card .v{font-size:30px;font-weight:800;font-variant-numeric:tabular-nums}
+.card .v{font-size:30px;font-weight:800}
 .card.price{border-color:var(--jp-border);background:var(--jp-bg)}
 .card.price .v{color:var(--jp)}
-.res{font-size:18px;font-weight:800;text-align:center}
+.res{font-variant-numeric:normal;font-size:18px;font-weight:800;text-align:center}
 .res.ok{color:#4ade80}
 .slots{display:flex;flex-direction:column;gap:8px}
 .rk{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:var(--radius-lg);border:1px solid var(--border)}
@@ -50,7 +51,7 @@ body{display:flex;flex-direction:column}
 </head>
 <body>
 
-<div class="top"><div class="t">Le Juste Prix</div><div class="me" id="me"></div></div>
+<div class="top"><div class="t">Le Juste Nombre</div><div class="me" id="me"></div></div>
 
 <div class="view" id="v-code">
   <div class="center">
@@ -89,7 +90,7 @@ body{display:flex;flex-direction:column}
 <div class="view" id="v-sent">
   <div class="q" id="sent-q"></div>
   <div class="card"><div class="lbl">Votre réponse</div><div class="v" id="sent-v"></div></div>
-  <div class="card price" id="sent-price" style="display:none"><div class="lbl">Le juste prix</div><div class="v" id="sent-p"></div></div>
+  <div class="card price" id="sent-price" style="display:none"><div class="lbl">La bonne réponse</div><div class="v" id="sent-p"></div></div>
   <div class="res" id="sent-res"></div>
 </div>
 
@@ -229,14 +230,14 @@ function renderSent(){
   const rev=sess.status==='reveal'&&st().rev;
   document.getElementById('sent-price').style.display=rev?'flex':'none';
   const res=document.getElementById('sent-res');res.className='res';
-  if(!rev){res.textContent=sess.status==='playing'?'Réponse envoyée':'En attente du prix';return;}
+  if(!rev){res.textContent=sess.status==='playing'?'Réponse envoyée':'En attente de la réponse';return;}
   document.getElementById('sent-p').textContent=fmt(cur.price,u);
   if(!myAnswer){res.textContent='0 point';return;}
-  // mêmes règles que le maître du jeu : juste prix 2 points, sinon le plus proche 1 point
+  // mêmes règles que le maître du jeu : juste nombre 2 points, sinon le plus proche 1 point
   const ds=allAns.map(a=>Math.abs(a.answer-cur.price)),mine=Math.abs(myAnswer.answer-cur.price);
   const exact=ds.some(x=>x===0),pts=mine===0?2:(!exact&&mine===Math.min(...ds)?1:0);
   const diff=myAnswer.answer-cur.price;
-  res.textContent=(diff===0?'Le juste prix ! ':'Écart : '+(diff>0?'+':'-')+fmt(Math.abs(diff),u)+' · ')+pts+' point'+(pts>1?'s':'');
+  res.textContent=(diff===0?'Le juste nombre ! ':'Écart : '+(diff>0?'+':'-')+fmt(Math.abs(diff),u)+' · ')+pts+' point'+(pts>1?'s':'');
   if(pts)res.classList.add('ok');
 }
 function rankHtml(){

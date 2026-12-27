@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="fr" spellcheck="false">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Le Blind test</title>
+<title>Le Blind Test</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
-<link rel="stylesheet" href="theme.css?v=4">
+<link rel="stylesheet" href="theme.css?v=5">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 html,body{height:100%;overflow:hidden}
@@ -15,15 +15,76 @@ body{display:flex;flex-direction:column}
 .view.active{display:flex}
 .aq-nav-sep{width:1px;height:20px;background:var(--border2)}
 
-/* ── ACCUEIL ── */
-#view-home{padding:32px 40px 48px;max-width:900px;margin:0 auto;width:100%;overflow-y:auto}
-.home-title{font-size:28px;font-weight:800;margin-bottom:24px}
-.spotify-row{display:flex;align-items:center;justify-content:space-between;gap:16px;background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);padding:16px 20px;margin-bottom:24px}
+/* ── PARTIES ── */
+#view-home{padding:32px 40px 48px;gap:24px;max-width:900px;margin:0 auto;width:100%;overflow-y:auto}
+.sel-title{font-size:28px;font-weight:800}
+.sel-title span{color:var(--bt)}
+.spotify-row{display:flex;align-items:center;justify-content:space-between;gap:16px;background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);padding:16px 20px}
 .spotify-state{font-size:15px;font-weight:600}
 .spotify-state.off{color:var(--text3)}
-.modes{display:flex;flex-direction:column;gap:16px}
-.mode-card{display:flex;align-items:center;justify-content:space-between;background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);padding:20px 24px}
-.mode-name{font-size:20px;font-weight:700}
+.section-lbl{font-size:12px;font-weight:700;color:var(--text3);margin-bottom:10px}
+.session-row{display:flex;align-items:center;gap:16px;background:rgba(255,255,255,.03);border:1px solid var(--border);border-radius:var(--radius-lg);padding:14px 18px;margin-bottom:8px;transition:all .2s}
+.session-row:hover{background:var(--bt-bg);border-color:var(--bt-border)}
+.session-info{flex:1;min-width:0}
+.session-teams{font-size:14px;font-weight:600}
+.session-meta{font-size:12px;color:var(--text3);margin-top:3px}
+.session-code{font-size:16px;font-weight:800;letter-spacing:.08em;color:var(--bt)}
+.empty{color:var(--text3);font-size:13px;padding:24px 0;text-align:center}
+
+/* ── PARTIE ── */
+.game-layout{display:flex;flex:1;overflow:hidden}
+.game-main{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0}
+.game-top{display:flex;align-items:center;gap:16px;padding:14px 24px;border-bottom:1px solid var(--border);flex-shrink:0;flex-wrap:wrap}
+.join{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--text3)}
+.join b{font-size:20px;letter-spacing:.1em;color:var(--bt)}
+.teams{display:flex;gap:8px;flex-wrap:wrap;flex:1}
+.team-chip{display:flex;align-items:center;gap:6px;padding:4px 6px 4px 12px;border-radius:8px;border:1px solid var(--border2);font-size:13px;font-weight:700}
+.team-chip .dot{width:10px;height:10px;border-radius:50%}
+.team-chip .pts{color:var(--text2);font-weight:700;min-width:18px;text-align:center}
+.team-chip.off{opacity:.45}
+.team-chip.hand{background:var(--tc);border-color:var(--tc);color:#fff}
+.team-chip.hand .pts{color:#fff}
+.team-chip .sm{background:none;border:1px solid var(--border2);color:var(--text2);border-radius:6px;width:22px;height:22px;cursor:pointer;font-size:13px;font-weight:700;line-height:1}
+.team-chip .sm:hover{color:var(--text);border-color:var(--border3)}
+.team-chip .del{background:none;border:none;color:var(--text3);cursor:pointer;font-size:12px;padding:2px 4px}
+.team-chip .del:hover{color:var(--red)}
+.no-team{font-size:13px;color:var(--text3)}
+
+.stage{flex:1;overflow-y:auto;padding:24px;display:flex;flex-direction:column;align-items:center;gap:18px}
+.trk-n{font-size:14px;font-weight:700;color:var(--text3)}
+.trk-main{display:flex;align-items:center;gap:20px;width:100%;max-width:720px;padding:16px;border-radius:8px;border:1px solid var(--border);background:rgba(255,255,255,.03)}
+.trk-main img{width:96px;height:96px;border-radius:8px;object-fit:cover;background:var(--bg4);flex-shrink:0}
+.trk-main .t{font-size:24px;font-weight:800;line-height:1.2}
+.trk-main .a{font-size:17px;color:var(--text2);margin-top:4px}
+.state{font-size:18px;font-weight:700;color:var(--text2)}
+.hand-box{width:100%;max-width:720px;border-radius:8px;padding:22px;text-align:center;background:color-mix(in srgb,var(--tc) 25%,transparent);border:2px solid var(--tc)}
+.hand-box .nm{font-size:30px;font-weight:800;color:#fff}
+.hand-box .sub{font-size:15px;color:var(--text2);margin-top:4px}
+.judge{display:flex;gap:16px;justify-content:center;flex-wrap:wrap}
+.found{display:flex;gap:16px;width:100%;max-width:720px}
+.fd{flex:1;border-radius:8px;border:1px solid var(--border);padding:12px 16px;text-align:center}
+.fd .l{font-size:12px;font-weight:700;color:var(--text3)}
+.fd .v{font-size:16px;font-weight:800;margin-top:4px;color:var(--text3)}
+.fd.ok{border-color:rgba(74,222,128,.5);background:rgba(74,222,128,.08)}
+.fd.ok .v{color:#4ade80}
+.idle{flex:1;display:flex;align-items:center;justify-content:center;color:var(--text3);font-size:15px}
+.aq-btn-ok{background:#4ade80;border:1px solid #4ade80;color:#052e16}
+.aq-btn-ok:hover{background:#86efac;border-color:#86efac}
+
+.game-controls{padding:12px 20px 14px;display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--border);gap:16px;background:var(--bg2);flex-shrink:0}
+.ctrl{display:flex;gap:16px;align-items:center}
+
+.queue{width:300px;flex-shrink:0;border-left:1px solid var(--border);display:flex;flex-direction:column;background:rgba(0,0,0,.15);overflow:hidden}
+.queue-head{padding:14px 16px 10px;border-bottom:1px solid var(--border);font-size:12px;font-weight:800;color:var(--text3)}
+.queue-list{flex:1;overflow-y:auto;padding:8px;display:flex;flex-direction:column;gap:4px}
+.ql-item{display:flex;gap:10px;align-items:center;padding:7px 9px;border-radius:var(--radius);border:1px solid var(--border);cursor:pointer;font-size:13px;font-weight:600;line-height:1.3;transition:all .15s}
+.ql-item img{width:32px;height:32px;border-radius:4px;object-fit:cover;flex-shrink:0;background:var(--bg4)}
+.ql-item .x{min-width:0}
+.ql-item .x div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ql-item .x .ar{font-size:12px;color:var(--text3);font-weight:500}
+.ql-item:hover:not(.active){background:rgba(255,255,255,.04);border-color:var(--border2)}
+.ql-item.active{background:var(--bt-bg);border-color:var(--bt-border);cursor:default}
+.ql-item.done{color:var(--text3)}
 
 /* ── BACK OFFICE ── */
 #view-admin .admin-head{display:flex;justify-content:space-between;align-items:center;padding:16px 24px;border-bottom:1px solid var(--border)}
@@ -49,20 +110,27 @@ body{display:flex;flex-direction:column}
 .trk-start{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text2)}
 .trk-start input{width:64px;background:rgba(255,255,255,.05);border:1px solid var(--border2);border-radius:8px;padding:6px 8px;color:var(--text);font-size:13px;outline:none;text-align:center}
 .trk-start input:focus{border-color:var(--bt)}
-.diff-selector{display:flex;gap:8px}
-.diff-btn{background:transparent;border:1px solid var(--border2);color:var(--text3);border-radius:8px;padding:4px 10px;font-size:12px;font-weight:600;cursor:pointer}
-.diff-btn:hover{border-color:var(--border3);color:var(--text)}
-.diff-btn.active{background:var(--bt);border-color:var(--bt);color:var(--bt-strong)}
 .sec-lbl{font-size:13px;font-weight:700;color:var(--text3);margin-bottom:10px}
-.empty{font-size:14px;color:var(--text3);padding:12px 0}
+.pl-list{display:flex;flex-direction:column;gap:6px;max-height:340px;overflow-y:auto}
+.pl{display:flex;align-items:center;gap:12px;padding:8px 10px;border-radius:var(--radius);border:1px solid var(--border);cursor:pointer}
+.pl:hover{border-color:var(--bt-border);background:var(--bt-bg)}
+.pl img{width:40px;height:40px;border-radius:6px;object-fit:cover;background:var(--bg4);flex-shrink:0}
+.pl .n{flex:1;font-size:14px;font-weight:600;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pl .c{font-size:12px;color:var(--text3)}
+.opt{display:flex;flex-direction:column;gap:8px}
+.opt label{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:var(--radius);border:1px solid var(--border2);cursor:pointer;font-size:14px;font-weight:600}
+.opt label:has(input:checked){border-color:var(--bt);background:var(--bt-bg)}
+.opt input{accent-color:var(--bt)}
+.select{width:100%;background:rgba(255,255,255,.05);border:1px solid var(--border2);border-radius:var(--radius);padding:11px 14px;font-size:14px;color:var(--text);outline:none}
+.modal-label{font-size:13px;font-weight:600;color:var(--text2);margin-bottom:8px}
 
 .modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.7);backdrop-filter:blur(6px);z-index:500;display:none;align-items:center;justify-content:center;padding:20px}
 .modal-backdrop.show{display:flex}
-.modal-box{background:var(--bg3);border:1px solid var(--border2);border-radius:var(--radius-xl);width:100%;max-width:420px;display:flex;flex-direction:column;overflow:hidden}
+.modal-box{background:var(--bg3);border:1px solid var(--border2);border-radius:var(--radius-xl);width:100%;max-width:460px;display:flex;flex-direction:column;overflow:hidden}
 .modal-header{display:flex;align-items:center;justify-content:space-between;padding:20px 24px;border-bottom:1px solid var(--border)}
 .modal-title{font-size:18px;font-weight:800}
 .modal-close{background:none;border:none;color:var(--text3);font-size:18px;cursor:pointer;padding:4px 8px}
-.modal-body{padding:20px 24px}
+.modal-body{padding:20px 24px;display:flex;flex-direction:column;gap:18px}
 .modal-footer{display:flex;justify-content:flex-end;gap:16px;padding:16px 24px;border-top:1px solid var(--border)}
 .saved-toast{position:fixed;bottom:20px;right:24px;background:var(--bg3);border:1px solid var(--border2);font-size:13px;padding:8px 14px;border-radius:8px;opacity:0;transition:opacity .3s;pointer-events:none}
 .saved-toast.show{opacity:1}
@@ -74,35 +142,63 @@ body{display:flex;flex-direction:column}
 
 <nav class="aq-nav">
   <a href="index.html" class="aq-nav-logo" style="text-decoration:none">Nino</a>
-  <div class="aq-nav-title">Le Blind test</div>
+  <div class="aq-nav-title">Le Blind Test</div>
   <div class="aq-nav-actions">
-    <button class="aq-btn aq-btn-ghost aq-btn-sm" onclick="showView('admin')">Back office</button>
+    <button class="aq-btn aq-btn-ghost aq-btn-sm" onclick="openSpectator()">Écran TV</button>
+    <span class="aq-nav-sep"></span>
+    <button class="aq-btn aq-btn-ghost aq-btn-sm" onclick="openAdmin()">Back office</button>
   </div>
 </nav>
 
-<!-- ══ ACCUEIL ══ -->
+<!-- ══ PARTIES ══ -->
 <div class="view" id="view-home">
-  <div class="home-title">Le Blind test</div>
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+    <div class="sel-title">Le <span>Blind Test</span></div>
+    <button class="aq-btn aq-btn-bt" onclick="openNewGame()">+ Nouvelle partie</button>
+  </div>
   <div class="spotify-row">
     <div class="spotify-state off" id="sp-state">Spotify non connecté</div>
     <button class="aq-btn aq-btn-bt aq-btn-sm" id="sp-btn" onclick="spLogin()">Se connecter à Spotify</button>
   </div>
-  <div class="modes">
-    <div class="mode-card"><div class="mode-name">Classique</div><button class="aq-btn aq-btn-ghost" disabled>Bientôt</button></div>
-    <div class="mode-card"><div class="mode-name">5 sons</div><button class="aq-btn aq-btn-ghost" disabled>Bientôt</button></div>
+  <div>
+    <div class="section-lbl">Parties</div>
+    <div id="sessions-list"></div>
   </div>
+</div>
+
+<!-- ══ PARTIE ══ -->
+<div class="view" id="view-game">
+ <div class="game-layout">
+  <div class="game-main">
+    <div class="game-top">
+      <div class="join">Code <b id="g-code">----</b><button class="aq-btn aq-btn-ghost aq-btn-sm" onclick="copyLink()">Copier le lien</button></div>
+      <div class="teams" id="teams"></div>
+    </div>
+    <div class="stage" id="stage"></div>
+    <div class="game-controls">
+      <div class="ctrl"><button class="aq-btn aq-btn-ghost aq-btn-sm" onclick="quitGame()">← Quitter</button></div>
+      <div class="ctrl">
+        <button class="aq-btn aq-btn-ghost aq-btn-sm" id="btn-mode" onclick="toggleMode()"></button>
+        <button class="aq-btn aq-btn-ghost aq-btn-sm" id="btn-scores" onclick="toggleScores()">Classement sur l'écran TV</button>
+      </div>
+      <div class="ctrl" id="ctrl-main"></div>
+    </div>
+  </div>
+  <div class="queue"><div class="queue-head" id="queue-head">Morceaux</div><div class="queue-list" id="queue-list"></div></div>
+ </div>
 </div>
 
 <!-- ══ BACK OFFICE ══ -->
 <div class="view" id="view-admin">
   <div class="admin-head">
-    <div class="admin-title">Thèmes</div>
-    <button class="aq-btn aq-btn-ghost aq-btn-sm" onclick="stopTest();showView('home')">← Retour</button>
+    <div class="admin-title">Playlists</div>
+    <button class="aq-btn aq-btn-ghost aq-btn-sm" onclick="leaveAdmin()">← Retour</button>
   </div>
   <div class="aq-sidebar-layout" style="flex:1;overflow:hidden">
     <div class="aq-sidebar">
-      <div class="aq-sidebar-head">
-        <button class="aq-btn aq-btn-bt aq-btn-sm" style="width:100%" onclick="openNewModal()">+ Nouveau thème</button>
+      <div class="aq-sidebar-head" style="display:flex;flex-direction:column;gap:8px">
+        <button class="aq-btn aq-btn-bt aq-btn-sm" style="width:100%" onclick="openImport()">Importer de Spotify</button>
+        <button class="aq-btn aq-btn-ghost aq-btn-sm" style="width:100%" onclick="openNewModal()">+ Playlist vide</button>
       </div>
       <div class="aq-sidebar-list" id="theme-list"></div>
     </div>
@@ -110,11 +206,42 @@ body{display:flex;flex-direction:column}
   </div>
 </div>
 
-<!-- Nouveau thème -->
+<!-- Nouvelle partie -->
+<div class="modal-backdrop" id="game-modal" onclick="if(event.target===this)closeModal('game-modal')">
+  <div class="modal-box">
+    <div class="modal-header"><div class="modal-title">Nouvelle partie</div><button class="modal-close" onclick="closeModal('game-modal')">✕</button></div>
+    <div class="modal-body">
+      <div><div class="modal-label">Playlist</div><select class="select" id="gm-theme"></select></div>
+      <div><div class="modal-label">Points</div>
+        <div class="opt">
+          <label><input type="radio" name="gm-mode" value="one" checked>Titre : 1 point</label>
+          <label><input type="radio" name="gm-mode" value="two">Artiste + titre : 1 point chacun</label>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="aq-btn aq-btn-ghost" onclick="closeModal('game-modal')">Annuler</button>
+      <button class="aq-btn aq-btn-bt" onclick="createGame()">Créer</button>
+    </div>
+  </div>
+</div>
+
+<!-- Import d'une playlist Spotify -->
+<div class="modal-backdrop" id="import-modal" onclick="if(event.target===this)closeModal('import-modal')">
+  <div class="modal-box" style="max-width:520px">
+    <div class="modal-header"><div class="modal-title">Importer de Spotify</div><button class="modal-close" onclick="closeModal('import-modal')">✕</button></div>
+    <div class="modal-body">
+      <div style="display:flex;gap:12px"><input class="field" id="im-link" placeholder="Lien de la playlist"><button class="aq-btn aq-btn-bt" onclick="importLink()">Importer</button></div>
+      <div><div class="modal-label">Mes playlists</div><div class="pl-list" id="im-list"></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- Nouvelle playlist vide -->
 <div class="modal-backdrop" id="new-modal" onclick="if(event.target===this)closeModal('new-modal')">
   <div class="modal-box">
-    <div class="modal-header"><div class="modal-title">Nouveau thème</div><button class="modal-close" onclick="closeModal('new-modal')">✕</button></div>
-    <div class="modal-body"><input class="field" id="nm-input" placeholder="Nom du thème" onkeydown="if(event.key==='Enter')createTheme()"></div>
+    <div class="modal-header"><div class="modal-title">Nouvelle playlist</div><button class="modal-close" onclick="closeModal('new-modal')">✕</button></div>
+    <div class="modal-body"><input class="field" id="nm-input" placeholder="Nom de la playlist" onkeydown="if(event.key==='Enter')createTheme()"></div>
     <div class="modal-footer">
       <button class="aq-btn aq-btn-ghost" onclick="closeModal('new-modal')">Annuler</button>
       <button class="aq-btn aq-btn-bt" onclick="createTheme()">Créer</button>
@@ -122,10 +249,10 @@ body{display:flex;flex-direction:column}
   </div>
 </div>
 
-<!-- Supprimer le thème -->
+<!-- Supprimer la playlist -->
 <div class="modal-backdrop" id="del-modal" onclick="if(event.target===this)closeModal('del-modal')">
   <div class="modal-box">
-    <div class="modal-header"><div class="modal-title">Supprimer le thème</div><button class="modal-close" onclick="closeModal('del-modal')">✕</button></div>
+    <div class="modal-header"><div class="modal-title">Supprimer la playlist</div><button class="modal-close" onclick="closeModal('del-modal')">✕</button></div>
     <div class="modal-body" id="del-text"></div>
     <div class="modal-footer">
       <button class="aq-btn aq-btn-ghost" onclick="closeModal('del-modal')">Annuler</button>
@@ -137,18 +264,23 @@ body{display:flex;flex-direction:column}
 <div class="saved-toast" id="saved-toast">Enregistré</div>
 
 <script>
-const db = supabase.createClient('https://tsneytqibltnjarajcll.supabase.co', 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRzbmV5dHFpYmx0bmphcmFqY2xsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODA3NTI0OTUsImV4cCI6MjA5NjMyODQ5NX0.dHlBVF1yI5gx0mxS88HmZvyrMPi2ghZngUjf2GOOess');
+const db = supabase.createClient('https://tsneytqibltnjarajcll.supabase.co','sb_publishable_yxIJa12tOnd1UqEkdo7p_Q_7SwjwZH1');
+let bc=null; try{bc=new BroadcastChannel('aq_bt');}catch(e){}
 function aqToast(m){let e=document.getElementById('aq-toast');if(!e){e=document.createElement('div');e.id='aq-toast';document.body.appendChild(e);}e.textContent=m;e.className='show';setTimeout(()=>e.className='',2400);}
 function esc(s){return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+let adminFrom='home';
 function showView(v){document.querySelectorAll('.view').forEach(e=>e.classList.remove('active'));document.getElementById('view-'+v).classList.add('active');}
+function openAdmin(){const a=document.querySelector('.view.active');adminFrom=a&&a.id!=='view-admin'?a.id.replace('view-',''):'home';renderSidebar();renderEditor();showView('admin');}
+function leaveAdmin(){stopTest();showView(adminFrom);if(adminFrom==='game')render();}
 function closeModal(id){document.getElementById(id).classList.remove('show');}
+function openModalEl(id){document.getElementById(id).classList.add('show');}
 let toastT;function saved(){const t=document.getElementById('saved-toast');t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),1200);}
 
 // ══ SPOTIFY ══════════════════════════════════════
 // Connexion PKCE (pas de secret côté site). Le jeton reste dans ce navigateur.
 const SP_CLIENT='f2c92c92933b47f6a3961f9123a2623a';
 const SP_REDIRECT=location.origin+location.pathname;
-const SP_SCOPES='streaming user-read-email user-read-private user-modify-playback-state user-read-playback-state';
+const SP_SCOPES='streaming user-read-email user-read-private user-modify-playback-state user-read-playback-state playlist-read-private playlist-read-collaborative';
 let spPlayer=null, spDevice=null, spReady=false;
 
 function b64url(buf){return btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');}
@@ -160,7 +292,7 @@ async function spLogin(){
   location.href='https://accounts.spotify.com/authorize?'+q;
 }
 function spSave(j){
-  const tok={access:j.access_token,refresh:j.refresh_token||spTok()?.refresh,exp:Date.now()+(j.expires_in-60)*1000};
+  const tok={access:j.access_token,refresh:j.refresh_token||spTok()?.refresh,exp:Date.now()+(j.expires_in-60)*1000,scope:j.scope||spTok()?.scope||''};
   localStorage.setItem('bt_sp_token',JSON.stringify(tok));return tok;
 }
 function spTok(){try{return JSON.parse(localStorage.getItem('bt_sp_token'));}catch(e){return null;}}
@@ -183,7 +315,7 @@ async function spAccess(){
   return t.access;
 }
 async function spApi(path,opts={}){
-  const a=await spAccess();if(!a)throw new Error('not connected');
+  const a=await spAccess();if(!a)throw new Error('Spotify non connecté');
   const r=await fetch('https://api.spotify.com/v1'+path,{...opts,headers:{Authorization:'Bearer '+a,'Content-Type':'application/json',...(opts.headers||{})}});
   if(r.status===204)return null;
   const j=await r.json().catch(()=>null);
@@ -194,6 +326,8 @@ function spLogout(){localStorage.removeItem('bt_sp_token');if(spPlayer){spPlayer
 async function renderSpotify(){
   const st=document.getElementById('sp-state'),btn=document.getElementById('sp-btn');
   if(!spTok()){st.textContent='Spotify non connecté';st.className='spotify-state off';btn.textContent='Se connecter à Spotify';btn.className='aq-btn aq-btn-bt aq-btn-sm';btn.onclick=spLogin;return;}
+  // les anciennes connexions n'ont pas l'accès aux playlists : il faut se reconnecter une fois
+  if(!(spTok().scope||'').includes('playlist-read-private')){st.textContent='Reconnecte Spotify pour importer tes playlists';st.className='spotify-state off';btn.textContent='Se reconnecter';btn.className='aq-btn aq-btn-bt aq-btn-sm';btn.onclick=spLogin;return;}
   btn.textContent='Déconnecter';btn.className='aq-btn aq-btn-ghost aq-btn-sm';btn.onclick=spLogout;
   try{const me=await spApi('/me');st.textContent='Spotify connecté : '+(me.display_name||me.id)+(me.product==='premium'?'':' (sans Premium, la lecture ne marchera pas)');st.className='spotify-state';}
   catch(e){st.textContent='Spotify connecté';st.className='spotify-state';}
@@ -218,18 +352,243 @@ async function spPlay(uri,startMs){
   await spApi('/me/player/play?device_id='+spDevice,{method:'PUT',body:JSON.stringify({uris:[uri],position_ms:startMs||0})});
   return true;
 }
+function spPause(){try{if(spPlayer&&spReady)spPlayer.pause();}catch(e){}}
 
-// ══ BACK OFFICE ══════════════════════════════════
+// ══ PLAYLISTS (bt_themes / bt_tracks) ═══════════
 let themes=[], currentThemeId=null, testingId=null, searchT=null;
-
 async function load(){
   const [t,k]=await Promise.all([db.from('bt_themes').select('*').order('sort_order').order('id'),db.from('bt_tracks').select('*').order('sort_order').order('id')]);
   const tracks=k.data||[];
   themes=(t.data||[]).map(th=>({...th,tracks:tracks.filter(x=>x.theme_id===th.id)}));
 }
+function findTrack(id){for(const t of themes){const k=t.tracks.find(x=>x.id===id);if(k)return k;}}
+
+// ══ PARTIES ══════════════════════════════════════
+/* Session (jp_sessions, partagée avec Le Juste Nombre et Le Baromètre, repérée par "game":"bt") :
+   status 'waiting' (morceau choisi, pas encore lancé) | 'playing' (morceau en cours) | 'reveal' (réponse affichée)
+   items_order = état en JSON : { game:'bt', theme, mode:'one'|'two', order:[ids des morceaux], idx, playing (musique en route),
+     hand (équipe qui a buzzé), locked:[équipes qui se sont trompées sur ce morceau], found:{t,a} (équipe qui a trouvé le titre / l'artiste),
+     view:'game'|'scores', pts:{ "id du morceau":{ "id équipe":points } }, adj:{ "id équipe": points ajoutés à la main } }
+   Buzz : le téléphone envoie un message temps réel « buzz » sur le canal btbuzz_<id> ; le premier reçu ici prend la main. */
+let sess=null, players=[], chan=null, poll=null, startedFor=null, buzzLock=false;
+
+function teamColor(i){return 'var(--team-'+(i%6+1)+')';}
+function genCode(){const a='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<4;i++)s+=a[Math.floor(Math.random()*a.length)];return s;}
+function joinUrl(){return location.origin+location.pathname.replace(/[^/]*$/,'')+'blindtest-joueur.html?code='+(sess?.code||'');}
+function st(){if(!sess)return {};if(sess._st)return sess._st;let o={};try{o=JSON.parse(sess.items_order||'{}');}catch(e){}if(!o||typeof o!=='object'||Array.isArray(o))o={};sess._st=o;return o;}
+function globalTheme(){return {id:0,name:'Global',tracks:themes.flatMap(t=>t.tracks)};}
+function themeById(id){return id===0?globalTheme():themes.find(t=>t.id===id);}
+function theme(){return themeById(st().theme);}
+function order(){const th=theme();if(!th)return [];return (st().order||[]).map(id=>th.tracks.find(k=>k.id===id)).filter(Boolean);}
+function curTrack(){return order()[st().idx]||null;}
+function playerName(id){return players.find(p=>String(p.id)===String(id))?.name||'';}
+function pIndex(id){return players.findIndex(p=>String(p.id)===String(id));}
+
+async function loadSessions(){
+  const {data}=await db.from('jp_sessions').select('*').like('items_order','%"game":"bt"%').order('created_at',{ascending:false}).limit(10);
+  const list=document.getElementById('sessions-list');
+  if(!data?.length){list.innerHTML='<div class="empty">Aucune partie pour l\'instant.</div>';return;}
+  const {data:pl}=await db.from('jp_players').select('session_id,name').in('session_id',data.map(s=>s.id)).eq('is_active',true);
+  list.innerHTML=data.map(s=>{
+    const date=new Date(s.created_at).toLocaleDateString('fr-FR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+    const names=(pl||[]).filter(p=>p.session_id===s.id).map(p=>p.name);
+    let o={};try{o=JSON.parse(s.items_order||'{}');}catch(e){}
+    const th=themeById(o.theme);
+    return `<div class="session-row">
+      <div class="session-code">${esc(s.code)}</div>
+      <div class="session-info"><div class="session-teams">${names.length?esc(names.join(', ')):'Aucune équipe'}</div><div class="session-meta">${date} · ${esc(th?th.name:'Playlist supprimée')} · morceau ${(o.idx||0)+1} / ${(o.order||[]).length}</div></div>
+      <div style="display:flex;gap:16px"><button class="aq-btn aq-btn-bt aq-btn-sm" onclick="openGame(${s.id})">Reprendre →</button><button class="aq-btn aq-btn-danger aq-btn-sm" onclick="deleteSession(${s.id})">✕</button></div>
+    </div>`;
+  }).join('');
+}
+async function deleteSession(id){
+  if(!confirm('Supprimer cette partie ?'))return;
+  await db.from('jp_players').delete().eq('session_id',id);
+  await db.from('jp_sessions').delete().eq('id',id);
+  loadSessions();
+}
+function openNewGame(){
+  const ok=themes.filter(t=>t.tracks.length);
+  if(!ok.length){aqToast('Importe d\'abord une playlist dans le back office');return;}
+  const all=globalTheme();document.getElementById('gm-theme').innerHTML=(ok.length>1?`<option value="0">Global (${all.tracks.length})</option>`:'')+ok.map(t=>`<option value="${t.id}">${esc(t.name)} (${t.tracks.length})</option>`).join('');
+  openModalEl('game-modal');
+}
+async function createGame(){
+  const th=themeById(Number(document.getElementById('gm-theme').value));if(!th)return;
+  const mode=document.querySelector('input[name="gm-mode"]:checked').value;
+  const ids=th.tracks.map(k=>k.id);for(let i=ids.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]];}
+  const o={game:'bt',theme:th.id,mode,order:ids,idx:0,playing:false,hand:null,locked:[],found:{},view:'game',pts:{},adj:{}};
+  const {data,error}=await db.from('jp_sessions').insert({code:genCode(),status:'waiting',current_item_id:null,current_item_index:0,items_order:JSON.stringify(o)}).select().single();
+  if(error){aqToast('Erreur : '+error.message);return;}
+  closeModal('game-modal');await openGame(data.id);
+}
+async function openGame(id){
+  const {data}=await db.from('jp_sessions').select('*').eq('id',id).single();
+  if(!data){aqToast('Partie introuvable');return;}
+  sess=data;startedFor=null;
+  if(st().playing)await saveSess({},{playing:false});
+  await refresh();showView('game');render();
+  clearInterval(poll);poll=setInterval(refresh,2000);
+  try{if(chan)db.removeChannel(chan);chan=db.channel('btbuzz_'+sess.id)
+    .on('broadcast',{event:'buzz'},({payload})=>onBuzz(payload&&payload.pid))
+    .on('postgres_changes',{event:'UPDATE',schema:'public',table:'jp_sessions',filter:'id=eq.'+sess.id},()=>refresh()).subscribe();}catch(e){}
+}
+function quitGame(){spPause();try{if(chan)db.removeChannel(chan);}catch(e){}chan=null;clearInterval(poll);sess=null;push();loadSessions();showView('home');}
+async function refresh(){
+  if(!sess)return;
+  const {data}=await db.from('jp_players').select('*').eq('session_id',sess.id).eq('is_active',true).order('created_at');
+  players=data||[];syncScores();renderTeams();push();
+}
+async function saveSess(patch,stPatch){
+  if(stPatch){const o={...st(),...stPatch};patch={...patch,items_order:JSON.stringify(o)};}
+  Object.assign(sess,patch);delete sess._st;
+  push();
+  const {error}=await db.from('jp_sessions').update(patch).eq('id',sess.id);
+  if(error)aqToast('Erreur : '+error.message);
+}
+
+// Points : total de chaque équipe = points gagnés sur les morceaux + ajustements à la main
+function totals(){
+  const t={};players.forEach(p=>t[p.id]=0);
+  const pts=st().pts||{},adj=st().adj||{};
+  for(const k in pts)for(const pid in pts[k])if(pid in t)t[pid]+=pts[k][pid];
+  for(const pid in adj)if(pid in t)t[pid]+=adj[pid];
+  return t;
+}
+function syncScores(){
+  const t=totals();
+  players.forEach(p=>{if((p.score||0)!==t[p.id]){p.score=t[p.id];db.from('jp_players').update({score:t[p.id]}).eq('id',p.id).then(()=>{});}});
+}
+async function adjust(pid,d){const adj={...(st().adj||{})};adj[pid]=(adj[pid]||0)+d;await saveSess({},{adj});syncScores();render();}
+
+// ══ DÉROULÉ ══════════════════════════════════════
+async function play(){
+  const k=curTrack();if(!k)return;
+  // le morceau démarre au début choisi la première fois, ensuite on reprend où il s'était arrêté
+  try{
+    if(startedFor!==k.id){if(await spPlay(k.spotify_uri,k.start_ms))startedFor=k.id;}
+    else if(spPlayer&&spReady)await spPlayer.resume();
+  }catch(e){aqToast('Lecture impossible : '+e.message);}
+  await saveSess({status:sess.status==='reveal'?'reveal':'playing'},{playing:true,hand:null});render();
+}
+async function pause(){spPause();await saveSess({},{playing:false});render();}
+async function onBuzz(pid){
+  if(!sess||buzzLock||!pid)return;
+  const o=st();
+  if(sess.status!=='playing'||!o.playing||o.hand||(o.locked||[]).includes(pid)||pIndex(pid)<0)return;
+  buzzLock=true;spPause();
+  await saveSess({},{hand:pid,playing:false});
+  buzzLock=false;render();
+  try{navigator.vibrate&&navigator.vibrate(80);}catch(e){}
+}
+// Bonne réponse : what = 't' (titre) | 'a' (artiste) | 'ta' (les deux, ou le titre en mode 1 point)
+async function good(what){
+  const o=st(),k=curTrack(),pid=o.hand;if(!k||!pid)return;
+  const found={...(o.found||{})},pts={...(o.pts||{})},mine={...(pts[k.id]||{})};
+  let n=0;
+  if(o.mode==='one'){found.t=pid;n=1;}
+  else for(const c of what.split('')){if(!found[c]){found[c]=pid;n++;}}
+  mine[pid]=(mine[pid]||0)+n;pts[k.id]=mine;
+  const all=o.mode==='one'?!!found.t:!!(found.t&&found.a);
+  await saveSess(all?{status:'reveal'}:{},{found,pts,hand:null});
+  syncScores();render();
+}
+async function wrong(){
+  const o=st();if(!o.hand)return;
+  const locked=[...new Set([...(o.locked||[]),o.hand])];
+  await saveSess({},{locked,hand:null});
+  // tout le monde s'est trompé : la réponse s'affiche, sinon la musique repart pour les autres
+  if(players.length&&players.every(p=>locked.includes(p.id)))return reveal();
+  play();
+}
+async function release(){await saveSess({},{hand:null});render();}
+async function reveal(){spPause();await saveSess({status:'reveal'},{hand:null,playing:false});render();}
+async function goTo(i){
+  const n=order().length;if(i<0||i>=n)return;
+  spPause();startedFor=null;
+  await saveSess({status:'waiting'},{idx:i,playing:false,hand:null,locked:[],found:{},view:'game'});render();
+}
+function next(){if(st().idx+1>=order().length){aqToast('Dernier morceau de la playlist');return;}goTo(st().idx+1);}
+async function toggleMode(){await saveSess({},{mode:st().mode==='two'?'one':'two'});render();}
+async function toggleScores(){await saveSess({},{view:st().view==='scores'?'game':'scores'});render();}
+async function removeTeam(id){
+  const p=players.find(x=>x.id===id);if(!p||!confirm('Retirer '+p.name+' ?'))return;
+  await db.from('jp_players').update({is_active:false}).eq('id',id);refresh();
+}
+function copyLink(){navigator.clipboard.writeText(joinUrl()).then(()=>aqToast('Lien copié')).catch(()=>prompt('Lien :',joinUrl()));}
+
+// ══ RENDU ════════════════════════════════════════
+function render(){if(!sess)return;renderTeams();renderStage();renderQueue();renderControls();push();}
+function renderTeams(){
+  if(!sess)return;
+  document.getElementById('g-code').textContent=sess.code;
+  const el=document.getElementById('teams'),o=st();
+  if(!players.length){el.innerHTML='<span class="no-team">En attente des équipes…</span>';return;}
+  el.innerHTML=players.map((p,i)=>{
+    const h=String(o.hand)===String(p.id),off=(o.locked||[]).includes(p.id);
+    return `<div class="team-chip ${h?'hand':''} ${off?'off':''}" style="--tc:${teamColor(i)}"><span class="dot" style="background:${h?'#fff':teamColor(i)}"></span>${esc(p.name)}<button class="sm" onclick="adjust(${p.id},-1)">-</button><span class="pts">${p.score||0}</span><button class="sm" onclick="adjust(${p.id},1)">+</button><button class="del" onclick="removeTeam(${p.id})">✕</button></div>`;
+  }).join('');
+}
+function renderStage(){
+  const el=document.getElementById('stage'),o=st(),k=curTrack();
+  if(!k){el.innerHTML='<div class="idle">Cette playlist est vide.</div>';return;}
+  const two=o.mode==='two',f=o.found||{},s=sess.status;
+  let h=`<div class="trk-n">Morceau ${o.idx+1} / ${order().length}</div>
+    <div class="trk-main">${k.cover_url?`<img onerror="this.remove()" src="${esc(k.cover_url)}" alt="">`:''}<div><div class="t">${esc(k.title)}</div><div class="a">${esc(k.artist)}</div></div></div>`;
+  if(two||f.t)h+=`<div class="found">${two?`<div class="fd ${f.a?'ok':''}"><div class="l">Artiste</div><div class="v">${f.a?esc(playerName(f.a)):'Pas trouvé'}</div></div>`:''}<div class="fd ${f.t?'ok':''}"><div class="l">Titre</div><div class="v">${f.t?esc(playerName(f.t)):'Pas trouvé'}</div></div></div>`;
+  if(o.hand){
+    const i=pIndex(o.hand);
+    h+=`<div class="hand-box" style="--tc:${teamColor(i)}"><div class="nm">${esc(playerName(o.hand))}</div><div class="sub">a la main</div></div><div class="judge">`;
+    if(two){
+      if(!f.a&&!f.t)h+=`<button class="aq-btn aq-btn-ok" onclick="good('ta')">Les deux (+2)</button>`;
+      if(!f.a)h+=`<button class="aq-btn aq-btn-ok" onclick="good('a')">Artiste (+1)</button>`;
+      if(!f.t)h+=`<button class="aq-btn aq-btn-ok" onclick="good('t')">Titre (+1)</button>`;
+    }else h+=`<button class="aq-btn aq-btn-ok" onclick="good('t')">Bonne réponse (+1)</button>`;
+    h+=`<button class="aq-btn aq-btn-danger" onclick="wrong()">Mauvaise réponse</button><button class="aq-btn aq-btn-ghost" onclick="release()">Annuler le buzz</button></div>`;
+  }else{
+    const locked=(o.locked||[]).map(playerName).filter(Boolean);
+    h+=`<div class="state">${s==='waiting'?'Prêt à lancer':s==='reveal'?'Réponse affichée sur l\'écran TV':o.playing?'En écoute, les buzzers sont ouverts':'En pause'}</div>`;
+    if(locked.length&&s!=='reveal')h+=`<div class="trk-n">Ne peuvent plus buzzer : ${esc(locked.join(', '))}</div>`;
+  }
+  el.innerHTML=h;
+}
+function renderQueue(){
+  const o=st(),list=order();
+  document.getElementById('queue-head').textContent=(theme()?.name||'Morceaux')+' · '+list.length;
+  document.getElementById('queue-list').innerHTML=list.map((k,i)=>`<div class="ql-item ${i===o.idx?'active':''} ${i<o.idx?'done':''}" ${i===o.idx?'':`onclick="goTo(${i})"`}>${k.cover_url?`<img onerror="this.remove()" src="${esc(k.cover_url)}" alt="">`:''}<div class="x"><div>${i+1}. ${esc(k.title)}</div><div class="ar">${esc(k.artist)}</div></div></div>`).join('')||'<div class="empty">Aucun morceau.</div>';
+  const a=document.querySelector('.ql-item.active');if(a)a.scrollIntoView({block:'nearest'});
+}
+function renderControls(){
+  const o=st(),s=sess.status;
+  document.getElementById('btn-mode').textContent=o.mode==='two'?'Points : artiste + titre':'Points : titre';
+  document.getElementById('btn-scores').textContent=o.view==='scores'?'Revenir au morceau sur l\'écran TV':'Classement sur l\'écran TV';
+  const c=document.getElementById('ctrl-main');
+  if(!curTrack()){c.innerHTML='';return;}
+  let h=o.playing?`<button class="aq-btn aq-btn-ghost" onclick="pause()">Pause</button>`:`<button class="aq-btn ${s==='reveal'?'aq-btn-ghost':'aq-btn-bt'}" onclick="play()" ${o.hand?'disabled':''}>${s==='waiting'?'Lancer le morceau':'Lecture'}</button>`;
+  if(s!=='reveal')h+=`<button class="aq-btn aq-btn-ghost" onclick="reveal()">Afficher la réponse</button>`;
+  h+=`<button class="aq-btn ${s==='reveal'?'aq-btn-bt':'aq-btn-ghost'}" onclick="next()">Morceau suivant</button>`;
+  c.innerHTML=h;
+}
+
+// ══ ÉCRAN TV ═════════════════════════════════════
+function state(){
+  if(!sess)return {active:false};
+  const o=st(),k=curTrack(),f=o.found||{},rev=sess.status==='reveal';
+  const team=id=>{const i=pIndex(id);return i<0?null:{name:players[i].name,color:i%6+1};};
+  const ptsNow=(k&&o.pts&&o.pts[k.id])||{};
+  return {active:true,code:sess.code,url:joinUrl(),status:sess.status,view:o.view||'game',mode:o.mode||'one',playing:!!o.playing,
+    hand:o.hand?team(o.hand):null,n:(o.idx||0)+1,total:order().length,
+    found:{t:f.t?team(f.t):null,a:f.a?team(f.a):null},
+    track:k?{id:k.id,title:rev||f.t?k.title:null,artist:rev||f.a?k.artist:null,cover:rev?k.cover_url:null}:null,
+    teams:players.map((p,i)=>({id:p.id,name:p.name,color:i%6+1,score:p.score||0,locked:(o.locked||[]).includes(p.id),pts:ptsNow[p.id]||0}))};
+}
+function push(){const s=state();try{bc&&bc.postMessage(s);}catch(e){}try{localStorage.setItem('aq_bt',JSON.stringify(s));}catch(e){}}
+function openSpectator(){push();window.open('spectateur-blindtest.html','bt_tv');}
+
+// ══ BACK OFFICE ══════════════════════════════════
 function renderSidebar(){
   const list=document.getElementById('theme-list');
-  if(!themes.length){list.innerHTML='<div style="padding:16px;text-align:center;font-size:12px;color:var(--text3)">Aucun thème</div>';return;}
+  if(!themes.length){list.innerHTML='<div style="padding:16px;text-align:center;font-size:12px;color:var(--text3)">Aucune playlist</div>';return;}
   list.innerHTML=themes.map(t=>`<div class="aq-sidebar-item ${currentThemeId===t.id?'active':''}" onclick="selectTheme(${t.id})"><span class="aq-sidebar-item-num">${t.tracks.length}</span><span class="aq-sidebar-item-text">${esc(t.name)}</span></div>`).join('');
 }
 function selectTheme(id){stopTest();currentThemeId=id;renderSidebar();renderEditor();}
@@ -242,10 +601,10 @@ function renderEditor(){
   ed.innerHTML=`
     <div class="ed-head">
       <input class="ed-name" value="${esc(t.name)}" onchange="renameTheme(this.value)">
-      <button class="aq-btn aq-btn-danger aq-btn-sm" onclick="askDelete()">Supprimer le thème</button>
+      <button class="aq-btn aq-btn-danger aq-btn-sm" onclick="askDelete()">Supprimer la playlist</button>
     </div>
     <div class="search-box">
-      ${connected?`<input class="field" id="search" placeholder="Rechercher un morceau sur Spotify" oninput="onSearch(this.value)">`:`<button class="aq-btn aq-btn-bt" onclick="spLogin()">Se connecter à Spotify</button>`}
+      ${connected?`<input class="field" id="search" placeholder="Ajouter un morceau : rechercher sur Spotify" oninput="onSearch(this.value)">`:`<button class="aq-btn aq-btn-bt" onclick="spLogin()">Se connecter à Spotify</button>`}
       <div class="results" id="results"></div>
     </div>
     <div class="sec-lbl">${t.tracks.length} morceau${t.tracks.length>1?'x':''}</div>
@@ -253,10 +612,9 @@ function renderEditor(){
 }
 function trackHtml(k){
   return `<div class="trk ${testingId===k.id?'playing':''}" id="trk-${k.id}">
-    <img src="${esc(k.cover_url||'')}" alt="">
+    <img onerror="this.remove()" src="${esc(k.cover_url||'')}" alt="">
     <div class="trk-txt"><div class="trk-t">${esc(k.title)}</div><div class="trk-a">${esc(k.artist)}</div></div>
     <label class="trk-start">Départ <input value="${fmtStart(k.start_ms)}" onchange="saveStart(${k.id},this)"></label>
-    <div class="diff-selector">${[1,2].map(n=>`<button class="diff-btn ${(k.difficulty||1)===n?'active':''}" onclick="saveLevel(${k.id},${n},this)">Niveau ${n}</button>`).join('')}</div>
     <button class="aq-btn aq-btn-ghost aq-btn-sm" onclick="toggleTest(${k.id})">${testingId===k.id?'Stop':'Écouter'}</button>
     <button class="aq-btn aq-btn-danger aq-btn-sm" onclick="deleteTrack(${k.id})">Supprimer</button>
   </div>`;
@@ -279,11 +637,11 @@ function onSearch(q){
     }catch(e){box.innerHTML=`<div class="empty">Recherche impossible : ${esc(e.message)}</div>`;}
   },300);
 }
+function trackRow(it,themeId,i){return {theme_id:themeId,title:it.name,artist:it.artists.map(a=>a.name).join(', '),spotify_uri:it.uri,cover_url:it.album?.images?.[1]?.url||it.album?.images?.[0]?.url||null,duration_ms:it.duration_ms,start_ms:0,difficulty:1,sort_order:i};}
 async function addTrack(i,btn){
   const it=window._res[i],t=themes.find(x=>x.id===currentThemeId);
   btn.disabled=true;
-  const row={theme_id:t.id,title:it.name,artist:it.artists.map(a=>a.name).join(', '),spotify_uri:it.uri,cover_url:it.album.images[1]?.url||it.album.images[0]?.url||null,duration_ms:it.duration_ms,start_ms:0,difficulty:1,sort_order:t.tracks.length};
-  const {data,error}=await db.from('bt_tracks').insert(row).select().single();
+  const {data,error}=await db.from('bt_tracks').insert(trackRow(it,t.id,t.tracks.length)).select().single();
   if(error){aqToast('Erreur : '+error.message);btn.disabled=false;return;}
   t.tracks.push(data);
   btn.outerHTML='<span class="res-added">Ajouté</span>';
@@ -291,9 +649,7 @@ async function addTrack(i,btn){
   document.querySelector('.sec-lbl').textContent=t.tracks.length+' morceau'+(t.tracks.length>1?'x':'');
   renderSidebar();
 }
-function findTrack(id){for(const t of themes){const k=t.tracks.find(x=>x.id===id);if(k)return k;}}
 async function saveStart(id,inp){const k=findTrack(id);k.start_ms=parseStart(inp.value);inp.value=fmtStart(k.start_ms);await db.from('bt_tracks').update({start_ms:k.start_ms}).eq('id',id);saved();}
-async function saveLevel(id,n,btn){const k=findTrack(id);k.difficulty=n;btn.parentElement.querySelectorAll('.diff-btn').forEach(b=>b.classList.toggle('active',b===btn));await db.from('bt_tracks').update({difficulty:n}).eq('id',id);saved();}
 async function deleteTrack(id){
   if(testingId===id)stopTest();
   const t=themes.find(x=>x.id===currentThemeId);
@@ -309,12 +665,48 @@ async function toggleTest(id){
 function stopTest(silent){
   if(!testingId)return;
   const prev=testingId;testingId=null;
-  if(!silent&&spPlayer)spPlayer.pause();
+  if(!silent)spPause();
   refreshTrack(prev);
 }
 function refreshTrack(id){if(!id)return;const el=document.getElementById('trk-'+id),k=findTrack(id);if(el&&k)el.outerHTML=trackHtml(k);}
 
-function openNewModal(){document.getElementById('new-modal').classList.add('show');const i=document.getElementById('nm-input');i.value='';setTimeout(()=>i.focus(),50);}
+// Import : une playlist Spotify devient une playlist du jeu, avec tous ses morceaux
+async function openImport(){
+  if(!spTok()){spLogin();return;}
+  document.getElementById('im-link').value='';
+  const box=document.getElementById('im-list');box.innerHTML='<div class="empty">Chargement…</div>';
+  openModalEl('import-modal');
+  try{
+    let url='/me/playlists?limit=50',all=[];
+    while(url&&all.length<200){const j=await spApi(url);all=all.concat(j.items||[]);url=j.next?j.next.replace('https://api.spotify.com/v1',''):null;}
+    window._pls=all.filter(Boolean);
+    box.innerHTML=_pls.map((p,i)=>`<div class="pl" onclick="importPlaylist(_pls[${i}].id)">${p.images?.[0]?.url?`<img src="${esc(p.images.at(-1).url)}" alt="">`:'<img alt="">'}<div class="n">${esc(p.name)}</div><div class="c">${p.tracks?.total??p.items?.total??''}</div></div>`).join('')||'<div class="empty">Aucune playlist</div>';
+  }catch(e){box.innerHTML=`<div class="empty">Impossible de lire tes playlists : ${esc(e.message)}. Reconnecte Spotify depuis l'accueil du jeu.</div>`;}
+}
+function importLink(){
+  const v=document.getElementById('im-link').value.trim();
+  const m=v.match(/playlist[/:]([A-Za-z0-9]{10,})/)||v.match(/^([A-Za-z0-9]{22})$/);
+  if(!m){aqToast('Lien de playlist Spotify introuvable');return;}
+  importPlaylist(m[1]);
+}
+async function importPlaylist(id){
+  const box=document.getElementById('im-list');box.innerHTML='<div class="empty">Import en cours…</div>';
+  try{
+    const p=await spApi('/playlists/'+id+'?fields=name&market=FR');
+    let url='/playlists/'+id+'/tracks?limit=100&market=FR',items=[];
+    while(url){const j=await spApi(url);items=items.concat((j.items||[]).map(x=>x.track||x.item).filter(t=>t&&t.uri&&t.uri.startsWith('spotify:track:')&&!t.is_local));url=j.next?j.next.replace('https://api.spotify.com/v1',''):null;}
+    const seen=new Set();items=items.filter(t=>!seen.has(t.uri)&&seen.add(t.uri));
+    if(!items.length){aqToast('Aucun morceau lisible dans cette playlist');box.innerHTML='';return;}
+    const {data:th,error}=await db.from('bt_themes').insert({name:p.name||'Playlist',sort_order:themes.length}).select().single();
+    if(error)throw error;
+    const rows=items.map((t,i)=>trackRow(t,th.id,i));
+    const {data:tr,error:e2}=await db.from('bt_tracks').insert(rows).select();
+    if(e2)throw e2;
+    themes.push({...th,tracks:tr||[]});closeModal('import-modal');selectTheme(th.id);
+    aqToast(items.length+' morceaux importés');
+  }catch(e){box.innerHTML=`<div class="empty">Import impossible : ${esc(e.message)}</div>`;}
+}
+function openNewModal(){openModalEl('new-modal');const i=document.getElementById('nm-input');i.value='';setTimeout(()=>i.focus(),50);}
 async function createTheme(){
   const name=document.getElementById('nm-input').value.trim();if(!name)return;
   const {data,error}=await db.from('bt_themes').insert({name,sort_order:themes.length}).select().single();
@@ -322,17 +714,24 @@ async function createTheme(){
   themes.push({...data,tracks:[]});closeModal('new-modal');selectTheme(data.id);
 }
 async function renameTheme(v){const t=themes.find(x=>x.id===currentThemeId);v=v.trim();if(!v)return;t.name=v;await db.from('bt_themes').update({name:v}).eq('id',t.id);renderSidebar();saved();}
-function askDelete(){const t=themes.find(x=>x.id===currentThemeId);document.getElementById('del-text').textContent=`« ${t.name} » et ses ${t.tracks.length} morceaux seront supprimés.`;document.getElementById('del-modal').classList.add('show');}
+function askDelete(){const t=themes.find(x=>x.id===currentThemeId);document.getElementById('del-text').textContent=`« ${t.name} » et ses ${t.tracks.length} morceaux seront supprimés.`;openModalEl('del-modal');}
 async function deleteTheme(){
   stopTest();
+  await db.from('bt_tracks').delete().eq('theme_id',currentThemeId);
   await db.from('bt_themes').delete().eq('id',currentThemeId);
   themes=themes.filter(x=>x.id!==currentThemeId);currentThemeId=null;closeModal('del-modal');renderSidebar();renderEditor();
 }
 
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&sess)refresh();});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape')document.querySelectorAll('.modal-backdrop.show').forEach(m=>m.classList.remove('show'));
+  // barre d'espace : lecture / pause pendant la partie
+  if(e.code==='Space'&&sess&&document.getElementById('view-game').classList.contains('active')&&!/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)){e.preventDefault();if(st().hand)return;st().playing?pause():play();}
+});
 (async()=>{
   await spHandleRedirect();
   await load();
-  renderSidebar();renderSpotify();spLoadSdk();
+  renderSpotify();spLoadSdk();await loadSessions();
   document.getElementById('loader').classList.add('hidden');
   showView('home');
 })();

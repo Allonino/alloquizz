@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="fr" spellcheck="false">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Le Blind Test - Écran TV</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="stable.js"></script>
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="theme.css?v=5">
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<style>
+html{zoom:1.2}
+html,body{height:100%;overflow:hidden}
+body{display:flex;flex-direction:column}
+.top{display:flex;align-items:center;gap:24px;padding:20px 32px;min-height:120px}
+.title{font-size:22px;font-weight:800;color:var(--bt)}
+.num{flex:1;text-align:center;font-size:22px;font-weight:700;color:var(--text3)}
+.qr{display:flex;align-items:center;gap:14px;margin-left:auto}
+.qr .box{background:#fff;border-radius:12px;padding:6px;width:96px;height:96px}
+.qr .box svg{width:100%;height:100%;display:block}
+.qr .code{font-size:13px;color:var(--text3);text-align:right}
+.qr .code b{display:block;font-size:26px;letter-spacing:.12em;color:var(--text)}
+main{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:safe center;padding:8px 48px 32px;gap:28px;overflow-y:auto}
+.muted{font-size:22px;color:var(--text3)}
+.join-big{display:flex;align-items:center;gap:56px}
+.join-big .box{background:#fff;border-radius:20px;padding:14px;width:340px;height:340px}
+.join-big .box svg{width:100%;height:100%;display:block}
+.join-big .txt{font-size:28px;font-weight:700;color:var(--text2)}
+.join-big .txt b{display:block;font-size:96px;letter-spacing:.12em;color:var(--bt);line-height:1.1}
+.lbl{font-size:20px;font-weight:700;color:var(--bt)}
+.big{font-size:44px;font-weight:800;text-align:center}
+/* Égaliseur pendant l'écoute */
+.eq{display:flex;align-items:flex-end;gap:12px;height:200px}
+.eq span{width:26px;border-radius:8px;background:var(--bt);height:30%;animation:eq 1s ease-in-out infinite alternate}
+.eq span:nth-child(2n){animation-duration:.8s}.eq span:nth-child(3n){animation-duration:1.25s}.eq span:nth-child(5n){animation-duration:.65s}
+.eq.paused span{animation-play-state:paused;opacity:.35}
+@keyframes eq{0%{height:12%}100%{height:100%}}
+/* Équipe qui a la main */
+.handbox{display:flex;align-items:center;gap:22px;min-width:560px;padding:22px 36px;border-radius:8px;background:rgba(255,255,255,.04);border:2px solid var(--tc);animation:pop .3s ease-out}
+.handbox .bzi{width:64px;height:64px;flex-shrink:0}
+.handbox .sub{font-size:18px;font-weight:700;color:var(--text3)}
+.handbox .nm{font-size:52px;font-weight:800;color:var(--tc);line-height:1.1}
+@keyframes pop{from{transform:scale(.85);opacity:0}to{transform:none;opacity:1}}
+/* Artiste / titre trouvés */
+.slots{display:flex;gap:20px;width:100%;max-width:1100px}
+.slot{flex:1;border-radius:8px;border:1px solid var(--border2);padding:18px 24px;text-align:center;background:rgba(255,255,255,.03)}
+.slot .l{font-size:16px;font-weight:700;color:var(--text3)}
+.slot .v{font-size:34px;font-weight:800;margin-top:6px;color:var(--text3)}
+.slot.ok{border-color:rgba(74,222,128,.55);background:rgba(74,222,128,.1)}
+.slot.ok .v{color:#fff}
+.slot .by{font-size:16px;font-weight:700;margin-top:6px}
+/* Réponse */
+.ans{display:flex;align-items:center;gap:40px;max-width:1200px;animation:pop .35s ease-out}
+.ans img{width:300px;height:300px;border-radius:8px;object-fit:cover;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.ans .t{font-size:56px;font-weight:800;line-height:1.1}
+.ans .a{font-size:34px;font-weight:700;color:var(--text2);margin-top:12px}
+.ans .win{margin-top:24px;display:flex;gap:12px;flex-wrap:wrap}
+.chip{font-size:20px;font-weight:800;padding:6px 16px;border-radius:8px;background:color-mix(in srgb,var(--tc) 40%,transparent);border:1px solid var(--tc);color:#fff}
+/* Scores en bas */
+.teambar{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;padding:14px 32px;border-top:1px solid var(--border);flex-shrink:0;min-height:64px}
+.tb{display:flex;align-items:center;gap:12px;font-size:20px;font-weight:800;padding:8px 16px;border-radius:8px;background:color-mix(in srgb,var(--tc) 30%,transparent);border:1px solid var(--tc);color:#fff}
+.tb .s{font-size:22px;min-width:40px;text-align:center;padding:2px 10px;border-radius:6px;background:#fff;color:#111}
+.tb.off .s{background:rgba(255,255,255,.12);color:var(--text3)}
+.tb.off{background:transparent;border-color:var(--border2);color:var(--text3)}
+.tb.hand{background:color-mix(in srgb,var(--tc) 55%,transparent)}
+/* Classement */
+.board{display:flex;flex-direction:column;gap:12px;width:100%;max-width:900px}
+.br{display:flex;align-items:center;gap:20px;padding:16px 24px;border-radius:8px;border:1px solid var(--border2);background:rgba(255,255,255,.03)}
+.br .p{font-size:32px;font-weight:800;width:44px;color:var(--text2)}
+.br .nm{flex:1;font-size:32px;font-weight:800}
+.br .s{font-size:40px;font-weight:800}
+.br:first-child{border-color:var(--bt-border);background:var(--bt-bg)}
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="title">Le Blind Test</div>
+  <div class="num" id="num"></div>
+  <div class="qr" id="qr"></div>
+</div>
+<main id="main"><div class="muted">En attente du maître du jeu…</div></main>
+<div class="teambar" id="teambar" style="display:none"></div>
+
+<script>
+let S=null, qrFor='', lastMain='', lastBar='';
+function esc(s){return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function qrSvg(url){const q=qrcode(0,'M');q.addData(url);q.make();return q.createSvgTag({cellSize:4,margin:0,scalable:true});}
+function eq(paused){return `<div class="eq ${paused?'paused':''}">${Array.from({length:14},(_,i)=>`<span style="animation-delay:-${(i*137)%900}ms"></span>`).join('')}</div>`;}
+function renderBar(){
+  const el=document.getElementById('teambar');
+  if(!S||!S.active||S.view==='scores'||!S.track){el.style.display='none';return;}
+  el.style.display='flex';
+  const h=[...S.teams].sort((a,b)=>b.score-a.score).map(t=>`<div class="tb ${t.locked&&S.status!=='reveal'?'off':''} ${S.hand&&S.hand.name===t.name?'hand':''}" style="--tc:var(--team-${t.color})"><span>${esc(t.name)}</span><span class="s">${t.score}</span></div>`).join('')||'<div class="muted" style="font-size:18px">En attente des équipes…</div>';
+  if(h!==lastBar){lastBar=h;el.innerHTML=h;}
+}
+function slots(){
+  if(S.mode!=='two'&&!S.found.t)return '';
+  const one=(l,v,f)=>`<div class="slot ${v?'ok':''}"><div class="l">${l}</div><div class="v">${v?esc(v):'?'}</div>${f?`<div class="by" style="color:var(--team-${f.color})">${esc(f.name)}</div>`:''}</div>`;
+  return `<div class="slots">${S.mode==='two'?one('Artiste',S.track.artist,S.found.a):''}${one('Titre',S.track.title,S.found.t)}</div>`;
+}
+function render(){
+  renderBar();
+  const mainEl=document.getElementById('main'),num=document.getElementById('num');
+  const main={set innerHTML(h){if(h!==lastMain){lastMain=h;mainEl.innerHTML=h;}}};
+  if(!S||!S.active){main.innerHTML='<div class="muted">En attente du maître du jeu…</div>';document.getElementById('qr').innerHTML='';num.textContent='';return;}
+  if(qrFor!==S.url){qrFor=S.url;document.getElementById('qr').innerHTML=`<div class="code">Rejoindre<b>${esc(S.code)}</b></div><div class="box">${qrSvg(S.url)}</div>`;}
+  num.textContent=S.track&&S.view!=='scores'?`Morceau ${S.n} / ${S.total}`:'';
+  if(S.view==='scores'){const s=[...S.teams].sort((a,b)=>b.score-a.score);main.innerHTML=`<div class="big">Classement</div><div class="board">${s.map((t,i)=>`<div class="br"><span class="p">${i+1}</span><span class="nm" style="color:var(--team-${t.color})">${esc(t.name)}</span><span class="s">${t.score}</span></div>`).join('')||'<div class="muted" style="text-align:center">Aucune équipe</div>'}</div>`;return;}
+  if(!S.track||(S.status==='waiting'&&!S.teams.length)){main.innerHTML=`<div class="join-big"><div class="box">${qrSvg(S.url)}</div><div class="txt">Scannez pour rejoindre<b>${esc(S.code)}</b></div></div>`;return;}
+  if(S.status==='reveal'){
+    const k=S.track,w=S.teams.filter(t=>t.pts);
+    main.innerHTML=`<div class="ans">${k.cover?`<img onerror="this.remove()" src="${esc(k.cover)}" alt="">`:''}<div><div class="t">${esc(k.title)}</div><div class="a">${esc(k.artist)}</div>${w.length?`<div class="win">${w.map(t=>`<span class="chip" style="--tc:var(--team-${t.color})">${esc(t.name)} +${t.pts}</span>`).join('')}</div>`:''}</div></div>`;return;
+  }
+  if(S.hand){main.innerHTML=`${eq(true)}<div class="handbox" style="--tc:var(--team-${S.hand.color})"><svg class="bzi" viewBox="0 0 64 64" aria-hidden="true"><path d="M13 40a19 19 0 0 1 38 0z" fill="var(--tc)"/><path d="M20 30a12 12 0 0 1 9-8" stroke="#fff" stroke-opacity=".55" stroke-width="3.5" stroke-linecap="round" fill="none"/><rect x="7" y="41" width="50" height="11" rx="4" fill="rgba(255,255,255,.28)"/><rect x="11" y="52" width="42" height="4" rx="2" fill="rgba(255,255,255,.14)"/></svg><div class="nm">${esc(S.hand.name)}</div></div>${slots()}`;return;}
+  if(S.status==='waiting'){main.innerHTML=`<div class="lbl">Morceau ${S.n}</div><div class="big">Prêts ?</div>${eq(true)}`;return;}
+  main.innerHTML=`${eq(!S.playing)}<div class="big" style="font-size:36px;color:${S.playing?'var(--text)':'var(--text3)'}">${S.playing?'À vos buzzers !':'Pause'}</div>${slots()}`;
+}
+function apply(s){if(!s)return;S=s;render();}
+try{const bc=new BroadcastChannel('aq_bt');bc.onmessage=e=>apply(e.data);}catch(e){}
+window.addEventListener('storage',e=>{if(e.key==='aq_bt'&&e.newValue)apply(JSON.parse(e.newValue));});
+try{apply(JSON.parse(localStorage.getItem('aq_bt')));}catch(e){}
+</script>
+</body>
+</html>

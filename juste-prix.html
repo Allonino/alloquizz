@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="fr" spellcheck="false">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Le Juste Prix</title>
+<title>Le Juste Nombre</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
 <link rel="stylesheet" href="theme.css?v=4">
@@ -106,6 +106,7 @@ body{display:flex;flex-direction:column}
 .two{display:grid;grid-template-columns:1.4fr 1fr;gap:12px}
 .img-prev{max-width:100%;max-height:160px;border-radius:8px;object-fit:contain;align-self:flex-start}
 .modal-footer{display:flex;justify-content:flex-end;gap:16px;padding:16px 24px;border-top:1px solid var(--border)}
+.un{font-variant-numeric:normal}
 </style>
 </head>
 <body>
@@ -114,7 +115,7 @@ body{display:flex;flex-direction:column}
 
 <nav class="aq-nav">
   <a href="index.html" class="aq-nav-logo" style="text-decoration:none">Nino</a>
-  <div class="aq-nav-title">Le Juste Prix</div>
+  <div class="aq-nav-title">Le Juste Nombre</div>
   <div class="aq-nav-actions">
     <button class="aq-btn aq-btn-ghost aq-btn-sm" onclick="openSpectator()">Écran TV</button>
     <span class="aq-nav-sep"></span>
@@ -125,7 +126,7 @@ body{display:flex;flex-direction:column}
 <!-- ══ PARTIES ══ -->
 <div class="view" id="view-selector">
   <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
-    <div class="sel-title">Le <span>Juste Prix</span></div>
+    <div class="sel-title">Le <span>Juste Nombre</span></div>
     <button class="aq-btn aq-btn-jp" onclick="createGame()">+ Nouvelle partie</button>
   </div>
   <div>
@@ -215,7 +216,7 @@ let bc=null; try{bc=new BroadcastChannel('aq_jp');}catch(e){}
    items_order = état en JSON : { ends_at, view: 'game'|'scores', duration, rev: 0|1 (prix dévoilé), done: [ids des questions dévoilées] }
    current_item_index sert de signal : un téléphone le modifie quand il rejoint, pour prévenir cette page.
    Questions (jp_items) : price = bonne réponse, storage_path = unité affichée (€, m…).
-   Points : le juste prix = 2 points ; si personne ne l'a, le plus proche = 1 point ; les autres 0. */
+   Points : le juste nombre = 2 points ; si personne ne l'a, le plus proche = 1 point ; les autres 0. */
 let items=[], sess=null, players=[], answers=[];
 let chan=null, cur=null, tick=null, poll=null, closing=false, adminFrom='selector', editing=null;
 
@@ -226,7 +227,7 @@ function closeModal(id){document.getElementById(id).classList.remove('open');}
 function teamColor(i){return 'var(--team-'+(i%6+1)+')';}
 function genCode(){const a='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<4;i++)s+=a[Math.floor(Math.random()*a.length)];return s;}
 function joinUrl(){return location.origin+location.pathname.replace(/[^/]*$/,'')+'juste-prix-joueur.html?code='+(sess?.code||'');}
-function fmt(n,u){if(n==null||n==='')return '-';return Number(n).toLocaleString('fr-FR',{maximumFractionDigits:2})+(u?' '+u:'');}
+function fmt(n,u){if(n==null||n==='')return '-';return Number(n).toLocaleString('fr-FR',{maximumFractionDigits:2})+(u?' <span class="un">'+esc(u)+'</span>':'');}
 function st(){if(!sess)return {};if(sess._st)return sess._st;let o={};try{o=JSON.parse(sess.items_order||'{}');}catch(e){}if(!o||typeof o!=='object'||Array.isArray(o))o={};sess._st=o;return o;}
 function dur(){return st().duration||30;}
 function playable(it){return it&&it.price!=null;}
@@ -261,11 +262,12 @@ async function init(){
   document.getElementById('loading-overlay').classList.add('hidden');
   showView('selector');
 }
-async function loadItems(){const {data}=await db.from('jp_items').select('*').order('sort_order').order('id');items=data||[];}
+async function loadItems(){const {data}=await db.from('jp_items').select('*').order('sort_order').order('id');items=(data||[]).filter(i=>i.storage_path!=='%');}
 
 // ══ PARTIES ══
 async function loadSessions(){
-  const {data}=await db.from('jp_sessions').select('*').order('created_at',{ascending:false}).limit(10);
+  let {data}=await db.from('jp_sessions').select('*').order('created_at',{ascending:false}).limit(30);
+  data=(data||[]).filter(s=>{try{return JSON.parse(s.items_order||'{}').game==null;}catch(e){return true;}}).slice(0,10);
   const list=document.getElementById('sessions-list');
   if(!data?.length){list.innerHTML='<div class="empty">Aucune partie pour l\'instant.</div>';return;}
   const {data:pl}=await db.from('jp_players').select('session_id,name').in('session_id',data.map(s=>s.id)).eq('is_active',true);
@@ -413,9 +415,9 @@ function renderStage(){
   else{
     const pts=st().rev?scoreItem(cur,ca):{};
     const rows=players.map(p=>{const a=ca.find(x=>String(x.player_id)===String(p.id));return {p,a,d:a?Math.abs(a.answer-cur.price):Infinity};}).sort((x,y)=>x.d-y.d);
-    h+=`<div class="q-status">${st().rev?'Prix dévoilé sur l\'écran TV':'Les réponses sont affichées sur l\'écran TV, sans le prix'}</div><div class="ans-list">${rows.map(r=>{
+    h+=`<div class="q-status">${st().rev?'Réponse dévoilée sur l\'écran TV':'Les réponses des équipes sont affichées sur l\'écran TV'}</div><div class="ans-list">${rows.map(r=>{
       const diff=r.a?r.a.answer-cur.price:null;
-      return `<div class="ans-row"><span class="nm" style="color:${teamColor(players.indexOf(r.p))}">${esc(r.p.name)}</span><span class="v">${r.a?fmt(r.a.answer,u):'Pas de réponse'}</span><span class="d">${r.a?(diff===0?'Juste prix':(diff>0?'+':'-')+fmt(Math.abs(diff),u)):''}</span><span class="p">${pts[r.p.id]?'+'+pts[r.p.id]:''}</span></div>`;}).join('')}</div>`;
+      return `<div class="ans-row"><span class="nm" style="color:${teamColor(players.indexOf(r.p))}">${esc(r.p.name)}</span><span class="v">${r.a?fmt(r.a.answer,u):'Pas de réponse'}</span><span class="d">${r.a?(diff===0?'Juste nombre':(diff>0?'+':'-')+fmt(Math.abs(diff),u)):''}</span><span class="p">${pts[r.p.id]?'+'+pts[r.p.id]:''}</span></div>`;}).join('')}</div>`;
   }
   el.innerHTML=h;renderTimer();
 }

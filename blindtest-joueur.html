@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="fr" spellcheck="false">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Le Blind Test</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="stable.js"></script>
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="theme.css?v=5">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+html,body{min-height:100%;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+body{display:flex;flex-direction:column;transition:background .2s}
+body.mine{background:color-mix(in srgb,var(--tc) 35%,var(--bg,#0f0f11))}
+.top{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--border);background:var(--bg2)}
+.top .t{font-size:16px;font-weight:800}
+.top .me{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700}
+.top .me .dot{width:10px;height:10px;border-radius:50%}
+.top .me .pts{color:var(--text2);font-weight:600}
+.view{display:none;flex:1;flex-direction:column;padding:20px 18px 28px;gap:16px}
+.view.active{display:flex}
+.center{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px}
+.big{font-size:24px;font-weight:800;line-height:1.25}
+.muted{font-size:14px;color:var(--text3)}
+.err{font-size:13px;color:var(--red);display:none}
+.input{background:rgba(255,255,255,.05);border:1px solid var(--border2);border-radius:var(--radius-lg);padding:14px 16px;font-size:18px;color:var(--text);outline:none;width:100%;text-align:center}
+.input:focus{border-color:var(--bt-border)}
+.btn-full{width:100%;padding:15px;font-size:16px;border-radius:var(--radius-lg);justify-content:center}
+.lbl{font-size:12px;font-weight:700;color:var(--text3)}
+.num{font-size:14px;font-weight:700;color:var(--text3);text-align:center}
+/* Buzzer */
+.bz-wrap{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px}
+.buzzer{width:min(76vw,320px);aspect-ratio:1;border-radius:50%;border:none;background:var(--tc);color:#fff;font-size:34px;font-weight:800;font-family:inherit;cursor:pointer;
+  box-shadow:0 12px 0 color-mix(in srgb,var(--tc) 55%,#000),0 0 60px color-mix(in srgb,var(--tc) 45%,transparent);transition:transform .06s,box-shadow .06s,opacity .2s;touch-action:manipulation}
+.buzzer:active:not(:disabled){transform:translateY(10px);box-shadow:0 2px 0 color-mix(in srgb,var(--tc) 55%,#000)}
+.buzzer:disabled{opacity:.25;box-shadow:0 12px 0 rgba(0,0,0,.4);cursor:default}
+.bz-msg{font-size:22px;font-weight:800;text-align:center;min-height:30px;line-height:1.3}
+.bz-msg.sub{font-size:16px;font-weight:600;color:var(--text2);min-height:0}
+/* Réponse */
+.ans{display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center}
+.ans img{width:200px;height:200px;border-radius:8px;object-fit:cover}
+.ans .t{font-size:24px;font-weight:800;line-height:1.2}
+.ans .a{font-size:17px;color:var(--text2)}
+.res{font-size:18px;font-weight:800}
+.res.ok{color:#4ade80}
+.slots{display:flex;flex-direction:column;gap:8px}
+.rk{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:var(--radius-lg);border:1px solid var(--border)}
+.rk.me{border-color:var(--bt-border);background:var(--bt-bg)}
+.rk .p{font-size:16px;font-weight:800;width:26px}
+.rk .nm{flex:1;font-size:16px;font-weight:700}
+.rk .s{font-size:18px;font-weight:800}
+</style>
+</head>
+<body>
+
+<div class="top"><div class="t">Le Blind Test</div><div class="me" id="me"></div></div>
+
+<div class="view" id="v-code">
+  <div class="center">
+    <div class="big">Code de la partie</div>
+    <input class="input" id="in-code" maxlength="6" autocapitalize="characters" autocomplete="off" style="letter-spacing:.2em;text-transform:uppercase">
+    <div class="err" id="err-code">Partie introuvable</div>
+    <button class="aq-btn aq-btn-bt btn-full" onclick="submitCode()">Rejoindre</button>
+  </div>
+</div>
+
+<div class="view" id="v-name">
+  <div class="center">
+    <div class="big">Nom de votre équipe</div>
+    <input class="input" id="in-name" maxlength="20" autocomplete="off">
+    <div class="err" id="err-name">Ce nom est déjà pris</div>
+    <button class="aq-btn aq-btn-bt btn-full" onclick="join()">Valider</button>
+  </div>
+</div>
+
+<div class="view" id="v-buzz">
+  <div class="num" id="bz-num"></div>
+  <div class="bz-wrap">
+    <div class="bz-msg" id="bz-msg"></div>
+    <button class="buzzer" id="buzzer" onpointerdown="buzz(event)">Buzzer</button>
+    <div class="bz-msg sub" id="bz-sub"></div>
+  </div>
+</div>
+
+<div class="view" id="v-rev">
+  <div class="num" id="rv-num"></div>
+  <div class="center">
+    <div class="ans" id="rv-ans"></div>
+    <div class="res" id="rv-res"></div>
+  </div>
+</div>
+
+<div class="view" id="v-scores">
+  <div class="big" style="text-align:center">Classement</div>
+  <div class="slots" id="ranking"></div>
+</div>
+
+<script>
+const db = supabase.createClient('https://tsneytqibltnjarajcll.supabase.co','sb_publishable_yxIJa12tOnd1UqEkdo7p_Q_7SwjwZH1');
+let sess=null, me=null, players=[], tracks={}, chan=null, bchan=null, poll=null, pending=null;
+
+function esc(s){return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+// ne réécrit un bloc que si son contenu change : sinon la pochette et le texte clignotent à chaque relecture
+function setH(el,h){if(el._h!==h){el._h=h;el.innerHTML=h;}}
+function setT(el,t){if(el.textContent!==t)el.textContent=t;}
+function show(v){document.querySelectorAll('.view').forEach(e=>e.classList.remove('active'));document.getElementById(v).classList.add('active');}
+function st(){let o={};try{o=JSON.parse(sess?.items_order||'{}');}catch(e){}return o&&typeof o==='object'&&!Array.isArray(o)?o:{};}
+function myIndex(){return Math.max(0,players.findIndex(p=>p.id===me?.id));}
+function nameOf(id){return players.find(p=>String(p.id)===String(id))?.name||'';}
+function colorOf(id){const i=players.findIndex(p=>String(p.id)===String(id));return 'var(--team-'+((i<0?0:i)%6+1)+')';}
+
+async function init(){
+  const code=(new URLSearchParams(location.search).get('code')||'').toUpperCase();
+  if(code&&await findSession(code))return afterSession();
+  document.getElementById('in-code').value=code;show('v-code');
+}
+async function findSession(code){
+  const {data}=await db.from('jp_sessions').select('*').eq('code',code).like('items_order','%"game":"bt"%').order('created_at',{ascending:false}).limit(1);
+  if(!data?.length)return false;sess=data[0];return true;
+}
+async function submitCode(){
+  const code=document.getElementById('in-code').value.trim().toUpperCase();if(!code)return;
+  if(!await findSession(code)){document.getElementById('err-code').style.display='block';return;}
+  history.replaceState(null,'','?code='+code);afterSession();
+}
+async function afterSession(){
+  // Le téléphone se souvient de son équipe : on la retrouve après un rechargement
+  const id=localStorage.getItem('bt_team_'+sess.id);
+  if(id){const {data}=await db.from('jp_players').select('*').eq('id',id).maybeSingle();if(data){me=data;if(!me.is_active){await db.from('jp_players').update({is_active:true}).eq('id',me.id);me.is_active=true;}return start();}}
+  show('v-name');setTimeout(()=>document.getElementById('in-name').focus(),50);
+}
+async function join(){
+  const name=document.getElementById('in-name').value.trim();if(!name)return;
+  const {data:pl}=await db.from('jp_players').select('name').eq('session_id',sess.id).eq('is_active',true);
+  if((pl||[]).some(p=>p.name.toLowerCase()===name.toLowerCase())){document.getElementById('err-name').style.display='block';return;}
+  const {data,error}=await db.from('jp_players').insert({session_id:sess.id,name,score:0,is_active:true}).select().single();
+  if(error){alert('Erreur : '+error.message);return;}
+  me=data;localStorage.setItem('bt_team_'+sess.id,me.id);ping();start();
+}
+// Prévient la page du maître du jeu (temps réel)
+function ping(){db.from('jp_sessions').update({current_item_index:Math.floor(Math.random()*2e9)}).eq('id',sess.id).then(()=>{});}
+function start(){
+  try{chan=db.channel('bt_'+sess.id).on('postgres_changes',{event:'UPDATE',schema:'public',table:'jp_sessions',filter:'id=eq.'+sess.id},p=>{sess=p.new;apply();}).subscribe();}catch(e){}
+  try{bchan=db.channel('btbuzz_'+sess.id).subscribe();}catch(e){}
+  refresh();poll=setInterval(refresh,2000);
+}
+async function refresh(){
+  const [s,p]=await Promise.all([db.from('jp_sessions').select('*').eq('id',sess.id).single(),db.from('jp_players').select('*').eq('session_id',sess.id).eq('is_active',true).order('created_at')]);
+  if(s.data)sess=s.data;players=p.data||[];
+  const mine=players.find(x=>x.id===me.id);
+  if(!mine){me=null;localStorage.removeItem('bt_team_'+sess.id);clearInterval(poll);show('v-name');return;}
+  me=mine;apply();
+}
+function renderMe(){if(me)setH(document.getElementById('me'),`<span class="dot" style="background:var(--team-${myIndex()%6+1})"></span>${esc(me.name)}<span class="pts">${me.score||0} pts</span>`);}
+async function track(id){
+  if(!id)return null;if(tracks[id])return tracks[id];
+  const {data}=await db.from('bt_tracks').select('*').eq('id',id).maybeSingle();if(data)tracks[id]=data;return data;
+}
+
+// Le buzz part en temps réel vers le maître du jeu ; on le renvoie tant qu'il n'a pas été pris en compte
+function buzz(e){
+  e&&e.preventDefault();
+  const o=st(),b=document.getElementById('buzzer');
+  if(b.disabled||!me)return;
+  pending=Date.now();
+  try{navigator.vibrate&&navigator.vibrate(60);}catch(x){}
+  send();apply();
+}
+function send(){
+  if(!pending)return;
+  try{bchan&&bchan.send({type:'broadcast',event:'buzz',payload:{pid:me.id}});}catch(e){}
+  setTimeout(()=>{const o=st();if(pending&&!o.hand&&o.playing&&Date.now()-pending<4000)send();else if(!o.hand)pending=null,apply();},700);
+}
+
+let lastIdx=null;
+async function apply(){
+  if(!me)return;renderMe();
+  const o=st(),tc=`var(--team-${myIndex()%6+1})`;
+  document.body.style.setProperty('--tc',tc);
+  if(o.idx!==lastIdx){lastIdx=o.idx;pending=null;}
+  if(o.hand)pending=null;
+  const mine=String(o.hand)===String(me.id);
+  document.body.classList.toggle('mine',mine&&sess.status==='playing');
+  if(o.view==='scores'){document.body.classList.remove('mine');return renderScores();}
+  const num=`Morceau ${(o.idx||0)+1} / ${(o.order||[]).length}`;
+  if(sess.status==='reveal'){
+    document.body.classList.remove('mine');
+    show('v-rev');document.getElementById('rv-num').textContent=num;
+    const id=(o.order||[])[o.idx],k=await track(id),p=((o.pts||{})[id]||{})[me.id]||0;
+    setH(document.getElementById('rv-ans'),k?`${k.cover_url?`<img onerror="this.remove()" src="${esc(k.cover_url)}" alt="">`:''}<div class="t">${esc(k.title)}</div><div class="a">${esc(k.artist)}</div>`:'');
+    const r=document.getElementById('rv-res');setT(r,p?'+'+p+' point'+(p>1?'s':''):'0 point');r.className='res'+(p?' ok':'');
+    return;
+  }
+  show('v-buzz');document.getElementById('bz-num').textContent=num;
+  const b=document.getElementById('buzzer'),msg=document.getElementById('bz-msg'),sub=document.getElementById('bz-sub');
+  const locked=(o.locked||[]).includes(me.id),f=o.found||{};
+  const open=sess.status==='playing'&&o.playing&&!o.hand&&!locked&&!pending;
+  b.disabled=!open;
+  let m='',c='',sb='';
+  if(mine){m='Vous avez la main !';b.disabled=true;}
+  else if(o.hand){m=nameOf(o.hand)+' a la main';c=colorOf(o.hand);}
+  else if(pending)m='Buzz envoyé…';
+  else if(locked)m='Raté pour ce morceau';
+  else if(sess.status==='waiting')m='Prêts ?';
+  else if(!o.playing)m='Pause';
+  
+  if(o.mode==='two'&&(f.a||f.t))sb=f.a&&!f.t?'Artiste trouvé, il reste le titre':f.t&&!f.a?'Titre trouvé, il reste l\'artiste':'';
+  setT(msg,m);if(msg.style.color!==c)msg.style.color=c;setT(sub,sb);
+}
+function renderScores(){
+  show('v-scores');
+  const s=[...players].sort((a,b)=>(b.score||0)-(a.score||0));
+  setH(document.getElementById('ranking'),s.map((p,i)=>`<div class="rk ${p.id===me.id?'me':''}"><span class="p">${i+1}</span><span class="nm" style="color:var(--team-${players.indexOf(p)%6+1})">${esc(p.name)}</span><span class="s">${p.score||0}</span></div>`).join(''));
+}
+
+document.getElementById('in-code').addEventListener('keydown',e=>{if(e.key==='Enter')submitCode();});
+document.getElementById('in-name').addEventListener('keydown',e=>{if(e.key==='Enter')join();});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&sess&&me)refresh();});
+init();
+</script>
+</body>
+</html>

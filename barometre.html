@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="fr" spellcheck="false">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Le Baromètre</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="theme.css?v=5">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+html,body{height:100%;overflow:hidden}
+body{display:flex;flex-direction:column}
+.view{display:none;flex:1;flex-direction:column;overflow:hidden}
+.view.active{display:flex}
+.aq-nav-sep{width:1px;height:20px;background:var(--border2)}
+
+/* ── PARTIES ── */
+#view-selector{padding:32px 40px 48px;gap:24px;max-width:900px;margin:0 auto;width:100%;overflow-y:auto}
+.sel-title{font-size:28px;font-weight:800}
+.sel-title span{color:var(--baro)}
+.section-lbl{font-size:12px;font-weight:700;color:var(--text3);margin-bottom:10px}
+.session-row{display:flex;align-items:center;gap:16px;background:rgba(255,255,255,.03);border:1px solid var(--border);border-radius:var(--radius-lg);padding:14px 18px;margin-bottom:8px;transition:all .2s}
+.session-row:hover{background:var(--baro-bg);border-color:var(--baro-border)}
+.session-info{flex:1;min-width:0}
+.session-teams{font-size:14px;font-weight:600}
+.session-meta{font-size:12px;color:var(--text3);margin-top:3px}
+.session-code{font-size:16px;font-weight:800;letter-spacing:.08em;color:var(--baro)}
+.empty{color:var(--text3);font-size:13px;padding:24px 0;text-align:center}
+
+/* ── PARTIE ── */
+.game-layout{display:flex;flex:1;overflow:hidden}
+.game-main{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0}
+.game-top{display:flex;align-items:center;gap:16px;padding:14px 24px;border-bottom:1px solid var(--border);flex-shrink:0;flex-wrap:wrap}
+.join{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--text3)}
+.join b{font-size:20px;letter-spacing:.1em;color:var(--baro)}
+.teams{display:flex;gap:8px;flex-wrap:wrap;flex:1}
+.team-chip{display:flex;align-items:center;gap:8px;padding:6px 8px 6px 12px;border-radius:8px;border:1px solid var(--border2);font-size:13px;font-weight:700}
+.team-chip .dot{width:10px;height:10px;border-radius:50%}
+.team-chip .pts{color:var(--text2);font-weight:600}
+.team-chip.sent{background:var(--tc);border-color:var(--tc);color:var(--tink)}
+.team-chip.sent .pts,.team-chip.sent .del{color:var(--tink)}
+.team-chip.sent .dot{background:var(--tink)!important}
+.team-chip .ok{font-size:12px;font-weight:800}
+.team-chip .del{background:none;border:none;color:var(--text3);cursor:pointer;font-size:12px;padding:2px 4px}
+.team-chip .del:hover{color:var(--red)}
+.no-team{font-size:13px;color:var(--text3)}
+
+.stage{flex:1;overflow-y:auto;padding:24px;display:flex;flex-direction:column;align-items:center;gap:18px}
+.q-title{font-size:30px;font-weight:800;text-align:center;max-width:820px;line-height:1.2}
+.q-img{max-width:420px;max-height:260px;border-radius:8px;object-fit:contain}
+.q-timer{font-size:56px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1}
+.q-timer.warn{color:#facc15}.q-timer.urgent{color:#f87171}
+.q-status{font-size:14px;color:var(--text3)}
+.q-price{font-size:15px;color:var(--text2)}
+.q-price b{font-size:22px;color:var(--baro)}
+.ans-list{display:flex;flex-direction:column;gap:8px;width:100%;max-width:820px}
+.ans-row{display:flex;align-items:center;gap:14px;padding:12px 16px;border-radius:8px;border:1px solid var(--border);background:rgba(255,255,255,.03)}
+.ans-row .nm{flex:1;font-size:16px;font-weight:700}
+.ans-row .v{font-size:18px;font-weight:800;font-variant-numeric:tabular-nums}
+.ans-row .d{font-size:13px;color:var(--text3);min-width:90px;text-align:right}
+.ans-row .p{font-size:14px;font-weight:800;min-width:34px;text-align:right;color:#4ade80}
+.idle{flex:1;display:flex;align-items:center;justify-content:center;color:var(--text3);font-size:15px}
+
+.game-controls{padding:12px 20px 14px;display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--border);gap:16px;background:var(--bg2);flex-shrink:0}
+.ctrl{display:flex;gap:16px;align-items:center}
+
+.queue{width:280px;flex-shrink:0;border-left:1px solid var(--border);display:flex;flex-direction:column;background:rgba(0,0,0,.15);overflow:hidden}
+.queue-head{padding:14px 16px 10px;border-bottom:1px solid var(--border);font-size:12px;font-weight:800;color:var(--text3)}
+.queue-list{flex:1;overflow-y:auto;padding:8px;display:flex;flex-direction:column;gap:4px}
+.ql-item{padding:9px 11px;border-radius:var(--radius);border:1px solid var(--border);cursor:pointer;font-size:13px;font-weight:600;line-height:1.35;transition:all .15s}
+.ql-item:hover:not(.active){background:rgba(255,255,255,.04);border-color:var(--border2)}
+.ql-item.active{background:var(--baro-bg);border-color:var(--baro-border);cursor:default}
+.ql-item.done,.ql-item.off{color:var(--text3)}
+.ql-item.off{cursor:default}
+.ql-tag{display:block;font-size:10px;font-weight:700;color:var(--baro);margin-bottom:3px}
+.ql-item.done .ql-tag,.ql-item.off .ql-tag{color:var(--text3)}
+
+/* ── BACK OFFICE ── */
+#view-admin{padding:32px 40px 48px;gap:20px;max-width:900px;margin:0 auto;width:100%;overflow-y:auto}
+.admin-head{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.admin-title{font-size:24px;font-weight:800;color:var(--baro)}
+.admin-count{font-size:13px;color:var(--text3);margin-top:4px}
+.a-card{display:flex;align-items:center;gap:16px;background:rgba(255,255,255,.03);border:1px solid var(--border);border-radius:var(--radius-lg);padding:12px 18px;margin-bottom:8px}
+.a-card:hover{border-color:var(--baro-border)}
+.a-img{width:56px;height:56px;border-radius:8px;object-fit:cover;flex-shrink:0;background:rgba(255,255,255,.05)}
+.a-q{font-size:15px;font-weight:700}
+.a-p{font-size:13px;color:var(--text2);margin-top:4px}
+.a-p.miss{color:var(--red)}
+.a-body{flex:1;min-width:0}
+.a-actions{display:flex;gap:16px;flex-shrink:0}
+
+/* ── MODALES ── */
+.modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.7);backdrop-filter:blur(6px);z-index:500;display:none;align-items:center;justify-content:center;padding:20px}
+.modal-backdrop.open{display:flex}
+.modal-box{background:var(--bg3);border:1px solid var(--border2);border-radius:var(--radius-xl);width:100%;max-width:520px;max-height:90vh;display:flex;flex-direction:column;overflow:hidden;animation:aq-slideUp .25s ease}
+.modal-header{display:flex;align-items:center;justify-content:space-between;padding:20px 24px;border-bottom:1px solid var(--border)}
+.modal-title{font-size:18px;font-weight:800}
+.modal-close{background:none;border:none;color:var(--text3);font-size:18px;cursor:pointer;padding:4px 8px}
+.modal-close:hover{color:var(--text)}
+.modal-body{padding:20px 24px;display:flex;flex-direction:column;gap:16px;overflow-y:auto}
+.modal-field{display:flex;flex-direction:column;gap:8px}
+.modal-label{font-size:13px;font-weight:600;color:var(--text2)}
+.modal-input{background:rgba(255,255,255,.05);border:1px solid var(--border2);border-radius:var(--radius);padding:10px 12px;font-size:14px;color:var(--text);outline:none;width:100%}
+.modal-input:focus{border-color:var(--baro-border)}
+.two{display:grid;grid-template-columns:1.4fr 1fr;gap:12px}
+.img-prev{max-width:100%;max-height:160px;border-radius:8px;object-fit:contain;align-self:flex-start}
+.modal-footer{display:flex;justify-content:flex-end;gap:16px;padding:16px 24px;border-top:1px solid var(--border)}
+.un{font-variant-numeric:normal}
+</style>
+</head>
+<body>
+
+<div class="aq-loading-overlay" id="loading-overlay"><div class="aq-spinner"></div></div>
+
+<nav class="aq-nav">
+  <a href="index.html" class="aq-nav-logo" style="text-decoration:none">Nino</a>
+  <div class="aq-nav-title">Le Baromètre</div>
+  <div class="aq-nav-actions">
+    <button class="aq-btn aq-btn-ghost aq-btn-sm" onclick="openSpectator()">Écran TV</button>
+    <span class="aq-nav-sep"></span>
+    <button class="aq-btn aq-btn-ghost aq-btn-sm" onclick="showView('admin')">Back office</button>
+  </div>
+</nav>
+
+<!-- ══ PARTIES ══ -->
+<div class="view" id="view-selector">
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+    <div class="sel-title">Le <span>Baromètre</span></div>
+    <button class="aq-btn aq-btn-baro" onclick="createGame()">+ Nouvelle partie</button>
+  </div>
+  <div>
+    <div class="section-lbl">Parties</div>
+    <div id="sessions-list"></div>
+  </div>
+</div>
+
+<!-- ══ PARTIE ══ -->
+<div class="view" id="view-game">
+ <div class="game-layout">
+  <div class="game-main">
+    <div class="game-top">
+      <div class="join">Code <b id="g-code">----</b><button class="aq-btn aq-btn-ghost aq-btn-sm" onclick="copyLink()">Copier le lien</button></div>
+      <div class="teams" id="teams"></div>
+    </div>
+    <div class="stage" id="stage"></div>
+    <div class="game-controls">
+      <div class="ctrl"><button class="aq-btn aq-btn-ghost aq-btn-sm" onclick="quitGame()">← Quitter</button></div>
+      <div class="ctrl">
+        <button class="aq-btn aq-btn-ghost aq-btn-sm" id="btn-duration" onclick="openDurationModal()">Chrono : 30 s</button>
+        <button class="aq-btn aq-btn-ghost aq-btn-sm" id="btn-scores" onclick="toggleScores()">Classement sur l'écran TV</button>
+      </div>
+      <div class="ctrl" id="ctrl-main"></div>
+    </div>
+  </div>
+  <div class="queue"><div class="queue-head">Questions</div><div class="queue-list" id="queue-list"></div></div>
+ </div>
+</div>
+
+<!-- ══ BACK OFFICE ══ -->
+<div class="view" id="view-admin">
+  <div class="admin-head">
+    <div>
+      <div class="admin-title">Questions</div>
+      <div class="admin-count" id="admin-count"></div>
+    </div>
+    <div style="display:flex;gap:16px;align-items:center">
+      <button class="aq-btn aq-btn-baro" onclick="openQModal()">+ Ajouter une question</button>
+      <button class="aq-btn aq-btn-ghost" onclick="leaveAdmin()">Retour</button>
+    </div>
+  </div>
+  <div id="admin-list"></div>
+</div>
+
+<!-- Durée du chrono -->
+<div class="modal-backdrop" id="duration-modal" onclick="if(event.target===this)closeModal('duration-modal')">
+  <div class="modal-box">
+    <div class="modal-header"><div class="modal-title">Chrono par question</div><button class="modal-close" onclick="closeModal('duration-modal')">✕</button></div>
+    <div class="modal-body">
+      <div class="modal-field"><label class="modal-label">Secondes</label><input class="modal-input" id="dm-sec" type="number" min="5" max="300"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="aq-btn aq-btn-ghost" onclick="closeModal('duration-modal')">Annuler</button>
+      <button class="aq-btn aq-btn-baro" onclick="saveDuration()">Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+<!-- Question (ajout / modification) -->
+<div class="modal-backdrop" id="q-modal" onclick="if(event.target===this)closeModal('q-modal')">
+  <div class="modal-box">
+    <div class="modal-header"><div class="modal-title" id="qm-title">Nouvelle question</div><button class="modal-close" onclick="closeModal('q-modal')">✕</button></div>
+    <div class="modal-body">
+      <div class="modal-field"><label class="modal-label">Question</label><input class="modal-input" id="qm-q" style="font-weight:700"></div>
+      <div class="modal-field"><label class="modal-label">Bonne réponse (%)</label><input class="modal-input" id="qm-p" inputmode="numeric" style="max-width:160px"></div>
+      <div class="modal-field"><label class="modal-label">Image (lien)</label><input class="modal-input" id="qm-i" oninput="previewImg()"></div>
+      <div class="modal-field"><label class="modal-label">Ou importer une image</label><input type="file" accept="image/*" id="qm-f" onchange="previewImg()"></div>
+      <img class="img-prev" id="qm-prev" alt="" style="display:none">
+    </div>
+    <div class="modal-footer">
+      <button class="aq-btn aq-btn-ghost" onclick="closeModal('q-modal')">Annuler</button>
+      <button class="aq-btn aq-btn-baro" onclick="saveQuestion()">Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const db = supabase.createClient('https://tsneytqibltnjarajcll.supabase.co','sb_publishable_yxIJa12tOnd1UqEkdo7p_Q_7SwjwZH1');
+let bc=null; try{bc=new BroadcastChannel('aq_baro');}catch(e){}
+
+/* Session (jp_sessions) :
+   status 'waiting' (question choisie, chrono pas lancé) | 'playing' (chrono en cours) | 'reveal' (réponses closes)
+   items_order = état en JSON : { ends_at, view: 'game'|'scores', duration, rev: 0|1 (prix dévoilé), done: [ids des questions dévoilées] }
+   current_item_index sert de signal : un téléphone le modifie quand il rejoint, pour prévenir cette page.
+   Questions (jp_items) : price = bonne réponse, storage_path = unité affichée (€, m…).
+   Points : le juste nombre = 2 points ; si personne ne l'a, le plus proche = 1 point ; les autres 0. */
+let items=[], sess=null, players=[], answers=[];
+let chan=null, cur=null, tick=null, poll=null, closing=false, adminFrom='selector', editing=null;
+
+function esc(s){return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function showToast(msg){let el=document.getElementById('aq-toast');if(!el){el=document.createElement('div');el.id='aq-toast';document.body.appendChild(el);}el.textContent=msg;el.className='show';setTimeout(()=>el.className='',2200);}
+function openModal(id){document.getElementById(id).classList.add('open');const i=document.querySelector('#'+id+' input');if(i)i.focus();}
+function closeModal(id){document.getElementById(id).classList.remove('open');}
+function teamColor(i){return 'var(--team-'+(i%6+1)+')';}
+function genCode(){const a='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<4;i++)s+=a[Math.floor(Math.random()*a.length)];return s;}
+function joinUrl(){return location.origin+location.pathname.replace(/[^/]*$/,'')+'barometre-joueur.html?code='+(sess?.code||'');}
+function fmt(n,u){if(n==null||n==='')return '-';return Number(n).toLocaleString('fr-FR',{maximumFractionDigits:2})+(u?' <span class="un">'+esc(u)+'</span>':'');}
+function st(){if(!sess)return {};if(sess._st)return sess._st;let o={};try{o=JSON.parse(sess.items_order||'{}');}catch(e){}if(!o||typeof o!=='object'||Array.isArray(o))o={};sess._st=o;return o;}
+function dur(){return st().duration||30;}
+function playable(it){return it&&it.price!=null;}
+
+// Points de chaque équipe sur une question
+function scoreItem(it,list){
+  const res={};if(!it||it.price==null)return res;
+  const d=list.map(a=>({a,d:Math.abs(Number(a.answer)-Number(it.price))}));
+  const exact=d.filter(x=>x.d===0);
+  if(exact.length)exact.forEach(x=>res[x.a.player_id]=2);
+  else if(d.length){const m=Math.min(...d.map(x=>x.d));d.filter(x=>x.d===m).forEach(x=>res[x.a.player_id]=1);}
+  return res;
+}
+function revealed(id){return (st().done||[]).some(x=>String(x)===String(id))||(cur&&String(cur.id)===String(id)&&sess.status==='reveal'&&st().rev);}
+function totals(){
+  const t={};players.forEach(p=>t[p.id]=0);
+  items.forEach(it=>{if(!revealed(it.id))return;const r=scoreItem(it,answers.filter(a=>String(a.item_id)===String(it.id)));for(const k in r)if(k in t)t[k]+=r[k];});
+  return t;
+}
+
+// ══ VUES ══
+function showView(v){
+  if(v==='admin'){const a=document.querySelector('.view.active');adminFrom=a&&a.id!=='view-admin'?a.id.replace('view-',''):'selector';renderAdmin();}
+  document.querySelectorAll('.view').forEach(el=>el.classList.remove('active'));
+  document.getElementById('view-'+v).classList.add('active');
+}
+function leaveAdmin(){showView(adminFrom);if(adminFrom==='game')render();}
+
+// ══ INIT ══
+async function init(){
+  await Promise.all([loadItems(),loadSessions()]);
+  document.getElementById('loading-overlay').classList.add('hidden');
+  showView('selector');
+}
+async function loadItems(){const {data}=await db.from('jp_items').select('*').eq('storage_path','%').order('sort_order').order('id');items=data||[];}
+
+// ══ PARTIES ══
+async function loadSessions(){
+  let {data}=await db.from('jp_sessions').select('*').like('items_order','%"game":"baro"%').order('created_at',{ascending:false}).limit(10);
+  const list=document.getElementById('sessions-list');
+  if(!data?.length){list.innerHTML='<div class="empty">Aucune partie pour l\'instant.</div>';return;}
+  const {data:pl}=await db.from('jp_players').select('session_id,name').in('session_id',data.map(s=>s.id)).eq('is_active',true);
+  list.innerHTML=data.map(s=>{
+    const date=new Date(s.created_at).toLocaleDateString('fr-FR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+    const names=(pl||[]).filter(p=>p.session_id===s.id).map(p=>p.name);
+    let n=0;try{n=(JSON.parse(s.items_order||'{}').done||[]).length;}catch(e){}
+    return `<div class="session-row">
+      <div class="session-code">${esc(s.code)}</div>
+      <div class="session-info"><div class="session-teams">${names.length?esc(names.join(', ')):'Aucune équipe'}</div><div class="session-meta">${date} · ${n} questions jouées</div></div>
+      <div style="display:flex;gap:16px"><button class="aq-btn aq-btn-baro aq-btn-sm" onclick="openGame(${s.id})">Reprendre →</button><button class="aq-btn aq-btn-danger aq-btn-sm" onclick="deleteSession(${s.id})">✕</button></div>
+    </div>`;
+  }).join('');
+}
+async function deleteSession(id){
+  if(!confirm('Supprimer cette partie ?'))return;
+  await db.from('jp_answers').delete().eq('session_id',id);
+  await db.from('jp_players').delete().eq('session_id',id);
+  await db.from('jp_sessions').delete().eq('id',id);
+  loadSessions();
+}
+async function createGame(){
+  const {data,error}=await db.from('jp_sessions').insert({code:genCode(),status:'waiting',current_item_id:null,current_item_index:0,items_order:JSON.stringify({game:'baro',ends_at:null,view:'game',duration:30,rev:0,done:[]})}).select().single();
+  if(error){showToast('Erreur : '+error.message);return;}
+  await openGame(data.id);
+}
+async function openGame(id){
+  const {data}=await db.from('jp_sessions').select('*').eq('id',id).single();
+  if(!data){showToast('Partie introuvable');return;}
+  sess=data;
+  cur=items.find(i=>String(i.id)===String(sess.current_item_id))||null;
+  await refresh();
+  showView('game');render();
+  clearInterval(poll);poll=setInterval(refresh,1500);
+  // temps réel : une réponse envoyée ou une équipe qui rejoint met la page à jour tout de suite
+  try{if(chan)db.removeChannel(chan);chan=db.channel('barogm_'+sess.id)
+    .on('postgres_changes',{event:'INSERT',schema:'public',table:'jp_answers',filter:'session_id=eq.'+sess.id},()=>refresh())
+    .on('postgres_changes',{event:'UPDATE',schema:'public',table:'jp_sessions',filter:'id=eq.'+sess.id},()=>refresh()).subscribe();}catch(e){}
+  clearInterval(tick);tick=setInterval(onTick,250);
+}
+function quitGame(){try{if(chan)db.removeChannel(chan);}catch(e){}chan=null;clearInterval(poll);clearInterval(tick);sess=null;cur=null;push();loadSessions();showView('selector');}
+
+async function refresh(){
+  if(!sess)return;
+  const [p,a]=await Promise.all([
+    db.from('jp_players').select('*').eq('session_id',sess.id).eq('is_active',true).order('created_at'),
+    db.from('jp_answers').select('*').eq('session_id',sess.id)
+  ]);
+  players=p.data||[];answers=a.data||[];
+  syncScores();renderTeams();renderStage();push();onTick();
+}
+// Le score enregistré de chaque équipe = total recalculé (jamais ajouté deux fois)
+function syncScores(){
+  const t=totals();
+  players.forEach(p=>{if((p.score||0)!==t[p.id]){p.score=t[p.id];db.from('jp_players').update({score:t[p.id]}).eq('id',p.id).then(()=>{});}});
+}
+async function saveSess(patch,stPatch){
+  if(stPatch){const o={...st(),...stPatch};patch={...patch,items_order:JSON.stringify(o)};}
+  Object.assign(sess,patch);delete sess._st;
+  const {error}=await db.from('jp_sessions').update(patch).eq('id',sess.id);
+  if(error)showToast('Erreur : '+error.message);
+}
+
+// ══ DÉROULÉ ══
+function curAnswers(){return cur?answers.filter(a=>String(a.item_id)===String(cur.id)):[];}
+function remaining(){const e=st().ends_at;return e?Math.max(0,Math.ceil((e-Date.now())/1000)):dur();}
+
+async function pickItem(id){
+  if(sess.status==='playing'){showToast('Attends la fin du chrono');return;}
+  const it=items.find(i=>String(i.id)===String(id));
+  if(!playable(it)){showToast('Cette question n\'a pas de réponse');return;}
+  const done=[...(st().done||[])];
+  if(cur&&sess.status==='reveal'&&st().rev&&!done.includes(cur.id))done.push(cur.id);
+  cur=it;
+  await saveSess({current_item_id:cur.id,status:'waiting'},{ends_at:null,view:'game',rev:0,done});
+  render();
+}
+function nextItem(){
+  const done=new Set([...(st().done||[]),cur?.id]);
+  const it=items.find(x=>playable(x)&&!done.has(x.id));
+  if(!it){showToast('Toutes les questions ont été jouées');return;}
+  pickItem(it.id);
+}
+async function launch(){
+  if(!cur)return;
+  await db.from('jp_answers').delete().eq('session_id',sess.id).eq('item_id',cur.id);
+  answers=answers.filter(a=>String(a.item_id)!==String(cur.id));
+  await saveSess({status:'playing'},{ends_at:Date.now()+dur()*1000,view:'game',rev:0});
+  render();
+}
+async function stopTimer(){await saveSess({},{ends_at:Date.now()});render();}
+async function closeAnswers(){
+  if(closing)return;closing=true;
+  await refresh();
+  await saveSess({status:'reveal'},{ends_at:null,rev:0});
+  closing=false;render();
+}
+function onTick(){
+  if(!sess||sess.status!=='playing')return;
+  const e=st().ends_at;
+  const allSent=players.length&&players.every(p=>curAnswers().some(a=>String(a.player_id)===String(p.id)));
+  // à 0, on laisse 2 s aux téléphones pour envoyer leur réponse
+  if(allSent||(e&&Date.now()>e+2000))closeAnswers();
+  renderTimer();
+}
+async function revealPrice(){if(sess.status!=='reveal')return;await saveSess({},{rev:1});syncScores();render();}
+async function toggleScores(){await saveSess({},{view:st().view==='scores'?'game':'scores'});render();}
+async function removeTeam(id){
+  const p=players.find(x=>x.id===id);if(!p||!confirm('Retirer '+p.name+' ?'))return;
+  await db.from('jp_players').update({is_active:false}).eq('id',id);refresh();
+}
+function openDurationModal(){document.getElementById('dm-sec').value=dur();openModal('duration-modal');}
+async function saveDuration(){
+  const d=Math.max(5,Math.min(300,parseInt(document.getElementById('dm-sec').value)||30));
+  closeModal('duration-modal');await saveSess({},{duration:d});render();
+  if(sess.status==='playing')showToast('Chrono : '+d+' s à partir de la prochaine question');
+}
+function copyLink(){navigator.clipboard.writeText(joinUrl()).then(()=>showToast('Lien copié')).catch(()=>prompt('Lien :',joinUrl()));}
+
+// ══ RENDU ══
+function render(){renderTeams();renderStage();renderQueue();renderControls();push();}
+function renderTeams(){
+  if(!sess)return;
+  document.getElementById('g-code').textContent=sess.code;
+  const el=document.getElementById('teams');
+  if(!players.length){el.innerHTML='<span class="no-team">En attente des équipes…</span>';return;}
+  const sent=new Set(curAnswers().map(a=>String(a.player_id)));
+  el.innerHTML=players.map((p,i)=>{
+    const s=sess.status==='playing'&&sent.has(String(p.id));
+    return `<div class="team-chip ${s?'sent':''}" style="--tc:${teamColor(i)};--tink:var(--team-${i%6+1}-ink)"><span class="dot" style="background:${teamColor(i)}"></span>${esc(p.name)}<span class="pts">${p.score||0}</span>${s?'<span class="ok">✓</span>':''}<button class="del" onclick="removeTeam(${p.id})">✕</button></div>`;
+  }).join('');
+}
+function renderTimer(){
+  const el=document.getElementById('q-timer');if(!el)return;
+  const r=remaining(),d=dur();
+  el.textContent=r;el.className='q-timer'+(r<=5?' urgent':r<=d/3?' warn':'');
+}
+function renderStage(){
+  const el=document.getElementById('stage');if(!sess)return;
+  if(!cur){el.innerHTML='<div class="idle">Choisis une question dans la colonne de droite.</div>';return;}
+  const s=sess.status,ca=curAnswers(),u=cur.storage_path||'';
+  let h=`<div class="q-title">${esc(cur.question)}</div>${cur.image_url?`<img class="q-img" onerror="this.remove()" src="${esc(cur.image_url)}" alt="">`:''}<div class="q-price">Réponse : <b>${fmt(cur.price,u)}</b></div>`;
+  if(s==='playing')h+=`<div class="q-timer" id="q-timer"></div><div class="q-status">${ca.length} / ${players.length} équipes ont répondu</div>`;
+  else if(s==='waiting')h+=`<div class="q-status">Chrono : ${dur()} s</div>`;
+  else{
+    const pts=st().rev?scoreItem(cur,ca):{};
+    const rows=players.map(p=>{const a=ca.find(x=>String(x.player_id)===String(p.id));return {p,a,d:a?Math.abs(a.answer-cur.price):Infinity};}).sort((x,y)=>x.d-y.d);
+    h+=`<div class="q-status">${st().rev?'Réponse dévoilée sur l\'écran TV':'Les réponses des équipes sont affichées sur l\'écran TV'}</div><div class="ans-list">${rows.map(r=>{
+      const diff=r.a?r.a.answer-cur.price:null;
+      return `<div class="ans-row"><span class="nm" style="color:${teamColor(players.indexOf(r.p))}">${esc(r.p.name)}</span><span class="v">${r.a?fmt(r.a.answer,u):'Pas de réponse'}</span><span class="d">${r.a?(diff===0?'Pile':(diff>0?'+':'-')+fmt(Math.abs(diff),u)):''}</span><span class="p">${pts[r.p.id]?'+'+pts[r.p.id]:''}</span></div>`;}).join('')}</div>`;
+  }
+  el.innerHTML=h;renderTimer();
+}
+function renderQueue(){
+  const done=new Set(st().done||[]);
+  document.getElementById('queue-list').innerHTML=items.map(it=>{
+    const a=cur&&it.id===cur.id,off=!playable(it);
+    return `<div class="ql-item ${a?'active':''} ${done.has(it.id)&&!a?'done':''} ${off?'off':''}" ${a||off?'':`onclick="pickItem(${it.id})"`}>${a?'<span class="ql-tag">En cours</span>':off?'<span class="ql-tag">Sans réponse</span>':done.has(it.id)?'<span class="ql-tag">Jouée</span>':''}${esc(it.question)}</div>`;
+  }).join('')||'<div class="empty">Aucune question.</div>';
+}
+function renderControls(){
+  document.getElementById('btn-duration').textContent='Chrono : '+dur()+' s';
+  document.getElementById('btn-scores').textContent=st().view==='scores'?'Revenir à la question sur l\'écran TV':'Classement sur l\'écran TV';
+  const c=document.getElementById('ctrl-main'),s=sess.status;
+  if(!cur)c.innerHTML='';
+  else if(s==='waiting')c.innerHTML=`<button class="aq-btn aq-btn-baro" onclick="launch()" ${players.length?'':'disabled'}>Lancer le chrono</button>`;
+  else if(s==='playing')c.innerHTML=`<button class="aq-btn aq-btn-ghost" onclick="stopTimer()">Arrêter le chrono</button>`;
+  else if(!st().rev)c.innerHTML=`<button class="aq-btn aq-btn-baro" onclick="revealPrice()">Dévoiler le prix</button>`;
+  else c.innerHTML=`<button class="aq-btn aq-btn-baro" onclick="nextItem()">Question suivante</button>`;
+}
+
+// ══ ÉCRAN TV ══
+function state(){
+  if(!sess)return {active:false};
+  const ca=curAnswers(),s=sess.status,rev=s==='reveal'&&!!st().rev;
+  const pts=rev?scoreItem(cur,ca):{};
+  return {active:true,code:sess.code,url:joinUrl(),status:s,view:st().view||'game',endsAt:st().ends_at,duration:dur(),rev,
+    item:cur?{id:cur.id,question:cur.question,image_url:cur.image_url,unit:cur.storage_path||'',price:rev?Number(cur.price):null}:null,
+    teams:players.map((p,i)=>{const a=ca.find(x=>String(x.player_id)===String(p.id));
+      return {id:p.id,name:p.name,color:i%6+1,score:p.score||0,sent:!!a,answer:s==='reveal'&&a?Number(a.answer):null,pts:pts[p.id]||0};})};
+}
+function push(){const s=state();try{bc&&bc.postMessage(s);}catch(e){}try{localStorage.setItem('aq_baro',JSON.stringify(s));}catch(e){}}
+function openSpectator(){push();window.open('spectateur-barometre.html','baro_tv');}
+
+// ══ BACK OFFICE ══
+function renderAdmin(){
+  document.getElementById('admin-count').textContent=items.length+' questions';
+  document.getElementById('admin-list').innerHTML=items.map(it=>`<div class="a-card">${it.image_url?`<img class="a-img" onerror="this.style.visibility='hidden'" src="${esc(it.image_url)}" alt="">`:'<div class="a-img"></div>'}<div class="a-body"><div class="a-q">${esc(it.question)}</div><div class="a-p ${playable(it)?'':'miss'}">${playable(it)?fmt(it.price,it.storage_path):'Pas de réponse'}</div></div>
+    <div class="a-actions"><button class="aq-btn aq-btn-ghost aq-btn-sm" onclick="openQModal(${it.id})">Modifier</button><button class="aq-btn aq-btn-danger aq-btn-sm" onclick="deleteItem(${it.id})">Supprimer</button></div></div>`).join('')||'<div class="empty">Aucune question.</div>';
+}
+function openQModal(id){
+  editing=id?items.find(i=>i.id===id):null;
+  document.getElementById('qm-title').textContent=editing?'Modifier la question':'Nouvelle question';
+  document.getElementById('qm-q').value=editing?.question||'';
+  document.getElementById('qm-p').value=editing?.price??'';
+  document.getElementById('qm-i').value=editing?.image_url||'';
+  document.getElementById('qm-f').value='';
+  previewImg();openModal('q-modal');
+}
+function previewImg(){
+  const f=document.getElementById('qm-f').files[0],u=document.getElementById('qm-i').value.trim(),im=document.getElementById('qm-prev');
+  const src=f?URL.createObjectURL(f):u;im.style.display=src?'block':'none';if(src)im.src=src;
+}
+async function saveQuestion(){
+  const q=document.getElementById('qm-q').value.trim();
+  const p=parseFloat(document.getElementById('qm-p').value.replace(/\s/g,'').replace(',','.'));
+  if(!q||isNaN(p)||p<0||p>100){showToast('Il faut la question et un pourcentage entre 0 et 100');return;}
+  let img=document.getElementById('qm-i').value.trim()||null;
+  const f=document.getElementById('qm-f').files[0];
+  if(f){
+    const path='baro/'+Date.now()+'.'+(f.name.split('.').pop()||'jpg').toLowerCase();
+    const {error}=await db.storage.from('images').upload(path,f,{contentType:f.type});
+    if(error){showToast('Erreur image : '+error.message);return;}
+    img=db.storage.from('images').getPublicUrl(path).data.publicUrl;
+  }
+  const row={question:q,price:p,storage_path:'%',image_url:img};
+  let r;
+  if(editing)r=await db.from('jp_items').update(row).eq('id',editing.id);
+  else r=await db.from('jp_items').insert({...row,sort_order:Math.max(0,...items.map(i=>i.sort_order||0))+1});
+  if(r.error){showToast('Erreur : '+r.error.message);return;}
+  closeModal('q-modal');await loadItems();if(cur)cur=items.find(i=>i.id===cur.id)||null;renderAdmin();showToast('Enregistré');
+}
+async function deleteItem(id){
+  if(!confirm('Supprimer cette question ?'))return;
+  await db.from('jp_answers').delete().eq('item_id',id);await db.from('jp_items').delete().eq('id',id);
+  await loadItems();renderAdmin();
+}
+
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&sess)refresh();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.modal-backdrop.open').forEach(m=>m.classList.remove('open'));});
+init();
+</script>
+</body>
+</html>
