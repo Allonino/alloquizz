@@ -18,6 +18,16 @@ h2{font-size:22px;margin:40px 0 4px}
 .shot{flex:none;width:282px}
 .frame{width:282px;height:609px;border-radius:8px;overflow:hidden;border:1px solid #2a2a30;background:#111}
 .frame iframe{width:375px;height:812px;border:0;transform:scale(.752);transform-origin:0 0}
+.tv .frame{width:640px;height:360px}
+.tv .frame iframe{width:1920px;height:1080px;transform:scale(.3333)}
+.tv{width:640px}
+.pair{display:flex;gap:14px;align-items:flex-start}
+.pair .tv,.pair .tv .frame{width:480px}
+.pair .tv .frame{height:270px}
+.pair .tv .frame iframe{transform:scale(.25)}
+.tabs{display:flex;gap:16px;margin:0 0 8px}
+.tabs a{padding:10px 18px;border-radius:8px;border:1px solid #2a2a30;color:#e5e7eb;text-decoration:none;font-weight:700}
+.tabs a.on{background:#e5e7eb;color:#111}
 .cap{font-size:14px;font-weight:700;margin-top:8px}
 .cap span{display:block;font-weight:500;color:#9ca3af;font-size:13px;margin-top:2px}
 </style>
@@ -25,63 +35,74 @@ h2{font-size:22px;margin:40px 0 4px}
 <body>
 <h1>Le Mixé - les écrans téléphone</h1>
 <p class="sub">Version sans télé, vue des Bleus (qui ont créé la partie). Vraies pages du jeu avec du contenu de la base et des réponses d'exemple ; rien n'est enregistré.</p>
+<div class="tabs"><a href="?" id="t0">Sans télé</a><a href="?tv=1" id="t1">Avec télé</a></div>
 <div id="out">Chargement…</div>
 <script>
 window.MX_PREVIEW={};
+const TV=new URLSearchParams(location.search).get('tv')==='1';
+document.getElementById(TV?'t1':'t0').classList.add('on');
+if(TV)document.querySelector('.sub').textContent='Version avec télé : pour chaque étape, l\'écran télé puis le téléphone des Bleus. Vraies pages du jeu avec du contenu de la base et des réponses d\'exemple ; rien n\'est enregistré.';
 const TEAMS=[{id:1,name:'Les Bleus',score:4},{id:2,name:'Les Rouges',score:3}];
 const now=Date.now(),ends=new Date(now+42000).toISOString();
-function st(steps,step,phase,answers,extra){return {s:{id:0,code:'DEMO',status:'playing',host_team:1,program:{games:Object.keys(GAMES),total:10,tv:false},steps,step,phase,ends_at:phase==='play'?ends:null,result:null,...(extra||{})},teams:TEAMS,answers:answers||[]};}
+function st(steps,step,phase,answers,extra){return {s:{id:0,code:'DEMO',status:'playing',host_team:1,program:{games:Object.keys(GAMES),total:10,tv:TV},steps,step,phase,ends_at:phase==='play'?ends:null,result:null,...(extra||{})},teams:TEAMS,answers:answers||[]};}
 const A=(team,answer)=>({team_id:team,answer});
 let n=0;const sections=[];
 function shot(title,sub,p){const k='p'+(n++);MX_PREVIEW[k]=p;return {k,title,sub};}
-function reveal(steps,answers){const s=st(steps,2,'reveal',answers);s.s.result=computeResult(steps[2],answers,TEAMS);return s;}
+function reveal(steps,answers){const s=st(steps,6,'reveal',answers);s.s.result=computeResult(steps[6],answers,TEAMS);return s;}
 
 (async()=>{
   // accueil et attente
   sections.push({name:'Créer et rejoindre',rule:'',shots:[
     shot('Créer une partie','sans code dans l\'adresse',{create:true}),
-    shot('Équipes','le maître du jeu, avant de lancer',{st:{s:{id:0,code:'DEMO',status:'lobby',host_team:1,program:{games:Object.keys(GAMES),total:10,tv:false}},teams:TEAMS,answers:[]}}),
-    shot('Équipes','une autre équipe',{me:2,st:{s:{id:0,code:'DEMO',status:'lobby',host_team:1,program:{games:Object.keys(GAMES),total:10,tv:false}},teams:TEAMS,answers:[]}}),
-    shot('Rejoindre la partie','un téléphone qui arrive',{me:null,st:{s:{id:0,code:'DEMO',status:'lobby',host_team:1,program:{games:Object.keys(GAMES),total:10,tv:false}},teams:TEAMS,answers:[]}}),
+    shot('Équipes','le maître du jeu, avant de lancer',{st:{s:{id:0,code:'DEMO',status:'lobby',host_team:1,program:{games:Object.keys(GAMES),total:10,tv:TV}},teams:TEAMS,answers:[]}}),
+    shot('Équipes','une autre équipe',{me:2,st:{s:{id:0,code:'DEMO',status:'lobby',host_team:1,program:{games:Object.keys(GAMES),total:10,tv:TV}},teams:TEAMS,answers:[]}}),
+    shot('Rejoindre la partie','un téléphone qui arrive',{me:null,st:{s:{id:0,code:'DEMO',status:'lobby',host_team:1,program:{games:Object.keys(GAMES),total:10,tv:TV}},teams:TEAMS,answers:[]}}),
+    shot('Rejoindre la partie','nouvelle équipe : nom tapé',{me:null,typed:'Les Verts',st:{s:{id:0,code:'DEMO',status:'lobby',host_team:1,program:{games:Object.keys(GAMES),total:10,tv:TV}},teams:TEAMS,answers:[]}}),
+    shot('Équipes','la nouvelle équipe, en attente du lancement',{me:3,st:{s:{id:0,code:'DEMO',status:'lobby',host_team:1,program:{games:Object.keys(GAMES),total:10,tv:TV}},teams:[...TEAMS,{id:3,name:'Les Verts',score:0}],answers:[]}}),
   ]});
   for(const k of Object.keys(GAMES)){
     const g=GAMES[k];let items=[];try{items=await g.load();}catch(e){}
     if(!items.length){sections.push({name:g.name,rule:'Pas de contenu',shots:[]});continue;}
-    const it=(g.type==='blind'&&items.find(x=>x.parts.length===2))||items[0],steps=Array.from({length:10},()=>({kind:k,item:it})),sh=[];
-    sh.push(shot('Écran du jeu','avant le chrono, les Rouges sont prêts',{st:st(steps,2,'intro',[A(2,{go:true})])}));
-    sh.push(shot('Manche','début du chrono',{st:st(steps,2,'play',[])}));
+    const it=(g.type==='blind'&&items.find(x=>x.parts.length===2))||items[0],steps=Array.from({length:15},(_,i)=>({kind:k,item:it,r:Math.floor(i/5),q:i%5,n:5})),sh=[];
+    sh.push(shot('Écran du jeu','avant le chrono, les Rouges sont prêts',{st:st(steps,5,'intro',[A(2,{go:true})])}));
+    sh.push(shot('Manche','début du chrono',{st:st(steps,6,'play',[])}));
     let rev=[];
     if(g.type==='pick'){
       const bad=(it.answer+1)%it.choices.length;
-      sh.push(shot('Manche','réponse choisie, pas encore validée',{pickSel:it.answer,st:st(steps,2,'play',[])}));
-      sh.push(shot('Manche','réponse validée',{st:st(steps,2,'play',[A(1,{v:it.answer})])}));
+      sh.push(shot('Manche','réponse choisie, pas encore validée',{pickSel:it.answer,st:st(steps,6,'play',[])}));
+      sh.push(shot('Manche','réponse validée',{st:st(steps,6,'play',[A(1,{v:it.answer})])}));
       rev=[A(1,{v:it.answer}),A(2,{v:bad})];
     }else if(g.type==='closest'&&it.map){
       const me={lat:it.lat+1.2,lng:it.lng-1.5},ro={lat:it.lat-6,lng:it.lng+9};
-      sh.push(shot('Manche','point envoyé',{st:st(steps,2,'play',[A(1,{v:Math.round(kmBetween(me,it)),...me})])}));
+      sh.push(shot('Manche','point envoyé',{st:st(steps,6,'play',[A(1,{v:Math.round(kmBetween(me,it)),...me})])}));
       rev=[A(1,{v:Math.round(kmBetween(me,it)),...me}),A(2,{v:Math.round(kmBetween(ro,it)),...ro})];
     }else if(g.type==='closest'){
       const mv=it.year?it.answer+3:Math.round(it.answer*1.1),rv=it.year?it.answer-25:Math.round(it.answer*0.6);
-      sh.push(shot('Manche','réponse envoyée',{st:st(steps,2,'play',[A(1,{v:mv})])}));
+      sh.push(shot('Manche','réponse envoyée',{st:st(steps,6,'play',[A(1,{v:mv})])}));
       rev=[A(1,{v:mv}),A(2,{v:rv})];
     }else if(g.type==='find'){
-      sh.push(shot('Manche','quelqu\'un d\'autre buzze',{st:st(steps,2,'play',[],{result:{buzz:{team:2,t:now,left:30000}}})}));
-      sh.push(shot('Manche','on a buzzé : 10 s pour écrire',{st:st(steps,2,'play',[],{result:{buzz:{team:1,t:now,left:30000}}})}));
-      sh.push(shot('Manche','après une erreur : bloqué 10 s',{findMsg:'<div class="rmsg">Pas trouvé : chat</div>',st:st(steps,2,'play',[A(1,{lock:now+8000})])}));
-      sh.push(shot('Manche','trouvé',{st:st(steps,2,'play',[A(1,{v:it.answer,t:now})])}));
+      sh.push(shot('Manche','quelqu\'un d\'autre buzze',{st:st(steps,6,'play',[],{result:{buzz:{team:2,t:now,left:30000}}})}));
+      sh.push(shot('Manche','on a buzzé : 10 s pour écrire',{st:st(steps,6,'play',[],{result:{buzz:{team:1,t:now,left:30000}}})}));
+      sh.push(shot('Manche','après une erreur : bloqué 10 s',{findMsg:'<div class="rmsg">Pas trouvé : chat</div>',st:st(steps,6,'play',[A(1,{lock:now+8000})])}));
+      sh.push(shot('Manche','trouvé',{st:st(steps,6,'play',[A(1,{v:it.answer,t:now})])}));
       rev=[A(1,{v:it.answer,t:now-20000}),A(2,{lock:now-1000})];
     }else if(g.type==='blind'){
-      sh.push(shot('Manche','quelqu\'un d\'autre buzze, la musique s\'arrête',{st:st(steps,2,'play',[],{result:{buzz:{team:2,t:now,left:30000}}})}));
-      sh.push(shot('Manche','on a buzzé : 15 s pour écrire',{st:st(steps,2,'play',[],{result:{buzz:{team:1,t:now,left:30000}}})}));
-      sh.push(shot('Manche','après une erreur : bloqué 6 s',{findMsg:'<div class="rmsg">Pas trouvé : Indochine</div>',st:st(steps,2,'play',[A(1,{lock:now+5000})])}));
-      sh.push(shot('Manche','titre trouvé par les Bleus',{findMsg:'<div class="rmsg ok">Titre : trouvé !</div>',st:st(steps,2,'play',[A(1,{parts:{[it.parts[0]]:now}})])}));
+      sh.push(shot('Manche','quelqu\'un d\'autre buzze, la musique s\'arrête',{st:st(steps,6,'play',[],{result:{buzz:{team:2,t:now,left:30000}}})}));
+      sh.push(shot('Manche','on a buzzé : 15 s pour écrire',{st:st(steps,6,'play',[],{result:{buzz:{team:1,t:now,left:30000}}})}));
+      sh.push(shot('Manche','après une erreur : bloqué 6 s',{findMsg:'<div class="rmsg">Pas trouvé : Indochine</div>',st:st(steps,6,'play',[A(1,{lock:now+5000})])}));
+      sh.push(shot('Manche','titre trouvé par les Bleus',{findMsg:'<div class="rmsg ok">Titre : trouvé !</div>',st:st(steps,6,'play',[A(1,{parts:{[it.parts[0]]:now}})])}));
       rev=[A(1,{parts:{[it.parts[0]]:now-20000}}),...(it.parts[1]?[A(2,{parts:{[it.parts[1]]:now-9000}})]:[])];
     }else if(g.type==='race'){
       const t0=it.tracks[0],t1=it.tracks[1];
-      sh.push(shot('Manche','un son trouvé par chaque équipe',{raceMsg:{ok:true,t:'Trouvé : '+labelTrack(t0)+' (+2)'},st:st(steps,2,'play',[A(1,{found:[{id:t0.id,t:now-8000}]}),A(2,{found:[{id:t1.id,t:now-4000}]})])}));
+      sh.push(shot('Manche','un son trouvé par chaque équipe',{raceMsg:{ok:true,t:'Trouvé : '+labelTrack(t0)+' (+2)'},st:st(steps,6,'play',[A(1,{found:[{id:t0.id,t:now-8000}]}),A(2,{found:[{id:t1.id,t:now-4000}]})])}));
       rev=[A(1,{found:[{id:t0.id,t:now-30000},{id:t1.id,t:now-12000}]}),A(2,{found:[{id:t1.id,t:now-14000},{id:t0.id,t:now-27000}]})];
+    }else if(g.type==='rank'){
+      const good=it.order,half=[good[0],good[1]],mix=[good[0],good[2],good[1],...good.slice(3)];
+      sh.push(shot('Manche','en train de classer',{rankSel:[...half,...it.items.map((_,i)=>i).filter(i=>!half.includes(i))],st:st(steps,6,'play',[])}));
+      sh.push(shot('Manche','classement envoyé',{st:st(steps,6,'play',[A(1,{v:good})])}));
+      rev=[A(1,{v:good}),A(2,{v:mix})];
     }else if(g.type==='list'){
-      sh.push(shot('Manche','trois réponses trouvées',{listMsg:'<div class="rmsg ok">Trouvé : '+it.items[2][0]+'</div>',st:st(steps,2,'play',[A(1,{list:[0,1,2]}),A(2,{list:[1]})])}));
+      sh.push(shot('Manche','trois réponses trouvées',{listMsg:'<div class="rmsg ok">Trouvé : '+it.items[2][0]+'</div>',st:st(steps,6,'play',[A(1,{list:[0,1,2]}),A(2,{list:[1]})])}));
       rev=[A(1,{list:[0,1,2]}),A(2,{list:[1,3]})];
     }
     sh.push(shot('Résultat','fin de manche',{st:reveal(steps,rev)}));
@@ -89,7 +110,7 @@ function reveal(steps,answers){const s=st(steps,2,'reveal',answers);s.s.result=c
   }
   const fin=st([{kind:'vraifaux',item:{q:'',choices:[]}}],0,'reveal',[]);fin.s.status='done';
   sections.push({name:'Fin de partie',rule:'',shots:[shot('Classement','',{st:fin})]});
-  document.getElementById('out').innerHTML=sections.map(x=>`<h2>${esc(x.name)}</h2>${x.rule?`<p class="rule">${esc(x.rule)}</p>`:''}<div class="row">${x.shots.map(s=>`<div class="shot"><div class="frame"><iframe loading="lazy" src="mixe.html?preview=${s.k}&code=DEMO"></iframe></div><div class="cap">${esc(s.title)}${s.sub?`<span>${esc(s.sub)}</span>`:''}</div></div>`).join('')}</div>`).join('');
+  document.getElementById('out').innerHTML=sections.map(x=>`<h2>${esc(x.name)}</h2>${x.rule?`<p class="rule">${esc(x.rule)}</p>`:''}<div class="row">${x.shots.map(s=>`<div class="shot ${TV?'pair-wrap':''}" ${TV?'style="width:auto"':''}><div class="${TV?'pair':''}">${TV?`<div class="tv"><div class="frame"><iframe loading="lazy" src="mixe-tv.html?preview=${s.k}&code=DEMO"></iframe></div></div>`:''}<div class="frame"><iframe loading="lazy" src="mixe.html?preview=${s.k}&code=DEMO"></iframe></div></div><div class="cap">${esc(s.title)}${s.sub?`<span>${esc(s.sub)}</span>`:''}</div></div>`).join('')}</div>`).join('');
 })();
 </script>
 </body>

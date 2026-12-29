@@ -18,7 +18,7 @@ function fmtNum(n){return Number(n).toLocaleString('fr-FR');}
    type 'closest' : chaque équipe donne un nombre, la plus proche gagne (égalité : toutes gagnent). */
 const MIXED_SOUNDS=5, RACE_GRACE=5000, END_GRACE=2000;
 const GAMES={
-  prix:{name:'Le juste prix',type:'closest',rule:'Donnez le prix. L\'équipe la plus proche gagne la manche.',
+  prix:{name:'Le juste nombre',type:'closest',rule:'Donnez le nombre. L\'équipe la plus proche gagne la manche.',
     async load(){const {data}=await db.from('jp_items').select('id,question,price,storage_path,image_url').or('storage_path.is.null,storage_path.neq.%');
       return (data||[]).filter(r=>r.price!=null).map(r=>({id:r.id,q:r.question,answer:Number(r.price),unit:r.storage_path||'',image:r.image_url||null}));}},
   baro:{name:'Le baromètre',type:'closest',rule:'Donnez le pourcentage. L\'équipe la plus proche gagne la manche.',
@@ -72,12 +72,12 @@ const GAMES={
   /* type 'list' : La liste. Une catégorie, chaque équipe tape le plus d'éléments possible pendant le chrono ;
      l'équipe qui en trouve le plus gagne la manche. Réponse : answer.list = [index des éléments trouvés].
      Contenu : mix_items kind 'liste', data {q, items:[[nom affiché, autres réponses acceptées…], …]}. */
-  liste:{name:'La liste',type:'list',rule:'Une catégorie : tapez le plus de réponses possible avant la fin du chrono. L\'équipe qui en trouve le plus gagne la manche.',
+  liste:{name:'La liste',perRound:3,type:'list',rule:'Une catégorie : tapez le plus de réponses possible avant la fin du chrono. L\'équipe qui en trouve le plus gagne la manche.',
     async load(){const {data}=await db.from('mix_items').select('id,data').eq('kind','liste');
       return (data||[]).filter(r=>r.data&&r.data.q&&Array.isArray(r.data.items)&&r.data.items.length>=3).map(r=>({id:r.id,q:r.data.q,items:r.data.items.map(x=>Array.isArray(x)?x:[x]),list:true}));}},
   /* type 'race' : plusieurs sons en même temps sur la télé. La première équipe qui trouve un son marque 2 points ;
      le son joue encore RACE_GRACE ms, et chaque autre équipe qui le trouve pendant ce temps marque 1 point. */
-  mixed:{name:'Le Mixed blindtest',type:'race',seconds:120,rule:MIXED_SOUNDS+' musiques jouent en même temps. 2 points pour la première équipe qui trouve un son, 1 point pour les autres dans les 5 secondes.',
+  mixed:{name:'Le Mixed blindtest',perRound:3,type:'race',seconds:120,rule:MIXED_SOUNDS+' musiques jouent en même temps. 2 points pour la première équipe qui trouve un son, 1 point pour les autres dans les 5 secondes.',
     async load(){
       const [t,k]=await Promise.all([db.from('bt_themes').select('id,name,label,in_mixed'),db.from('bt_tracks').select('id,theme_id,title,artist,work,cover_url,deezer_id').not('deezer_id','is',null)]);
       const themes=(t.data||[]).filter(x=>x.in_mixed!==false),tracks=k.data||[],out=[],usedIds=new Set();let last=null;
@@ -93,6 +93,13 @@ const GAMES={
         out.push({id:'mx'+n,q:th.name,theme:th.name,find:f.say,tracks:pick.map(x=>({id:x.id,title:x.title,artist:x.artist,work:th.label?x.work:null,cover:x.cover_url,dz:x.deezer_id,find:f.mode}))});
       }
       return out;}},
+  /* type 'rank' : Le podium. Classer les éléments dans l'ordre (questions du jeu Le Podium : podium_questions / podium_items).
+     item {q, items:[noms dans l'ordre affiché], order:[index affichés dans le bon ordre]} ; réponse v = [index affichés, dans l'ordre choisi].
+     L'équipe qui place le plus d'éléments au bon rang gagne la manche (1 point, égalité : chacune). */
+  podium:{name:'Le podium',type:'rank',perRound:3,rule:'Faites glisser les éléments pour les classer dans l\'ordre. L\'équipe qui en place le plus au bon rang gagne la manche.',
+    async load(){const {data}=await db.from('podium_questions').select('id,question,podium_items(name,correct_rank,image_url,detail)');
+      return (data||[]).filter(r=>(r.podium_items||[]).length>=3).map(r=>{const good=[...r.podium_items].sort((a,b)=>a.correct_rank-b.correct_rank);
+        const shown=shuffle([...good]);return {id:'pd'+r.id,q:r.question,items:shown.map(x=>x.name),imgs:shown.map(x=>x.image_url||''),details:shown.map(x=>x.detail||''),order:good.map(x=>shown.indexOf(x))};});}},
   /* type 'blind' : Le blind test. Une musique ; une équipe buzze, la musique et le chrono s'arrêtent, elle a 15 s pour écrire.
      Erreur : son équipe ne peut plus buzzer pendant 6 s. Réponse : answer.parts = {title|artist|work: heure}. */
   blindtest:{name:'Le blind test',type:'blind',buzzMs:15000,buzzLock:6000,rule:'Une musique. Buzzez quand vous savez : la musique s\'arrête et vous avez 15 secondes pour écrire. Erreur : votre équipe ne peut plus buzzer pendant 6 secondes.',
@@ -201,17 +208,42 @@ function raceOwners(answers){
 }
 
 /* tire les manches du programme */
+/* une manche = un jeu, plusieurs questions de suite (GAMES[k].perRound, 5 par défaut).
+   Chaque étape porte r (numéro de manche), q (numéro de question dans la manche) et n (questions dans la manche).
+   L'écran du jeu (« Commencer le chrono ») n'apparaît qu'à la 1re question ; ensuite « Suivant » de toutes les équipes enchaîne. */
+/* programme : count = {jeu: nombre de manches}, per = questions par manche (les jeux longs, Mixed et La liste, 3 au plus).
+   Anciennes parties : games (liste) + total (nombre de manches réparties). */
+function progCounts(p){if(p&&p.count)return p.count;const c={};((p&&p.games)||[]).forEach(k=>c[k]=1);return c;}
+function perOf(p,k){const per=(p&&p.per)||5;return GAMES[k].perRound?Math.min(per,GAMES[k].perRound):per;}
 async function buildSteps(program){
-  const total=program.total||10,pools={};
-  for(const k of (program.games||[]).filter(k=>GAMES[k]))pools[k]=shuffle(await GAMES[k].load());
-  // un jeu encore sans contenu est ignoré : ses manches vont aux autres jeux cochés
+  const counts=progCounts(program),pools={};
+  for(const k of Object.keys(counts).filter(k=>GAMES[k]&&counts[k]>0))pools[k]=shuffle(await GAMES[k].load());
+  // un jeu encore sans contenu est ignoré
   const kinds=Object.keys(pools).filter(k=>pools[k].length);
   if(!kinds.length)return [];
-  // répartition : chaque jeu coché a sa part, le reste tombe au hasard
-  const count={};kinds.forEach(k=>count[k]=Math.floor(total/kinds.length));
-  shuffle([...kinds]).slice(0,total%kinds.length).forEach(k=>count[k]++);
-  const list=kinds.map(k=>pools[k].slice(0,count[k]).map(item=>({kind:k,item})));
-  return shuffle(list.flat());
+  // ordre des manches : chaque jeu autant de fois que demandé, mélangé, sans deux fois le même jeu de suite si possible
+  let order=[];
+  if(program.count){const bag=[];kinds.forEach(k=>{for(let i=0;i<counts[k];i++)bag.push(k);});
+    for(let t=0;t<30;t++){order=shuffle([...bag]);if(order.every((k,i)=>i===0||order[i-1]!==k))break;}}
+  else{const total=program.total||5;let bag=[];while(order.length<total){if(!bag.length){bag=shuffle([...kinds]);if(bag.length>1&&bag[0]===order[order.length-1])bag.push(bag.shift());}order.push(bag.shift());}}
+  const perRound=k=>perOf(program,k);
+  const used={},steps=[];
+  order.forEach((k,r)=>{used[k]=used[k]||0;let items=pools[k].slice(used[k],used[k]+perRound(k));
+    if(items.length<perRound(k)){used[k]=0;items=shuffle([...pools[k]]).slice(0,perRound(k));}
+    used[k]+=items.length;items.forEach((item,q)=>steps.push({kind:k,item,r,q,n:items.length}));});
+  return steps;
+}
+// où on en est : manche r / R, question q / n (les anciennes parties : une question par manche)
+function roundOf(s){const st=s.steps[s.step]||{};if(st.r==null)return {r:s.step,R:s.steps.length,q:0,n:1};const last=s.steps[s.steps.length-1];return {r:st.r,R:last.r+1,q:st.q,n:st.n};}
+// vocabulaire : un « jeu » (Jeu 3 / 12, en haut) se joue en plusieurs « manches » (Manche 2 / 5)
+function gameLabel(s){const o=roundOf(s);return `Jeu ${o.r+1} / ${o.R}`;}
+function roundLabel(s){const o=roundOf(s);return `Manche ${o.q+1} / ${o.n}`;}
+/* « Suivant » après la réponse : chaque équipe confirme (nx:true dans sa réponse) ; quand toutes l'ont fait, on passe */
+function nextCount(st){return st.teams.filter(t=>{const a=st.answers.find(x=>x.team_id===t.id);return a&&a.answer&&a.answer.nx;}).length;}
+function allNext(st){return st.teams.length>0&&nextCount(st)>=st.teams.length;}
+async function setNext(st,teamId){
+  const a=st.answers.find(x=>x.team_id===teamId);
+  await db.from('mix_answers').upsert({session_id:st.s.id,team_id:teamId,step:st.s.step,answer:{...((a&&a.answer)||{}),nx:true}},{onConflict:'session_id,team_id,step'});
 }
 
 /* calcule le résultat d'une manche à partir des réponses */
@@ -230,6 +262,10 @@ function computeResult(step,answers,teams){
   if(g.type==='blind'){
     const got=blindGot(answers),pts={};Object.values(got).forEach(o=>{pts[o.team]=(pts[o.team]||0)+1;});
     res.got=got;res.points=pts;res.winners=Object.keys(pts).map(Number);return res;
+  }
+  if(g.type==='rank'){
+    const n=a=>rankGood(step.item,a.answer&&a.answer.v),best=Math.max(0,...answers.map(n));
+    res.winners=best>0?answers.filter(a=>n(a)===best).map(a=>a.team_id):[];return res;
   }
   if(g.type==='list'){
     const n=a=>((a.answer&&a.answer.list)||[]).length,best=Math.max(0,...answers.map(n));
@@ -264,7 +300,9 @@ async function revealStep(st){
 async function nextStep(st){
   const s=st.s,n=s.step+1;
   if(n>=s.steps.length){await db.from('mix_sessions').update({status:'done'}).eq('id',s.id).eq('step',s.step);return;}
-  await db.from('mix_sessions').update({step:n,phase:'intro',result:null,ends_at:null}).eq('id',s.id).eq('step',s.step).eq('phase','reveal');
+  // dans une manche, la question suivante démarre tout de suite ; une nouvelle manche commence par l'écran du jeu
+  const nx=s.steps[n],cont=nx.r!=null&&nx.q>0;
+  await db.from('mix_sessions').update({step:n,phase:cont?'play':'intro',result:null,ends_at:cont?new Date(Date.now()+stepSeconds(nx)*1000).toISOString():null}).eq('id',s.id).eq('step',s.step).eq('phase','reveal');
 }
 /* « Commencer le chrono » : chaque équipe confirme qu'elle est prête (go:true dans sa réponse de la manche) ;
    quand toutes le sont, le chrono démarre. */
@@ -317,8 +355,10 @@ async function buzzEnd(st,ok){
 async function buzzWatch(st){const b=buzzOf(st.s);if(b&&Date.now()>b.t+buzzMs(st.s)+2500){await buzzEnd(st,false);return true;}return false;}
 // décomptes affichés : tout élément [data-until] montre les secondes restantes
 setInterval(()=>{document.querySelectorAll('[data-until]').forEach(e=>{e.textContent=Math.max(0,Math.ceil((Number(e.dataset.until)-Date.now())/1000))+' s';});},200);
-function answerText(step,ans){if(step.item.parts&&step.item.track){const n=Object.keys((ans&&ans.parts)||{}).length;return n?n+' trouvé'+(n>1?'s':''):'Rien';}if(step.item.list){const n=((ans&&ans.list)||[]).length;return n+' trouvé'+(n>1?'s':'');}if(ans&&ans.v==null&&ans.giveup)return 'Abandon';if(step.item.map)return ans&&ans.v!=null?fmtNum(Math.round(ans.v))+' km':'-';if(step.item.zoom)return ans&&ans.v!=null?String(ans.v):'Pas trouvé';if(ans&&ans.v!=null&&step.item.year)return String(ans.v);if(!ans||ans.v==null)return '-';if(step.item.choices)return step.item.choices[ans.v]||'-';return fmtNum(ans.v)+(step.item.unit?(step.item.unit==='%'?' %':' '+step.item.unit):'');}
-function correctText(step){if(step.item.parts&&step.item.track){const t=step.item.track;return step.item.parts[0]==='work'&&t.work?t.work:t.title+' - '+t.artist;}if(step.item.list)return step.item.items.length+' réponses';if(step.item.map)return step.item.label;if(step.item.zoom)return step.item.answer;if(step.item.year)return String(step.item.answer);if(step.item.choices)return step.item.choices[step.item.answer];return fmtNum(step.item.answer)+(step.item.unit?(step.item.unit==='%'?' %':' '+step.item.unit):'');}
+// Le podium : nombre d'éléments au bon rang
+function rankGood(item,v){return Array.isArray(v)?v.filter((x,i)=>item.order[i]===x).length:0;}
+function answerText(step,ans){if(step.item.order&&step.item.items){const n=rankGood(step.item,ans&&ans.v);return ans&&Array.isArray(ans.v)?n+' / '+step.item.items.length+' bien placé'+(n>1?'s':''):'Rien';}if(step.item.parts&&step.item.track){const n=Object.keys((ans&&ans.parts)||{}).length;return n?n+' trouvé'+(n>1?'s':''):'Rien';}if(step.item.list){const n=((ans&&ans.list)||[]).length;return n+' trouvé'+(n>1?'s':'');}if(ans&&ans.v==null&&ans.giveup)return 'Abandon';if(step.item.map)return ans&&ans.v!=null?fmtNum(Math.round(ans.v))+' km':'-';if(step.item.zoom)return ans&&ans.v!=null?String(ans.v):'Pas trouvé';if(ans&&ans.v!=null&&step.item.year)return String(ans.v);if(!ans||ans.v==null)return '-';if(step.item.choices)return step.item.choices[ans.v]||'-';return fmtNum(ans.v)+(step.item.unit?(step.item.unit==='%'?' %':' '+step.item.unit):'');}
+function correctText(step){if(step.item.order&&step.item.items)return step.item.order.map((x,i)=>(i+1)+'. '+step.item.items[x]).join('  ');if(step.item.parts&&step.item.track){const t=step.item.track;return step.item.parts[0]==='work'&&t.work?t.work:t.title+' - '+t.artist;}if(step.item.list)return step.item.items.length+' réponses';if(step.item.map)return step.item.label;if(step.item.zoom)return step.item.answer;if(step.item.year)return String(step.item.answer);if(step.item.choices)return step.item.choices[step.item.answer];return fmtNum(step.item.answer)+(step.item.unit?(step.item.unit==='%'?' %':' '+step.item.unit):'');}
 
 /* La liste : index de l'élément qui correspond à la réponse tapée, -1 sinon */
 function listMatch(v,item){return item.items.findIndex(arr=>arr.some(t=>matchOne(v,t)));}
