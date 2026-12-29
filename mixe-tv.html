@@ -74,6 +74,7 @@ main:has(.answer) .zoom{max-height:calc(100vh / 1.2 - 560px)}
 main:has(.chrono){padding-top:96px}
 .status{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
 .lrows{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%;max-width:1400px}
+.lrow .lsub{display:block;font-size:20px;font-weight:500;color:var(--text3)}
 .lrow{display:flex;align-items:center;gap:14px;min-height:64px;padding:10px 20px;border-radius:8px;border:1px solid var(--border2);background:rgba(255,255,255,.05);font-size:26px;font-weight:700}
 .lrow.miss{opacity:.4}
 .ask-bg{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.7);backdrop-filter:blur(6px)}.ask-bg.show{display:flex}
@@ -203,7 +204,7 @@ function render(){
   const q=document.getElementById('qr'),qh=s.status==='lobby'?'':`<div class="box">${qrSvg(joinUrl())}</div>`;if(q._h!==qh){q._h=qh;q.innerHTML=qh;}
   // comme le téléphone : pendant une manche, le nom du jeu et « 2 / 5 » ; sinon « Le Mixé »
   {const cs=playing&&s.steps[s.step],inG=!!cs,ro=cs?roundOf(s):null;
-   document.getElementById('ttl').textContent=inG?GAMES[cs.kind].name:'Le Mixé';document.getElementById('jeu').textContent=inG?`${ro.q+1} / ${ro.n}`:'';num.textContent='';}
+   document.getElementById('ttl').textContent=inG?GAMES[cs.kind].name:'Le Mixé';document.getElementById('jeu').textContent=inG?`${s.step+1} / ${s.steps.length}`:'';num.textContent='';}
   const sorted=[...ST.teams].sort((a,b)=>b.score-a.score);
   if(playing){bar.style.display='flex';bar.innerHTML=sorted.map(t=>`<div class="tb" style="--tc:${teamColor(ST.teams.indexOf(t))}"><span>${esc(t.name)}</span><span class="s">${fmtPts(t.score)}</span></div>`).join('');}else bar.style.display='none';
   const teamCards=withReady=>`<div class="teams">${ST.teams.map((t,i)=>`<div class="team" style="--tc:${teamColor(i)}"><div class="n">${esc(t.name)}</div></div>`).join('')}</div>`;
@@ -281,8 +282,8 @@ function render(){
   // Le podium : le bon classement, et sur chaque ligne les équipes qui ont mis l'élément au bon rang
   if(step.item.order&&step.item.items){const it=step.item,N=it.items.length;
     const teams=`<div class="res">${ST.teams.map((t,i)=>`<div class="r ${rr.winners.includes(t.id)?'win':''}" style="--tc:${teamColor(i)}"><span>${esc(t.name)}</span><b>${rankGood(it,(rr.answers[t.id]||{}).v)} / ${N}</b></div>`).join('')}</div>`;
-    setMain(main,head+`<div class="lrows" style="grid-template-columns:1fr">${it.order.map((x,i)=>{const who=ST.teams.filter(t=>{const v=(rr.answers[t.id]||{}).v;return Array.isArray(v)&&v[i]===x;});return `<div class="lrow"><b style="width:36px">${i+1}</b>${pimg(it,x)}<span>${esc(it.items[x])}</span><span class="lwho">${who.map(t=>`<span class="tchip" style="--tc:${teamColor(ST.teams.indexOf(t))}">${esc(t.name)}</span>`).join('')}</span></div>`;}).join('')}</div>`+teams);return;}
-  if(picks){setMain(main,head+picks);return;}
+    setMain(main,head+`<div class="lrows" style="grid-template-columns:1fr">${it.order.map((x,i)=>{const who=ST.teams.filter(t=>{const v=(rr.answers[t.id]||{}).v;return Array.isArray(v)&&v[i]===x;});return `<div class="lrow"><b style="width:36px">${i+1}</b>${pimg(it,x)}<span>${esc(it.items[x])}${it.details&&it.details[x]?`<span class="lsub">${esc(it.details[x])}</span>`:''}</span><span class="lwho">${who.map(t=>`<span class="tchip" style="--tc:${teamColor(ST.teams.indexOf(t))}">${esc(t.name)}</span>`).join('')}</span></div>`;}).join('')}</div>`+teams);return;}
+  if(picks){setMain(main,head+picks+(step.item.detail?`<div class="answer">${esc(step.item.detail)}</div>`:''));return;}
   setMain(main,head+(step.item.map?'<div class="lmap" id="tvmap"></div>':'')+`<div class="answer">${esc(correctText(step))}</div><div class="res">${ST.teams.map((t,i)=>`<div class="r ${r.winners.includes(t.id)?'win':''}" style="--tc:${teamColor(i)}"><div class="n">${esc(t.name)}${r.winners.includes(t.id)?'<span class="pts">+1</span>':''}</div><div class="v">${esc(answerText(step,r.answers[t.id]))}</div></div>`).join('')}</div>`);
   if(step.item.map)revealMap('tvmap',step.item,r.answers,ST.teams);
 }

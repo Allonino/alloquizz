@@ -48,7 +48,7 @@ const GAMES={
      Contenu : mix_items kind 'plusmoins', data {q, options:[2] (par défaut Plus, Moins), answer:index}. */
   plusmoins:{name:'Plus ou moins',type:'pick',rule:'Une question, deux réponses possibles. Choisissez la bonne : chaque équipe qui la trouve marque 1 point.',
     async load(){const {data}=await db.from('mix_items').select('id,data').eq('kind','plusmoins');
-      return (data||[]).filter(r=>r.data&&r.data.q&&r.data.answer!=null).map(r=>({id:r.id,q:r.data.q,choices:(r.data.options&&r.data.options.length===2)?r.data.options:['Plus','Moins'],answer:Number(r.data.answer)}));}},
+      return (data||[]).filter(r=>r.data&&r.data.q&&r.data.answer!=null).map(r=>({id:r.id,q:r.data.q,choices:(r.data.options&&r.data.options.length===2)?r.data.options:['Plus','Moins'],answer:Number(r.data.answer),detail:r.data.detail||''}));}},
   /* La carte : un lieu, chaque équipe le place d'un toucher sur une carte sans noms ; la plus proche gagne.
      La réponse enregistrée est la distance en km (v), avec le point touché (lat, lng).
      Contenu : mix_items kind 'carte', data {label, lat, lng, q (par défaut « Où se trouve … ? »), view:[lat, lng, zoom] (vue de départ, le monde par défaut)}. */
@@ -146,6 +146,7 @@ const MIXED_FIND={
   'Séries':{mode:'work',say:'le nom de la série'},
   'Dessins animés':{mode:'work',say:'le nom du dessin animé'},
   'Émissions TV':{mode:'work',say:'le nom de l\'émission'},
+  'Musique française':{mode:'artist',say:'l\'artiste'},
   'Disney':{mode:'work_title',say:'le nom du Disney ou le titre de la chanson'},
   'Films':{mode:'work_title',say:'le nom du film ou le titre de la musique'},
 };
