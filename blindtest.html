@@ -6,7 +6,7 @@
 <title>Le Blind Test</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
-<link rel="stylesheet" href="theme.css?v=9">
+<link rel="stylesheet" href="theme.css?v=10">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 html,body{height:100%;overflow:hidden}
@@ -396,8 +396,19 @@ async function dzPlay(id){
   if(dzAudio)dzAudio.pause();dzAudio=new Audio(d.preview);await dzAudio.play();return true;
 }
 // lance un morceau : Spotify s'il a un lien, sinon Deezer
-async function playTrack(k){if(dzAudio)dzAudio.pause();if(k.spotify_uri)return spPlay(k.spotify_uri,k.start_ms);if(k.deezer_id){try{if(spPlayer&&spReady)spPlayer.pause();}catch(e){}return dzPlay(k.deezer_id);}return false;}
-async function resumeTrack(k){if(!k.spotify_uri&&dzAudio)return dzAudio.play();if(spPlayer&&spReady)return spPlayer.resume();}
+/* extrait Deezer d'un morceau : cherché par titre et artiste, gardé dans la base (le Mixé et les téléphones n'ont que Deezer) */
+async function dzFind(title,artist){
+  const qs=artist?[`artist:"${artist.split(',')[0].trim()}" track:"${title}"`,`${artist.split(',')[0].trim()} ${title}`]:[title];
+  for(const q of qs){try{const d=await dzJsonp('/search?limit=1&q='+encodeURIComponent(q));const x=d&&d.data&&d.data[0];if(x&&x.preview)return x.id;}catch(e){}}
+  return null;
+}
+async function ensureDeezer(k){if(k.deezer_id)return k.deezer_id;const id=await dzFind(k.title,k.artist);if(id){k.deezer_id=id;db.from('bt_tracks').update({deezer_id:id}).eq('id',k.id).then(()=>{});}return id;}
+// lance un morceau : Spotify s'il a un lien et que le lecteur Spotify est prêt, sinon l'extrait Deezer
+async function playTrack(k){if(dzAudio)dzAudio.pause();
+  if(k.spotify_uri&&spPlayer&&spReady){try{return await spPlay(k.spotify_uri,k.start_ms);}catch(e){}}
+  const id=await ensureDeezer(k);if(id){try{if(spPlayer&&spReady)spPlayer.pause();}catch(e){}return dzPlay(id);}
+  aqToast('Pas d\'extrait trouvé pour ce morceau');return false;}
+async function resumeTrack(k){if((!k.spotify_uri||!spReady)&&dzAudio)return dzAudio.play();if(spPlayer&&spReady)return spPlayer.resume();}
 
 // ══ PLAYLISTS (bt_themes / bt_tracks) ═══════════
 let themes=[], currentThemeId=null, testingId=null, searchT=null;
@@ -700,7 +711,7 @@ function renderEditor(){
       <input class="ed-name" value="${esc(t.name)}" onchange="renameTheme(this.value)">
       <button class="aq-btn aq-btn-danger aq-btn-sm" onclick="askDelete()">Supprimer la playlist</button>
     </div>
-    <div class="ed-lab">À trouver avec le titre <select class="select" onchange="saveLabel(this.value)">${['Artiste','Film','Série','Disney','Émission'].map(v=>`<option ${(t.label||'Artiste')===v?'selected':''}>${v}</option>`).join('')}</select></div>
+    <div class="ed-lab">À trouver avec le titre <select class="select" onchange="saveLabel(this.value)">${[['Artiste','Artiste'],['Film','Film'],['Série','Série'],['Disney','Disney'],['Émission','Émission'],['Animal','Rien, le titre seul']].map(([v,l])=>`<option value="${v}" ${(t.label||'Artiste')===v?'selected':''}>${l}</option>`).join('')}</select></div>
     <div class="search-box">
       ${connected?`<div style="display:flex;gap:16px"><input class="field" id="search" placeholder="Ajouter un morceau : rechercher sur Spotify" oninput="onSearch(this.value)"><button class="aq-btn aq-btn-ghost" style="flex-shrink:0" onclick="openPaste()">Coller une liste</button></div>`:`<button class="aq-btn aq-btn-bt" onclick="spLogin()">Se connecter à Spotify</button>`}
       <div class="results" id="results"></div>
@@ -714,7 +725,7 @@ function trackHtml(k){
   const lab=themes.find(t=>t.id===k.theme_id)?.label;
   return `<div class="trk ${testingId===k.id?'playing':''}" id="trk-${k.id}">
     <img onerror="this.remove()" src="${esc(k.cover_url||'')}" alt="">
-    <div class="trk-txt"><div class="trk-t">${esc(k.title)}</div>${lab?`<input class="trk-work" value="${esc(k.work||'')}" placeholder="${esc(lab)}" onchange="saveWork(${k.id},this)">`:`<div class="trk-a">${esc(k.artist)}</div>`}</div>
+    <div class="trk-txt"><div class="trk-t">${esc(k.title)}</div>${lab==='Animal'?'':lab?`<input class="trk-work" value="${esc(k.work||'')}" placeholder="${esc(lab)}" onchange="saveWork(${k.id},this)">`:`<div class="trk-a">${esc(k.artist)}</div>`}</div>
     <label class="trk-start">Départ <input value="${fmtStart(k.start_ms)}" onchange="saveStart(${k.id},this)"></label>
     <button class="aq-btn aq-btn-ghost aq-btn-sm" onclick="toggleTest(${k.id})">${testingId===k.id?'Stop':'Écouter'}</button>
     <button class="aq-btn aq-btn-danger aq-btn-sm" onclick="deleteTrack(${k.id})">Supprimer</button>
@@ -744,7 +755,8 @@ function trackRow(it,themeId,i){return {theme_id:themeId,title:cleanTitle(it.nam
 async function addTrack(i,btn){
   const it=window._res[i],t=themes.find(x=>x.id===currentThemeId);
   btn.disabled=true;
-  const {data,error}=await db.from('bt_tracks').insert(trackRow(it,t.id,t.tracks.length)).select().single();
+  const row=trackRow(it,t.id,t.tracks.length);row.deezer_id=await dzFind(row.title,row.artist);
+  const {data,error}=await db.from('bt_tracks').insert(row).select().single();
   if(error){aqToast('Erreur : '+error.message);btn.disabled=false;return;}
   t.tracks.push(data);
   btn.outerHTML='<span class="res-added">Ajouté</span>';
@@ -791,7 +803,8 @@ async function importPaste(){
     let it=null;try{it=await findOnSpotify(lines[i]);}catch(e){res.innerHTML=`<div class="empty">Recherche impossible : ${esc(e.message)}</div>`;btn.disabled=false;return;}
     if(!it){miss.push(lines[i].raw);continue;}
     if(have.has(it.uri)){dup++;continue;}
-    const {data,error}=await db.from('bt_tracks').insert({...trackRow(it,t.id,t.tracks.length),work:lines[i].work||null}).select().single();
+    const row={...trackRow(it,t.id,t.tracks.length),work:lines[i].work||null};row.deezer_id=await dzFind(row.title,row.artist);
+    const {data,error}=await db.from('bt_tracks').insert(row).select().single();
     if(error){miss.push(lines[i].raw);continue;}
     have.add(it.uri);t.tracks.push(data);added++;
   }

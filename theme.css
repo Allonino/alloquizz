@@ -135,7 +135,8 @@ button, input, textarea, select { font-family: inherit; }
 .aq-btn-danger:hover { background: var(--red-bg); border-color: var(--red); }
 
 .aq-btn:disabled, .aq-btn[disabled] { opacity: .4; cursor: not-allowed; }
-.aq-btn:disabled:hover { background: inherit; }
+/* un bouton désactivé ne réagit pas au survol (il garde sa couleur) */
+.aq-btn:disabled, .aq-btn[disabled] { pointer-events: none; }
 
 /* ── CHAMPS ── */
 .aq-input {

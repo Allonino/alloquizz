@@ -7,14 +7,15 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script src="stable.js"></script>
 <link rel="stylesheet" href="styles.css">
-<link rel="stylesheet" href="theme.css?v=9">
+<link rel="stylesheet" href="theme.css?v=10">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <script src="mixe-common.js"></script>
 <style>
 html,body{min-height:100%}
-body{display:flex;flex-direction:column}
+body{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}
 .top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px;border-bottom:1px solid var(--border);background:var(--bg2);position:sticky;top:0;z-index:5}
 .top .t{font-size:17px;font-weight:800;color:var(--mixe)}
 .top .me{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700}
@@ -55,9 +56,26 @@ h2{font-size:22px;font-weight:800;margin:0}
 .games{display:flex;flex-direction:column;gap:8px}
 .gcard{width:100%;padding:14px 16px;border-radius:8px;border:1px solid var(--border2);background:rgba(255,255,255,.03);color:var(--text3);font:inherit;font-size:15px;font-weight:700;text-align:left;display:flex;align-items:center}
 button.gcard{cursor:pointer}
-.giveup{position:fixed;left:0;right:0;bottom:0;z-index:4;display:flex;flex-direction:column;gap:8px;padding:12px 18px calc(12px + env(safe-area-inset-bottom));background:var(--bg2);border-top:1px solid var(--border)}
-.giveup .aq-btn{max-width:524px;margin:0 auto}
-main:has(.giveup){padding-bottom:110px}
+.zoom{width:100%;aspect-ratio:16/10;border-radius:8px;overflow:hidden;border:1px solid var(--border2);background:#000}
+.zoom img{width:100%;height:100%;object-fit:cover;display:block;will-change:transform}
+.field.locked{border-color:#f87171;background:rgba(248,113,113,.08)}
+.field.locked::placeholder{color:#f87171;opacity:1;font-weight:700}
+main>.aq-btn-mixe.btn-full.go{display:flex;align-items:center;justify-content:center;padding-left:76px;padding-right:76px}
+.go .cnt{position:absolute;right:16px;top:50%;transform:translateY(-50%);font-size:14px;font-weight:800;padding:3px 9px;border-radius:8px;background:rgba(0,0,0,.14)}
+.sound{position:fixed;top:64px;left:18px;right:18px;max-width:524px;margin:0 auto;z-index:6;padding:16px}
+.invite{display:flex;align-items:center;gap:16px;padding:14px;border:1px solid var(--border2);border-radius:8px;background:var(--bg2)}
+.invite .box{background:#fff;border-radius:8px;padding:8px;width:120px;height:120px;flex:none}
+.invite .box svg{width:100%;height:100%;display:block}
+.invite .code{font-size:14px;color:var(--text3)}
+.invite .code b{display:block;font-size:34px;letter-spacing:.12em;color:var(--text);margin-top:4px}
+.tvurl{font-size:13px;color:var(--text3);word-break:break-all}
+.giveup{display:flex;flex-direction:column;gap:8px}
+/* Abandonner : tout en bas de la page, sans rester collé ; l'action principale (Valider, Suivant…) reste visible en bas de l'écran */
+main>.giveup,main>:has(>.giveup){margin-top:auto;padding-top:12px}
+/* l'action principale : toujours collée en bas de l'écran, sur une bande */
+main>.aq-btn-mixe.btn-full{position:fixed;left:18px;right:18px;bottom:calc(20px + env(safe-area-inset-bottom));width:auto;max-width:524px;margin:0 auto;z-index:4;padding:18px 20px;font-size:17px;font-weight:700}
+body:has(main>.aq-btn-mixe.btn-full)::after{content:'';position:fixed;left:0;right:0;bottom:0;height:calc(98px + env(safe-area-inset-bottom));background:var(--bg2);border-top:1px solid var(--border);z-index:3}
+main:has(>.aq-btn-mixe.btn-full){padding-bottom:calc(130px + env(safe-area-inset-bottom))}
 .tchip{font-size:13px;font-weight:800;padding:4px 10px;border-radius:8px;color:#fff;background:color-mix(in srgb,var(--tc) 45%,transparent);border:1px solid var(--tc)}
 .num{width:28px;height:28px;flex-shrink:0;border-radius:8px;background:rgba(255,255,255,.08);color:var(--text);font-size:15px;font-weight:800;display:flex;align-items:center;justify-content:center}
 .gcard.on .num{background:var(--mixe);color:var(--mixe-strong)}
@@ -68,6 +86,7 @@ main:has(.giveup){padding-bottom:110px}
 .zbar input{flex:1;accent-color:var(--mixe);height:28px}
 .leaflet-control-attribution{font-size:9px!important;line-height:1.4;background:rgba(0,0,0,.3)!important;color:rgba(255,255,255,.45)!important;padding:0 4px!important}
 .pin{width:22px;height:22px;border-radius:50%;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.5);box-sizing:border-box}
+.pts{display:inline-block;margin-right:10px;font-size:14px;font-weight:800;min-width:28px;text-align:center;padding:2px 8px;border-radius:8px;background:#fff;color:#111;vertical-align:middle}
 .gcard.pick{gap:12px;color:var(--text);font-weight:600;line-height:1.4}
 .gcard.good{border-color:#4ade80;background:rgba(74,222,128,.14);color:#4ade80}
 .gcard.good .num{background:#4ade80;color:#0b2e17}
@@ -78,9 +97,11 @@ main:has(.giveup){padding-bottom:110px}
 /* Manche */
 .game-name{font-size:13px;font-weight:800;color:var(--mixe)}
 .q{font-size:21px;font-weight:800;line-height:1.3}
-.qimg{width:100%;max-height:240px;object-fit:cover;border-radius:8px}
-.chrono{font-size:40px;font-weight:800;font-variant-numeric:tabular-nums;text-align:center}
-.chrono.low{color:var(--red)}
+.qimg{width:100%;height:220px;object-fit:cover;border-radius:8px;background:rgba(255,255,255,.04)}
+/* chrono : un bloc avec une icône d'horloge, chiffres à largeur fixe ; rouge sur les 5 dernières secondes */
+.chrono{align-self:center;display:inline-flex;align-items:center;gap:10px;padding:8px 18px 8px 14px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid var(--border2);font-size:30px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1;min-width:110px;justify-content:center}
+.chrono::before{content:'';width:24px;height:24px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='13' r='8'/%3E%3Cpath d='M12 9v4l2.5 2.5M9 2h6'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='13' r='8'/%3E%3Cpath d='M12 9v4l2.5 2.5M9 2h6'/%3E%3C/svg%3E") center/contain no-repeat;opacity:.7}
+.chrono.low{color:var(--red);border-color:var(--red);background:rgba(248,113,113,.1)}
 .big-input{font-size:28px;font-weight:800;text-align:center;padding:16px}
 .unit{font-size:18px;font-weight:700;color:var(--text2)}
 .res{display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:8px;border:1px solid var(--border);font-size:16px;font-weight:700}
@@ -90,6 +111,35 @@ main:has(.giveup){padding-bottom:110px}
 .rmsg.ok{background:rgba(74,222,128,.14);color:#4ade80}
 .intro{display:flex;flex-direction:column;gap:12px;padding:8px 0}
 .intro h2{font-size:28px}
+.lfound{border-color:rgba(74,222,128,.35);background:rgba(74,222,128,.08)}
+.lfound .ok{width:22px;height:22px;flex:none}
+.lsep{display:flex;align-items:center;gap:12px;font-size:13px;font-weight:700;color:var(--text3);margin:4px 0}
+.lsep::before,.lsep::after{content:'';flex:1;height:1px;background:var(--border2)}
+.lrows{display:flex;flex-direction:column;gap:8px}
+.lrow{display:flex;align-items:center;gap:10px;min-height:48px;padding:8px 14px;border-radius:8px;border:1px solid var(--border2);background:var(--bg2);font-size:16px;font-weight:700}
+.lrow.miss{opacity:.4}
+.lrow .lwho{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.lchips{display:flex;flex-wrap:wrap;gap:8px}
+.lchip{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:8px;background:var(--bg2);border:1px solid var(--border2);font-size:15px;font-weight:700}
+.lchip.miss{opacity:.45}
+.lchip i{width:10px;height:10px;border-radius:50%;display:inline-block}
+/* le buzzer : dans le pied de page, à la taille du bouton, en rouge, qui s'enfonce quand on appuie */
+main>.aq-btn-mixe.btn-full.buzzer{background:#ef4444;color:#fff;font-size:20px;font-weight:800;border:none;box-shadow:0 5px 0 #991b1b,0 0 24px rgba(239,68,68,.45);transform:translateY(-3px);transition:transform .06s,box-shadow .06s}
+main>.aq-btn-mixe.btn-full.buzzer:active{transform:translateY(2px);box-shadow:0 0 0 #991b1b,0 0 12px rgba(239,68,68,.35)}
+main>.aq-btn-mixe.btn-full.buzzer:disabled{background:#3f1d1d;color:#fca5a5;box-shadow:none;transform:none;opacity:1}
+.bparts{display:flex;gap:16px}
+.bpart{flex:1;padding:12px 14px;border-radius:8px;border:1px solid var(--tc);background:var(--bg2);font-size:13px;font-weight:700;color:var(--text3)}
+.bpart b{display:block;font-size:17px;color:var(--text3);margin-top:2px}
+.bpart.ok{background:color-mix(in srgb,var(--tc) 18%,transparent)}
+.bpart.ok b{color:var(--text)}
+.btrack{display:flex;align-items:center;gap:16px}
+.btrack img{width:72px;height:72px;border-radius:8px;object-fit:cover;flex:none}
+.bz{text-align:center;font-size:20px;font-weight:800;padding:14px;border-radius:8px;border:1px solid var(--tc,var(--border2));background:var(--bg2)}
+.bz .bzn{color:var(--tc);font-size:24px}
+.bz.me{font-size:24px;border-color:#4ade80;color:#4ade80}
+.mtheme{margin:6px 0 14px;padding:14px 16px;border-radius:8px;border:1px solid var(--border2);background:var(--bg2);font-size:16px;font-weight:600;color:var(--text2)}
+.mtheme .lbl{margin:0 0 4px}
+.mtheme b{display:block;font-size:26px;font-weight:800;color:var(--text);margin-bottom:4px}
 .rule{font-size:17px;font-weight:500;line-height:1.5;color:var(--text2)}
 .answer{font-size:30px;font-weight:800;text-align:center;color:var(--mixe)}
 /* Fenêtres (même DA que les autres jeux) */
@@ -105,6 +155,7 @@ main:has(.giveup){padding-bottom:110px}
 </head>
 <body>
 <div class="top"><div class="t">Le Mixé</div><div class="me" id="me"></div></div>
+<button class="aq-btn aq-btn-mixe sound" id="sound" style="display:none" onclick="unlockSound()">Activer le son</button>
 <main id="main"><div class="muted">Chargement…</div></main>
 
 <div class="modal-backdrop" id="pl-modal" onclick="if(event.target===this)closePlayers()">
@@ -116,12 +167,15 @@ main:has(.giveup){padding-bottom:110px}
 
 <script>
 const code=(new URLSearchParams(location.search).get('code')||'').toUpperCase();
-function setMain(el,h){if(el._h===h)return;el._h=h;el.innerHTML=h;syncBtns(el);}
+function setMain(el,h){if(el._h===h)return;el._h=h;el.innerHTML=h;fillChrono(el);syncBtns(el);}
+function fillChrono(el){const c=el.querySelector('#chrono');if(c&&ST){const l=secondsLeft(ST.s);c.textContent=l;c.classList.toggle('low',l<=5);}}
 // un bouton qui dépend d'un champ (même ligne, ou data-for) reste grisé tant que le champ est vide
 function btnFor(inp){const r=inp.closest('.row');return (r&&r.querySelector('.aq-btn'))||document.querySelector(`[data-for="${inp.id}"]`);}
 function syncBtns(root){root.querySelectorAll('input.field').forEach(i=>{const b=btnFor(i);if(b&&!(b.id==='ans-go'&&Date.now()<lockUntil))b.disabled=!i.value.trim();});}
 document.addEventListener('input',e=>{if(e.target.matches&&e.target.matches('input.field')){const b=btnFor(e.target);if(b&&!(b.id==='ans-go'&&Date.now()<lockUntil))b.disabled=!e.target.value.trim();}});
 let ST=null, myId=null, busy=false, typing=false;
+// aperçu des écrans (mixe-ecrans.html) : l'état vient de la page parente, rien n'est lu ni écrit dans la base
+const PREVIEW=new URLSearchParams(location.search).get('preview');
 const keyTeam=()=>'mixe_team_'+code;
 // identifiant de ce téléphone : une équipe ne se joue que sur un téléphone à la fois
 const DEVICE=localStorage.getItem('mixe_device')||(()=>{const d=Math.random().toString(36).slice(2,10);localStorage.setItem('mixe_device',d);return d;})();
@@ -131,16 +185,20 @@ function myIndex(){return ST?ST.teams.findIndex(t=>t.id===myId):-1;}
 function isHost(){return ST&&ST.s.host_team===myId;}
 
 async function tick(){
-  if(busy)return;
-  if(!code){document.getElementById('main').innerHTML='<div class="muted">Scanne le QR code affiché sur l\'écran pour rejoindre.</div>';return;}
+  if(PREVIEW||busy)return;
+  if(!code){if(!document.getElementById('cn'))renderCreate();return;}
   const st=await loadState(code);
-  if(!st){document.getElementById('main').innerHTML='<div class="muted">Partie introuvable. Vérifie le code sur l\'écran.</div>';return;}
+  if(!st){document.getElementById('main').innerHTML='<div class="muted">Partie introuvable. Vérifie le code.</div>';return;}
   ST=st;
   if(myId==null){const v=localStorage.getItem(keyTeam());if(v)myId=Number(v);}
-  if(myId!=null&&!me()){myId=null;localStorage.removeItem(keyTeam());}
+  if(myId!=null&&(!me()||(me().device&&me().device!==DEVICE))){myId=null;localStorage.removeItem(keyTeam());}
   // fin de manche automatique : toutes les équipes ont répondu, ou le chrono est fini
   const s=ST.s;
   if(s.status==='playing'&&s.phase==='play'&&stepDone(ST)){await revealStep(ST);return tick();}
+  // le zoom : mon buzz arrive à 10 s, on envoie ce qui est écrit (ou rien : erreur) ; sinon filet de sécurité
+  {const b=buzzOf(s);if(b&&b.team===myId&&Date.now()>b.t+buzzMs(s)){await (GAMES[s.steps[s.step].kind].type==='blind'?sendBlind(true):sendFind(true));return;}if(await buzzWatch(ST))return tick();}
+  // toutes les équipes ont appuyé sur « Commencer le chrono » : la manche démarre
+  if(s.status==='playing'&&s.phase==='intro'&&allGo(ST)){await startStep(ST);return tick();}
   render();
 }
 
@@ -179,9 +237,10 @@ function closePlayers(){document.getElementById('pl-modal').classList.remove('sh
 function renderPlayersModal(){const m=document.getElementById('pl-modal');document.getElementById('pl-edit').innerHTML=m.classList.contains('show')?playersHtml(myId,true):'';}
 
 /* ── Programme (équipe qui a créé la partie) ── */
-function prog(){const p=ST.s.program;return p&&Array.isArray(p.games)?p:{games:Object.keys(GAMES).filter(k=>!GAMES[k].off),total:10};}
-async function setProg(p){busy=true;await db.from('mix_sessions').update({program:p}).eq('id',ST.s.id);ST.s.program=p;busy=false;render();}
+function prog(){if(!ST)return draft;const p=ST.s.program;return p&&Array.isArray(p.games)?p:{games:Object.keys(GAMES).filter(k=>!GAMES[k].off),total:10};}
+async function setProg(p){if(!ST){draft=p;renderCreate();return;}busy=true;await db.from('mix_sessions').update({program:p}).eq('id',ST.s.id);ST.s.program=p;busy=false;render();}
 function toggleGame(k){const p=JSON.parse(JSON.stringify(prog()));p.games=p.games.includes(k)?p.games.filter(x=>x!==k):[...p.games,k];setProg(p);}
+function setTv(v){const p={...prog(),tv:v};setProg(p);}
 function stepTotal(d){const p={...prog()};p.total=Math.max(1,Math.min(60,(p.total||10)+d));setProg(p);}
 function programHtml(edit){
   const p=prog();
@@ -189,7 +248,9 @@ function programHtml(edit){
       ?`<button class="gcard ${p.games.includes(k)?'on':''}" onclick="toggleGame('${k}')">${esc(g.name)}</button>`
       :`<div class="gcard ${p.games.includes(k)?'on':''}">${esc(g.name)}</div>`).join('')}</div>`;
   return `<div class="card"><div class="lbl" style="margin:0">Manches</div>${edit?`<div class="stepper"><button onclick="stepTotal(-5)" ${p.total<=1?'disabled':''}>-5</button><button onclick="stepTotal(-1)" ${p.total<=1?'disabled':''}>-1</button><span>${p.total}</span><button onclick="stepTotal(1)">+1</button><button onclick="stepTotal(5)">+5</button></div>`:`<div class="total">${p.total}</div>`}
-    <div class="lbl" style="margin:0">Programme</div>${rows}</div>`;
+    <div class="lbl" style="margin:0">Programme</div>${rows}
+    <div class="lbl" style="margin:0">Télé</div><div class="games">${[[true,'Avec télé'],[false,'Sans télé']].map(([v,l])=>edit?`<button class="gcard ${(p.tv!==false)===v?'on':''}" onclick="setTv(${v})">${l}</button>`:`<div class="gcard ${(p.tv!==false)===v?'on':''}">${l}</div>`).join('')}</div>
+    ${ST&&p.tv!==false?`<div class="tvurl">${esc(location.origin+location.pathname.replace(/[^/]*$/,''))}mixe-tv.html?code=${esc(code)}</div>`:''}</div>`;
 }
 
 /* ── Étapes ── */
@@ -198,8 +259,9 @@ async function setReady(v,tid=myId){busy=true;await db.from('mix_teams').update(
 async function launch(){
   busy=true;
   const p=prog();const steps=await buildSteps(p);
+  if(ST.teams.length<2){busy=false;return;}
   if(!steps.length){busy=false;alert('Le programme est vide');return;}
-  await db.from('mix_sessions').update({status:'playing',steps,step:0,phase:'intro',result:null,ends_at:null}).eq('id',ST.s.id).eq('status','players');
+  await db.from('mix_sessions').update({status:'playing',steps,step:0,phase:'intro',result:null,ends_at:null}).eq('id',ST.s.id).in('status',['lobby','players']);
   busy=false;tick();
 }
 // vrai ou faux : toucher une proposition la sélectionne, « Valider » l'envoie (définitif)
@@ -221,13 +283,27 @@ async function sendAnswer(){
 /* Le Mixed : on tape un nom, le téléphone cherche parmi les sons encore ouverts */
 let raceMsg=null,lockUntil=0;
 // mauvaise réponse : la saisie est bloquée 5 s, pour ne pas tenter tous les noms au hasard
-function lockTick(){const e=document.getElementById('ans'),b=document.getElementById('ans-go');if(!e||!b)return;const l=Math.ceil((lockUntil-Date.now())/1000);if(l>0){e.disabled=true;b.disabled=true;b.textContent=l+' s';setTimeout(lockTick,200);}else{e.disabled=false;b.textContent='Valider';b.disabled=!e.value.trim();e.focus();}}
+// le décompte s'affiche dans le champ et sur le bouton (« Réessayez dans 5 s »)
+function lockTick(){const e=document.getElementById('ans'),b=document.getElementById('ans-go');if(!e||!b)return;const l=Math.ceil((lockUntil-Date.now())/1000);
+  if(e.dataset.ph==null)e.dataset.ph=e.placeholder;
+  if(l>0){e.disabled=true;e.value='';e.placeholder='Réessayez dans '+l+' s';e.classList.add('locked');b.disabled=true;b.textContent='Réessayez dans '+l+' s';setTimeout(lockTick,200);}
+  else{e.disabled=false;e.placeholder=e.dataset.ph;e.classList.remove('locked');b.textContent='Valider';b.disabled=!e.value.trim();e.focus();}}
 async function sendGuess(){
   if(Date.now()<lockUntil)return;
   const e=document.getElementById('ans'),v=e.value.trim();if(!v)return;
   const step=ST.s.steps[ST.s.step],own=raceOwners(ST.answers),mine=ST.answers.find(a=>a.team_id===myId);
   const myFound=new Set(((mine&&mine.answer&&mine.answer.found)||[]).map(f=>f.id));
-  const tr=findTrack(v,step.item.tracks);
+  const g=guessTrack(v,step.item.tracks),tr=g&&g.tr;
+  // il faut le titre et l'artiste : une moitié trouvée est gardée, le son compte quand les deux y sont
+  let part=null;
+  if(tr&&g.part!=='all'&&!myFound.has(tr.id)){const parts=(mine&&mine.answer&&mine.answer.part)||{},cur=new Set(parts[tr.id]||[]);
+    if(cur.has(g.part)){raceMsg={ok:false,t:'Déjà trouvé : '+(g.part==='title'?'le titre':'l\'artiste')};e.value='';e.focus();renderRace();return;}
+    cur.add(g.part);part={...parts,[tr.id]:[...cur]};
+    if(!(cur.has('title')&&cur.has('artist'))&&!(own[tr.id]&&Date.now()-own[tr.id].t>RACE_GRACE)&&ST.s.phase==='play'){
+      busy=true;await db.from('mix_answers').upsert({session_id:ST.s.id,team_id:myId,step:ST.s.step,answer:{...((mine&&mine.answer)||{}),part}},{onConflict:'session_id,team_id,step'});busy=false;
+      raceMsg={ok:true,t:g.part==='title'?'Titre trouvé : '+tr.title+', il manque l\'artiste':'Artiste trouvé : '+tr.artist+', il manque le titre'};
+      e.value='';e.focus();renderRace();tick();return;}
+  }
   if(ST.s.phase!=='play'||Date.now()>=new Date(ST.s.ends_at).getTime()){raceMsg={ok:false,t:'Temps écoulé'};}
   else if(!tr){raceMsg={ok:false,t:'Pas trouvé : '+v};lockUntil=Date.now()+5000;}
   else if(myFound.has(tr.id)){raceMsg={ok:false,t:'Déjà trouvé : '+labelTrack(tr)};}
@@ -235,7 +311,7 @@ async function sendGuess(){
   else{
     busy=true;
     const found=[...((mine&&mine.answer&&mine.answer.found)||[]),{id:tr.id,t:Date.now()}];
-    await db.from('mix_answers').upsert({session_id:ST.s.id,team_id:myId,step:ST.s.step,answer:{...((mine&&mine.answer)||{}),found}},{onConflict:'session_id,team_id,step'});
+    await db.from('mix_answers').upsert({session_id:ST.s.id,team_id:myId,step:ST.s.step,answer:{...((mine&&mine.answer)||{}),...(part?{part}:{}),found}},{onConflict:'session_id,team_id,step'});
     busy=false;raceMsg={ok:true,t:'Trouvé : '+labelTrack(tr)+(own[tr.id]?' (+1)':' (+2)')};
   }
   e.value='';e.focus();renderRace();lockTick();tick();
@@ -252,14 +328,48 @@ function renderRace(){
 /* Le zoom : on tape ce que montre l'image ; mauvaise réponse = saisie bloquée 5 s */
 let findMsg='',findStep=-1;
 function setFindMsg(h){findMsg=h;findStep=ST.s.step;const m=document.getElementById('find-msg');if(m)m.innerHTML=h;}
-async function sendFind(){
-  if(Date.now()<lockUntil)return;
-  const e=document.getElementById('ans'),v=e.value.trim();if(!v)return;
-  const step=ST.s.steps[ST.s.step];
-  if(ST.s.phase!=='play'||Date.now()>=new Date(ST.s.ends_at).getTime()){setFindMsg('<div class="rmsg">Temps écoulé</div>');return;}
-  if(!zoomMatch(v,step.item)){setFindMsg(`<div class="rmsg">Pas trouvé : ${esc(v)}</div>`);lockUntil=Date.now()+5000;e.value='';lockTick();return;}
-  busy=true;typing=false;
-  await db.from('mix_answers').upsert({session_id:ST.s.id,team_id:myId,step:ST.s.step,answer:{...(myAns()||{}),v:step.item.answer,t:Date.now()}},{onConflict:'session_id,team_id,step'});
+// La liste : chaque bonne réponse s'ajoute à la liste de l'équipe ; le champ reste ouvert
+let listMsg='',listStep=-1;
+async function sendList(){
+  const e=document.getElementById('ans'),v=e?e.value.trim():'';if(!v||busy)return;
+  const step=ST.s.steps[ST.s.step],idx=listMatch(v,step.item),cur=((myAns()||{}).list)||[];
+  if(idx<0)listMsg=`<div class="rmsg">Pas dans la liste : ${esc(v)}</div>`;
+  else if(cur.includes(idx))listMsg=`<div class="rmsg">Déjà trouvé : ${esc(step.item.items[idx][0])}</div>`;
+  else{busy=true;const list=[...cur,idx];
+    await db.from('mix_answers').upsert({session_id:ST.s.id,team_id:myId,step:ST.s.step,answer:{...(myAns()||{}),list}},{onConflict:'session_id,team_id,step'});
+    const a=ST.answers.find(x=>x.team_id===myId);if(a)a.answer={...a.answer,list};else ST.answers.push({team_id:myId,answer:{list}});
+    listMsg=`<div class="rmsg ok">Trouvé : ${esc(step.item.items[idx][0])}</div>`;busy=false;}
+  listStep=ST.s.step;e.value='';render(true);const n=document.getElementById('ans');if(n)n.focus();
+}
+// le buzzer (zoom, blind test) : Buzzer, ou « À vous ! » avec le champ, ou l'équipe qui a buzzé, ou bloqué
+function buzzBlock(s,mine,send){const b=buzzOf(s),lock=(mine&&mine.answer&&mine.answer.lock)||0,msg=`<div id="find-msg">${findStep===s.step?findMsg:''}</div>`;
+  if(b&&b.team===myId)return `<div class="bz me">À vous ! <span data-until="${b.t+buzzMs(s)}"></span></div><div class="row"><input class="field" id="ans" placeholder="Votre réponse" autocomplete="off" onfocus="typing=true" onblur="typing=false" onkeydown="if(event.key==='Enter')${send}()"></div><button class="aq-btn aq-btn-mixe btn-full" id="ans-go" data-for="ans" onclick="${send}()">Valider</button>`;
+  if(b){const bt=teamById(b.team);return msg+`<div class="bz" style="--tc:${teamColor(ST.teams.indexOf(bt))}"><div class="bzn">${esc(bt?bt.name:'')}</div>Buzz</div><button class="aq-btn aq-btn-mixe btn-full buzzer" disabled>Buzzer</button>${giveHtml()}`;}
+  if(Date.now()<lock)return msg+`<button class="aq-btn aq-btn-mixe btn-full buzzer" disabled>Bloqué <span data-until="${lock}"></span></button>${giveHtml()}`;
+  return msg+`<button class="aq-btn aq-btn-mixe btn-full buzzer" onclick="buzz()">Buzzer</button>${giveHtml()}`;}
+// le blind test : ce qui est tapé peut trouver le titre, l'artiste, ou les deux
+async function sendBlind(timeout){
+  const b=buzzOf(ST.s);if(!b||b.team!==myId||busy)return;
+  const e=document.getElementById('ans'),v=e?e.value.trim():'';if(!v&&!timeout)return;
+  const it=ST.s.steps[ST.s.step].item,gain=v?blindMatch(v,it,blindGot(ST.answers)):[];
+  busy=true;typing=false;if(e)e.blur();
+  if(gain.length){const t=Date.now(),parts={...((myAns()||{}).parts||{})};gain.forEach(p=>parts[p]=t);
+    await db.from('mix_answers').upsert({session_id:ST.s.id,team_id:myId,step:ST.s.step,answer:{...(myAns()||{}),parts}},{onConflict:'session_id,team_id,step'});
+    setFindMsg(`<div class="rmsg ok">${esc(gain.map(p=>it.partNames[p]).join(' et '))} : trouvé !</div>`);}
+  else setFindMsg(`<div class="rmsg">${v?'Pas trouvé : '+esc(v):'Temps écoulé'}</div>`);
+  await buzzEnd(ST,gain.length>0);
+  busy=false;tick();
+}
+// le zoom : buzzer, puis 10 s pour écrire ; une erreur (ou rien d'écrit) bloque l'équipe 10 s
+async function buzz(){if(busy)return;busy=true;setFindMsg('');const ok=await buzzStart(ST,myId);busy=false;await tick();if(ok){const e=document.getElementById('ans');if(e)e.focus();}}
+async function sendFind(timeout){
+  const b=buzzOf(ST.s);if(!b||b.team!==myId||busy)return;
+  const e=document.getElementById('ans'),v=e?e.value.trim():'';if(!v&&!timeout)return;
+  const step=ST.s.steps[ST.s.step],ok=!!v&&zoomMatch(v,step.item);
+  busy=true;typing=false;if(e)e.blur();
+  if(ok)await db.from('mix_answers').upsert({session_id:ST.s.id,team_id:myId,step:ST.s.step,answer:{...(myAns()||{}),v:step.item.answer,t:Date.now()}},{onConflict:'session_id,team_id,step'});
+  else setFindMsg(`<div class="rmsg">${v?'Pas trouvé : '+esc(v):'Temps écoulé'}</div>`);
+  await buzzEnd(ST,ok);
   busy=false;tick();
 }
 /* La carte : un toucher place le point, « Valider » l'envoie ; à la fin du chrono, le point placé est envoyé */
@@ -294,7 +404,7 @@ async function giveUp(v){
   await db.from('mix_answers').upsert({session_id:ST.s.id,team_id:myId,step:ST.s.step,answer:{...(myAns()||{}),giveup:v}},{onConflict:'session_id,team_id,step'});
   busy=false;tick();
 }
-async function goStart(){busy=true;await startStep(ST);busy=false;tick();}
+async function goStart(){busy=true;await setGo(ST,myId);busy=false;tick();}
 async function goNext(){busy=true;await nextStep(ST);busy=false;tick();}
 
 /* ── Affichage ── */
@@ -309,28 +419,22 @@ function render(force){
     const i=ST.teams.indexOf(x),mine=x.id===myId,ed=canEdit(x),edit=ed&&!(withReady&&x.ready);
     const tag=withReady?`<span class="tag ${x.ready?'ok':''}">${x.ready?'Validé':'En attente'}</span>`:'';
     const del=!withReady&&!mine&&ed?`<button class="del" onclick="removeTeam(${x.id})">✕</button>`:'';
-    const body=edit?playersHtml(x.id)
-      :`<div class="pl">${(x.members||[]).length?esc(x.members.join(', ')):'Aucun joueur'}</div>`;
+    const body='';
     const action=ed&&withReady?(x.ready?`<button class="aq-btn aq-btn-ghost btn-full" onclick="setReady(false,${x.id})">Modifier</button>`
       :`<button class="aq-btn aq-btn-mixe btn-full" onclick="setReady(true,${x.id})" ${(x.members||[]).length?'':'disabled'}>Valider ${mine?'nos':'les'} joueurs</button>`):'';
     return `<div class="tcard" style="--tc:${teamColor(i)}"><div class="hd"><span class="nm">${esc(x.name)}${mine?' (vous)':''}</span>${tag}${del}</div>${body}${action}</div>`;}).join('')}</div>`;
 
-  if(t&&t.device&&t.device!==DEVICE){
-    setMain(main,`<h2>${esc(t.name)} joue sur un autre téléphone</h2><button class="aq-btn aq-btn-mixe btn-full" onclick="pickTeam(${t.id})">Reprendre ici</button>`);
-    return;
-  }
   if(!t){
     // reprendre une équipe déjà créée (lien perdu, autre téléphone), possible à tout moment
-    const resume=ST.teams.length?`<div><div class="lbl">Reprendre une équipe</div><div class="list">${ST.teams.map((x,i)=>`<button class="tcard pick" style="--tc:${teamColor(i)}" onclick="pickTeam(${x.id})"><div class="hd"><span class="nm">${esc(x.name)}</span></div><div class="pl">${(x.members||[]).length?esc(x.members.join(', ')):'Aucun joueur'}</div></button>`).join('')}</div></div>`:'';
-    setMain(main,s.status==='lobby'?`<h2>Rejoindre la partie</h2><div><div class="lbl">Nom de l'équipe</div><input class="field" id="tn" placeholder="Les Bleus" onfocus="typing=true" onblur="typing=false" onkeydown="if(event.key==='Enter')addTeam()"></div><button class="aq-btn aq-btn-mixe btn-full" data-for="tn" onclick="addTeam()">Ajouter une équipe</button>${resume}`
+    const resume=ST.teams.length?`<div><div class="lbl">Prendre une équipe</div><div class="list">${ST.teams.map((x,i)=>`<button class="tcard pick" style="--tc:${teamColor(i)}" onclick="pickTeam(${x.id})"><div class="hd"><span class="nm">${esc(x.name)}</span></div></button>`).join('')}</div></div>`:'';
+    setMain(main,s.status==='lobby'?`<h2>Rejoindre la partie</h2>${resume}<div><div class="lbl">${ST.teams.length?'Ou créer une équipe':'Créer une équipe'}</div><input class="field" id="tn" placeholder="Les Rouges" onfocus="typing=true" onblur="typing=false" onkeydown="if(event.key==='Enter')addTeam()"></div><button class="aq-btn aq-btn-mixe btn-full" data-for="tn" onclick="addTeam()">Créer l'équipe</button>`
       :`<h2>La partie a déjà commencé</h2>${resume}`);
     return;
   }
-  if(s.status==='lobby'){
-    setMain(main,`<h2>Équipes</h2>${teamsList(false)}
-      ${isHost()?`<div class="row"><input class="field" id="ot" placeholder="Autre équipe" onfocus="typing=true" onblur="typing=false" onkeydown="if(event.key==='Enter')addOtherTeam()"><button class="aq-btn aq-btn-mixe" onclick="addOtherTeam()">Ajouter</button></div>`:''}
+  if(s.status==='lobby'||s.status==='players'){
+    setMain(main,`${inviteHtml()}<h2>Équipes</h2>${teamsList(false)}
       ${programHtml(isHost())}
-      <button class="aq-btn aq-btn-mixe btn-full" onclick="validateTeams()" ${ST.teams.length<2?'disabled':''}>${ST.teams.length<2?'En attente d\'une autre équipe':'Valider les équipes'}</button>`);
+      ${isHost()?`<button class="aq-btn aq-btn-mixe btn-full" onclick="launch()" ${ST.teams.length<2?'disabled':''}>${ST.teams.length<2?'En attente d\'une autre équipe':'Lancer la partie'}</button>`:`<button class="aq-btn aq-btn-mixe btn-full" disabled>En attente du lancement</button>`}`);
     return;
   }
   if(s.status==='players'){
@@ -348,19 +452,21 @@ function render(force){
   // partie en cours
   const step=s.steps[s.step],g=GAMES[step.kind],mine=ST.answers.find(a=>a.team_id===myId);
   if(s.phase==='intro'){
-    setMain(main,`<div class="intro"><div class="game-name">Manche ${s.step+1} / ${s.steps.length}</div><h2>${esc(g.name)}</h2><div class="rule">${esc(g.rule||'')}</div></div><button class="aq-btn aq-btn-mixe btn-full" onclick="goStart()">Commencer</button>`);
+    setMain(main,`<div class="intro"><div class="game-name">Manche ${s.step+1} / ${s.steps.length}</div><h2>${esc(g.name)}</h2>${g.type==='race'&&step.item.theme?`<div class="mtheme"><div class="lbl">Thème</div><b>${esc(step.item.theme)}</b><div>${step.item.tracks.length} musiques${step.item.find?' · trouvez '+esc(step.item.find):''}</div></div>`:g.type==='blind'?`<div class="mtheme"><div class="lbl">Thème</div><b>${esc(step.item.theme)}</b><div>Trouvez ${esc(step.item.find)}</div></div>`:''}<div class="rule">${esc(g.rule||'')}</div></div>${(()=>{const n=goCount(ST),N=ST.teams.length,a=mine&&mine.answer&&mine.answer.go;
+      return `<button class="aq-btn aq-btn-mixe btn-full go" onclick="goStart()" ${a?'disabled':''}><span>${a?'En attente des autres équipes':'Commencer le chrono'}</span><span class="cnt">${n} / ${N}</span></button>`;})()}`);
     return;
   }
-  const head=`<div class="row" style="justify-content:space-between"><span class="game-name">${esc(g.name)} · ${s.step+1} / ${s.steps.length}</span><button class="aq-btn aq-btn-ghost aq-btn-sm" onclick="openPlayers()">Joueurs</button></div>
+  const head=`<div class="row" style="justify-content:space-between"><span class="game-name">${esc(g.name)} · ${s.step+1} / ${s.steps.length}</span></div>
     ${step.item.image?`<img class="qimg" src="${esc(step.item.image)}" onerror="this.remove()" alt="">`:''}<div class="q">${esc(step.item.q)}</div>`;
   if(s.phase==='question'){
-    setMain(main,(g.type==='race'?`<span class="game-name">${esc(g.name)} · ${s.step+1} / ${s.steps.length}</span><div class="q">${esc(step.item.theme)}</div>`:head)+`<button class="aq-btn aq-btn-mixe btn-full" onclick="goStart()">Lancer le chrono</button>`);
+    // avant le chrono : rien de la question, juste le bouton
+    setMain(main,`<span class="game-name">${esc(g.name)} · ${s.step+1} / ${s.steps.length}</span><button class="aq-btn aq-btn-mixe btn-full" onclick="goStart()">Commencer le chrono</button>`);
     return;
   }
   if(g.type==='race'){
     if(s.phase==='play'){
       main.dataset.step=String(s.step);raceMsg=null;
-      setMain(main,head+`<div class="chrono" id="chrono"></div><div class="row"><input class="field" id="ans" placeholder="Titre, artiste, film…" autocomplete="off" onfocus="typing=true" onblur="typing=false" onkeydown="if(event.key==='Enter')sendGuess()"><button class="aq-btn aq-btn-mixe" id="ans-go" onclick="sendGuess()">Valider</button></div><div id="race-msg"></div><div class="list" id="race-list"></div><div id="race-give"></div>`);
+      setMain(main,head+`<div class="chrono" id="chrono"></div><div class="row"><input class="field" id="ans" placeholder="Titre, artiste, film…" autocomplete="off" onfocus="typing=true" onblur="typing=false" onkeydown="if(event.key==='Enter')sendGuess()"></div><div id="race-msg"></div><div class="list" id="race-list"></div><button class="aq-btn aq-btn-mixe btn-full" id="ans-go" data-for="ans" onclick="sendGuess()">Valider</button><div id="race-give"></div>`);
       renderRace();return;
     }
     main.dataset.step='';
@@ -370,18 +476,44 @@ function render(force){
       <button class="aq-btn aq-btn-mixe btn-full" onclick="goNext()">${s.step+1>=s.steps.length?'Voir le classement':'Suivant'}</button>`);
     return;
   }
+  if(g.type==='list'&&s.phase==='play'){
+    const cur=((mine&&mine.answer&&mine.answer.list)||[]),all=cur.length>=step.item.items.length;
+    setMain(main,head+`<div class="chrono" id="chrono"></div>`+(all?`<div class="card" style="text-align:center"><div class="answer">Tout trouvé !</div><div class="muted">En attente des autres équipes…</div></div>`
+      :`<div class="row"><input class="field" id="ans" placeholder="Votre réponse" autocomplete="off" onfocus="typing=true" onblur="typing=false" onkeydown="if(event.key==='Enter')sendList()"></div><div>${listStep===s.step?listMsg:''}</div><button class="aq-btn aq-btn-mixe btn-full" id="ans-go" data-for="ans" onclick="sendList()">Valider</button>`)
+      +`<div class="lbl" style="margin:0">Trouvés : ${cur.length} / ${step.item.items.length}</div><div class="list">${[...cur].reverse().map(i=>`<div class="res lfound"><svg class="ok" viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="#4ade80"/><path d="M7 12.5l3.2 3.2L17 9" fill="none" stroke="#0b1f12" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>${esc(step.item.items[i][0])}</span></div>`).join('')}</div>${all?'':giveHtml()}`);
+    return;
+  }
+  if(g.type==='list'){
+    const r=s.result||{answers:{}},cnt=id=>(((r.answers||{})[id]||{}).list||[]),order=[...ST.teams].sort((a,b)=>cnt(b.id).length-cnt(a.id).length),win=new Set(r.winners||[]);
+    setMain(main,head+`<div class="list">${order.map(x=>`<div class="res ${win.has(x.id)?'win':''}" style="--tc:${teamColor(ST.teams.indexOf(x))}"><span>${esc(x.name)}</span><span class="v">${win.has(x.id)?'<span class="pts">+1</span>':''}${cnt(x.id).length} / ${step.item.items.length}</span></div>`).join('')}</div>
+      <div class="lsep">Réponses</div><div class="lrows">${step.item.items.map((it,i)=>{const who=ST.teams.filter(t=>cnt(t.id).includes(i));return `<div class="lrow ${who.length?'':'miss'}"><span class="lt">${esc(it[0])}</span><span class="lwho">${who.map(t=>`<span class="tchip" style="--tc:${teamColor(ST.teams.indexOf(t))}">${esc(t.name)}</span>`).join('')}</span></div>`;}).join('')}</div>
+      <button class="aq-btn aq-btn-mixe btn-full" onclick="goNext()">${s.step+1>=s.steps.length?'Voir le classement':'Suivant'}</button>`);
+    return;
+  }
+  if(g.type==='blind'&&s.phase==='play'){
+    const it=step.item,got=blindGot(ST.answers);
+    const parts=`<div class="bparts">${it.parts.map(p=>{const o=got[p],t=o&&teamById(o.team);return `<div class="bpart ${t?'ok':''}" style="--tc:${t?teamColor(ST.teams.indexOf(t)):'var(--border2)'}"><span>${esc(it.partNames[p])}</span><b>${t?esc(t.name):'À trouver'}</b></div>`;}).join('')}</div>`;
+    setMain(main,head+`<div class="chrono" id="chrono"></div>`+parts+buzzBlock(s,mine,'sendBlind'));
+    return;
+  }
+  if(g.type==='blind'){
+    const it=step.item,tr=it.track,r=s.result||{got:{},points:{}},w=it.parts[0]==='work'&&tr.work,order=[...ST.teams].sort((a,b)=>((r.points||{})[b.id]||0)-((r.points||{})[a.id]||0));
+    setMain(main,head+`<div class="card btrack">${tr.cover?`<img src="${esc(tr.cover)}" onerror="this.remove()" alt="">`:''}<div><div class="answer">${esc(w?tr.work:tr.title)}</div><div class="muted">${esc(w?tr.title:tr.artist)}</div></div></div>
+      <div class="list">${order.map(x=>{const p=(r.points||{})[x.id],got=it.parts.filter(k=>r.got&&r.got[k]&&r.got[k].team===x.id).map(k=>it.partNames[k]);return `<div class="res ${p?'win':''}" style="--tc:${teamColor(ST.teams.indexOf(x))}"><span>${esc(x.name)}</span><span class="v">${p?`<span class="pts">+${p}</span>`:''}${got.length?esc(got.join(', ')):'Rien'}</span></div>`;}).join('')}</div>`+`<button class="aq-btn aq-btn-mixe btn-full" onclick="goNext()">${s.step+1>=s.steps.length?'Voir le classement':'Suivant'}</button>`);
+    return;
+  }
   if(g.type==='find'&&s.phase==='play'){
-    const found=mine&&mine.answer&&mine.answer.v!=null;
-    setMain(main,head+`<div class="chrono" id="chrono"></div>`+(found
+    const found=mine&&mine.answer&&mine.answer.v!=null,it=step.item;
+    const zimg=noTv()?`<div class="zoom"><img id="zimg" src="${esc(it.zoom)}" alt="" style="transform-origin:${it.fx}% ${it.fy}%;transform:scale(${ZOOM_MAX})"></div>`:'';
+    setMain(main,head+`<div class="chrono" id="chrono"></div>`+zimg+(found
       ?`<div class="card" style="text-align:center"><div class="muted">Trouvé</div><div class="answer">${esc(step.item.answer)}</div><div class="muted">En attente des autres équipes…</div></div>`
-      :`<div class="row"><input class="field" id="ans" placeholder="Votre réponse" autocomplete="off" onfocus="typing=true" onblur="typing=false" onkeydown="if(event.key==='Enter')sendFind()"><button class="aq-btn aq-btn-mixe" id="ans-go" data-for="ans" onclick="sendFind()">Valider</button></div><div id="find-msg">${findStep===s.step?findMsg:''}</div>${giveHtml()}`));
-    if(!found&&Date.now()<lockUntil)lockTick();
+      :buzzBlock(s,mine,'sendFind')));
     return;
   }
   if(g.type==='find'){
     const r=s.result||{answers:{},points:{}},order=[...ST.teams].sort((a,b)=>((r.points||{})[b.id]||0)-((r.points||{})[a.id]||0));
     setMain(main,head+`<img class="qimg" src="${esc(step.item.zoom)}" onerror="this.remove()" alt=""><div class="card" style="text-align:center"><div class="muted">Bonne réponse</div><div class="answer">${esc(step.item.answer)}</div></div>
-      <div class="list">${order.map(x=>{const p=(r.points||{})[x.id];return `<div class="res ${p?'win':''}" style="--tc:${teamColor(ST.teams.indexOf(x))}"><span>${esc(x.name)}${p?' +'+p:''}</span><span class="v">${p?'Trouvé':esc(answerText(step,r.answers[x.id]))}</span></div>`;}).join('')}</div>
+      <div class="list">${order.map(x=>{const p=(r.points||{})[x.id];return `<div class="res ${p?'win':''}" style="--tc:${teamColor(ST.teams.indexOf(x))}"><span>${esc(x.name)}</span><span class="v">${p?`<span class="pts">+${p}</span>`:''}${p?'Trouvé':esc(answerText(step,r.answers[x.id]))}</span></div>`;}).join('')}</div>
       <button class="aq-btn aq-btn-mixe btn-full" onclick="goNext()">${s.step+1>=s.steps.length?'Voir le classement':'Suivant'}</button>`);
     return;
   }
@@ -398,9 +530,9 @@ function render(force){
   }
   if(s.phase==='play'){
     const left=secondsLeft(s);
-    setMain(main,head+`<div class="chrono ${left<=5?'low':''}" id="chrono"></div>`+(mine&&mine.answer&&mine.answer.v!=null
+    setMain(main,head+`<div class="chrono" id="chrono"></div>`+(mine&&mine.answer&&mine.answer.v!=null
       ?`<div class="card" style="text-align:center"><div class="muted">Votre réponse</div><div class="answer">${esc(answerText(step,mine.answer))}</div><div class="muted">En attente des autres équipes…</div></div>`
-      :`<div class="row"><input class="field big-input" id="ans" inputmode="${step.item.year?'numeric':'decimal'}" placeholder="${step.item.year?'Année':'Votre réponse'}" ${step.item.year?'maxlength="4" oninput="this.value=this.value.replace(/\\D/g,\'\').slice(0,4)" ':''}onfocus="typing=true" onblur="typing=false" onkeydown="if(event.key==='Enter')sendAnswer()">${step.item.unit?`<span class="unit">${esc(step.item.unit)}</span>`:''}</div><button class="aq-btn aq-btn-mixe btn-full" onclick="sendAnswer()">Valider</button>${giveHtml()}`));
+      :`<div class="row"><input class="field big-input" id="ans" inputmode="${step.item.year?'numeric':'decimal'}" placeholder="${step.item.year?'Année':'Votre réponse'}" ${step.item.year?'maxlength="4" oninput="this.value=this.value.replace(/\\D/g,\'\').slice(0,4)" ':''}onfocus="typing=true" onblur="typing=false" onkeydown="if(event.key==='Enter')sendAnswer()">${step.item.unit?`<span class="unit">${esc(step.item.unit)}</span>`:''}</div><button class="aq-btn aq-btn-mixe btn-full" data-for="ans" onclick="sendAnswer()">Valider</button>${giveHtml()}`));
     return;
   }
   const r=s.result||{answers:{},winners:[]};
@@ -408,12 +540,13 @@ function render(force){
   if(step.item.choices){
     // la bonne réponse en vert ; la réponse de l'équipe, si elle est fausse, reste visible en rouge
     const myV=r.answers[myId]?r.answers[myId].v:null;
-    setMain(main,head+`<div class="games">${step.item.choices.map((c,ci)=>{return `<div class="gcard pick ${ci===step.item.answer?'good':ci===myV?'bad':'dim'}"><div class="row" style="gap:12px;align-items:center;flex:1;min-width:0"><span class="num">${ci+1}</span><span>${esc(c)}</span></div></div>`;}).join('')}</div>
+    setMain(main,head+`<div class="games">${step.item.choices.map((c,ci)=>{const who=noTv()?ST.teams.filter(x=>r.answers[x.id]&&r.answers[x.id].v===ci):[];
+      return `<div class="gcard pick ${ci===step.item.answer?'good':ci===myV?'bad':'dim'}"><div class="row" style="gap:12px;align-items:center;flex:1;min-width:0"><span class="num">${ci+1}</span><span>${esc(c)}</span></div>${who.length?`<div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex-shrink:0">${who.map(x=>`<span class="tchip" style="--tc:${teamColor(ST.teams.indexOf(x))}">${esc(x.name)}</span>`).join('')}</div>`:''}</div>`;}).join('')}</div>
       <button class="aq-btn aq-btn-mixe btn-full" onclick="goNext()">${s.step+1>=s.steps.length?'Voir le classement':'Suivant'}</button>`);
     return;
   }
   setMain(main,head+(step.item.map?'<div class="lmap sm" id="rmap"></div>':'')+`<div class="card" style="text-align:center"><div class="muted">Bonne réponse</div><div class="answer">${esc(correctText(step))}</div></div>
-    <div class="list">${ST.teams.map((x,i)=>`<div class="res ${r.winners.includes(x.id)?'win':''}" style="--tc:${teamColor(i)}"><span>${esc(x.name)}${r.winners.includes(x.id)?' +1':''}</span><span class="v">${esc(answerText(step,r.answers[x.id]))}</span></div>`).join('')}</div>
+    <div class="list">${ST.teams.map((x,i)=>`<div class="res ${r.winners.includes(x.id)?'win':''}" style="--tc:${teamColor(i)}"><span>${esc(x.name)}</span><span class="v">${r.winners.includes(x.id)?'<span class="pts">+1</span>':''}${esc(answerText(step,r.answers[x.id]))}</span></div>`).join('')}</div>
     <button class="aq-btn aq-btn-mixe btn-full" onclick="goNext()">${s.step+1>=s.steps.length?'Voir le classement':'Suivant'}</button>`);
   if(step.item.map)revealMap('rmap',step.item,r.answers,ST.teams);
 }
@@ -423,8 +556,41 @@ let autoSent=-1;
 setInterval(()=>{const s=ST&&ST.s;if(!s||s.phase!=='play'||pickStep!==s.step||pickSel==null||autoSent===s.step)return;
   const mine=myAns();if(mine&&mine.v!=null)return;
   if(new Date(s.ends_at).getTime()-Date.now()<=700){autoSent=s.step;sendPick(pickSel);}},100);
-setInterval(()=>{const e=document.getElementById('chrono');if(!e||!ST)return;const l=secondsLeft(ST.s);e.textContent=l;e.classList.toggle('low',l<=5);if(l===0&&ST.s.phase==='play')tick();},250);
-tick();setInterval(tick,1500);
+// partie sans télé : les sons du Mixed sortent du téléphone de l'équipe qui a créé la partie
+// sans télé : le QR code et le code de la partie s'affichent sur les téléphones pour que les autres équipes rejoignent
+function inviteHtml(){const url=location.origin+location.pathname+'?code='+code;let svg='';
+  try{const q=qrcode(0,'M');q.addData(url);q.make();svg=q.createSvgTag({cellSize:4,margin:0,scalable:true});}catch(e){}
+  return `<div class="invite">${svg?`<div class="box">${svg}</div>`:''}<div class="code">Code de la partie<b>${esc(code)}</b></div></div>`;}
+function joinCode(){const v=(document.getElementById('jc').value||'').trim().toUpperCase();if(v.length<4)return;location.href='mixe.html?code='+encodeURIComponent(v);}
+/* ── Créer une partie : le maître du jeu donne le nom de son équipe et règle les manches ── */
+let draft={name:'',games:Object.keys(GAMES).filter(k=>!GAMES[k].off),total:10,tv:!matchMedia('(pointer:coarse) and (max-width:900px)').matches};
+function genCode(){const a='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<4;i++)s+=a[Math.floor(Math.random()*a.length)];return s;}
+function renderCreate(){const main=document.getElementById('main');main._h=null;
+  main.innerHTML=`<h2>Créer une partie</h2><div><div class="lbl">Nom de votre équipe</div><input class="field" id="cn" value="${esc(draft.name)}" placeholder="Les Bleus" autocomplete="off" oninput="draft.name=this.value;syncCreate()"></div>
+    ${programHtml(true)}
+    <div><div class="lbl">Rejoindre une partie</div><div class="row"><input class="field" id="jc" placeholder="Code" maxlength="4" autocapitalize="characters" autocomplete="off" onkeydown="if(event.key==='Enter')joinCode()"><button class="aq-btn aq-btn-ghost" onclick="joinCode()">Rejoindre</button></div></div>
+    <button class="aq-btn aq-btn-mixe btn-full" id="cgo" onclick="createGame()">Créer la partie</button>`;syncCreate();}
+function syncCreate(){const b=document.getElementById('cgo');if(b)b.disabled=!draft.name.trim()||!draft.games.length;}
+async function createGame(){const name=draft.name.trim();if(!name||!draft.games.length)return;busy=true;
+  const c=genCode();
+  const {data:ss,error}=await db.from('mix_sessions').insert({code:c,status:'lobby',program:{games:draft.games,total:draft.total,tv:draft.tv}}).select().single();
+  if(error){busy=false;alert('Erreur : '+error.message);return;}
+  const {data:tt}=await db.from('mix_teams').insert({session_id:ss.id,name,members:[],device:DEVICE}).select().single();
+  await db.from('mix_sessions').update({host_team:tt.id}).eq('id',ss.id);
+  localStorage.setItem('mixe_team_'+c,String(tt.id));location.href='mixe.html?code='+c;}
+function noTv(){return !!(ST&&ST.s.program&&ST.s.program.tv===false);}
+(function zoomLoop(){const z=document.getElementById('zimg');if(z&&ST)z.style.transform='scale('+zoomScale(ST.s)+')';requestAnimationFrame(zoomLoop);})();
+setInterval(()=>{syncSounds(!PREVIEW&&noTv()&&isHost());const e=document.getElementById('chrono');if(!e||!ST)return;const l=secondsLeft(ST.s);e.textContent=l;e.classList.toggle('low',l<=5);if(l===0&&ST.s.phase==='play')tick();},250);
+// une lecture à la fois : si la précédente n'est pas finie (connexion lente), on saute ce tour
+let _tk=false;function loop(){if(_tk)return;_tk=true;Promise.resolve(tick()).catch(()=>{}).finally(()=>{_tk=false;});}
+if(PREVIEW){const p=parent.MX_PREVIEW&&parent.MX_PREVIEW[PREVIEW];
+  if(p&&p.create)renderCreate();
+  else if(p){ST=p.st;myId=p.me===undefined?1:p.me;if(p.pickSel!=null){pickSel=p.pickSel;pickStep=ST.s.step;}if(p.listMsg){listMsg=p.listMsg;listStep=ST.s.step;}if(p.findMsg){findMsg=p.findMsg;findStep=ST.s.step;}if(p.raceMsg)raceMsg=p.raceMsg;
+    // les décomptes restent figés (chrono à 42 s, buzz à 8 s, blocage à 8 s) pour qu'on puisse regarder l'écran
+    const freeze=()=>{const t=Date.now();if(ST.s.ends_at)ST.s.ends_at=new Date(t+42000).toISOString();const b=ST.s.result&&ST.s.result.buzz;if(b)b.t=t-2000;ST.answers.forEach(a=>{if(a.answer&&a.answer.lock)a.answer.lock=t+8000;});
+      document.querySelectorAll('[data-until]').forEach(e=>{e.dataset.until=String(b?b.t+buzzMs(ST.s):t+8000);});};
+    freeze();render(true);setInterval(freeze,500);}}
+else{loop();setInterval(loop,1500);}
 </script>
 </body>
 </html>
