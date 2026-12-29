@@ -63,9 +63,9 @@ const GAMES={
       return (data||[]).map(r=>{const d=r.data||{},y=d.year!=null?Number(d.year):d.date?parseInt(d.date,10):NaN;
         return d.label&&!isNaN(y)?{id:r.id,q:d.label+' : en quelle année ?',answer:y,year:true}:null;}).filter(Boolean);}},
   /* type 'find' : Le zoom. Une image très zoomée se dézoome pendant le chrono (télé) ; chaque équipe tape ce que c'est.
-     Mauvaise réponse : saisie bloquée 5 s. La première équipe qui trouve marque 2 points, les suivantes 1.
+     Mauvaise réponse : saisie bloquée 5 s. La première équipe qui trouve marque 1 point et la manche s'arrête.
      Contenu : mix_items kind 'zoom', data {label, image, alts:[autres réponses acceptées], x, y (point zoomé, en %, 50 par défaut), q}. */
-  zoom:{name:'Le zoom',type:'find',rule:'Une image très zoomée se dézoome peu à peu. Buzzez quand vous savez : l\'image s\'arrête et vous avez 10 secondes pour écrire. Erreur : votre équipe ne peut plus buzzer pendant 10 secondes. 2 points pour la première équipe qui trouve, 1 point pour les suivantes.',
+  zoom:{name:'Le zoom',type:'find',rule:'Une image très zoomée se dézoome peu à peu. Buzzez quand vous savez : l\'image s\'arrête et vous avez 10 secondes pour écrire. Erreur : votre équipe ne peut plus buzzer pendant 10 secondes. La première équipe qui trouve marque 1 point.',
     async load(){const {data}=await db.from('mix_items').select('id,data').eq('kind','zoom');
       return (data||[]).filter(r=>r.data&&r.data.label&&r.data.image).map(r=>{const d=r.data;
         return {id:r.id,q:d.q||'Qu\'est-ce que c\'est ?',zoom:d.image,answer:d.label,alts:d.alts||[],fx:d.x!=null?d.x:50,fy:d.y!=null?d.y:50};});}},
@@ -261,7 +261,7 @@ function computeResult(step,answers,teams){
   }
   if(g.type==='find'){
     const ok=answers.filter(a=>a.answer&&a.answer.v!=null&&a.answer.t).sort((x,y)=>x.answer.t-y.answer.t),pts={};
-    ok.forEach((a,i)=>{pts[a.team_id]=i===0?2:1;});res.points=pts;res.winners=ok.map(a=>a.team_id);return res;
+    if(ok.length){pts[ok[0].team_id]=1;res.winners=[ok[0].team_id];}res.points=pts;return res;
   }
   if(g.type==='blind'){
     const got=blindGot(answers),pts={};Object.values(got).forEach(o=>{pts[o.team]=(pts[o.team]||0)+1;});
@@ -327,6 +327,8 @@ function stepDone(st){
   // fin du chrono : on attend END_GRACE de plus, pour que les réponses envoyées à la dernière seconde soient enregistrées
   if(buzzOf(s))return false;
   if(s.ends_at&&Date.now()>new Date(s.ends_at).getTime()+END_GRACE)return true;
+  // le zoom : la manche s'arrête dès qu'une équipe a trouvé
+  if(GAMES[step.kind].type==='find'&&st.answers.some(a=>a.answer&&a.answer.v!=null&&a.answer.t))return true;
   // tous les sons trouvés, et le délai de 5 s du dernier écoulé
   // toutes les équipes ont abandonné (« Abandonner » : on peut continuer à jouer, mais si tout le monde abandonne, la manche passe)
   const ans=id=>{const a=st.answers.find(x=>x.team_id===id);return a&&a.answer;};
