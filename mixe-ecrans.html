@@ -94,7 +94,7 @@ function reveal(steps,answers){const s=st(steps,6,'reveal',answers);s.s.result=c
       rev=[A(1,{parts:{[it.parts[0]]:now-20000}}),...(it.parts[1]?[A(2,{parts:{[it.parts[1]]:now-9000}})]:[])];
     }else if(g.type==='race'){
       const t0=it.tracks[0],t1=it.tracks[1];
-      sh.push(shot('Manche','un son trouvé par chaque équipe',{raceMsg:{ok:true,t:'Trouvé : '+labelTrack(t0)+' (+2)'},st:st(steps,6,'play',[A(1,{found:[{id:t0.id,t:now-8000}]}),A(2,{found:[{id:t1.id,t:now-4000}]})])}));
+      sh.push(shot('Manche','un son trouvé par chaque équipe',{raceMsg:{ok:true,t:'Trouvé : '+labelTrack(t0)+' (+1)'},st:st(steps,6,'play',[A(1,{found:[{id:t0.id,t:now-8000}]}),A(2,{found:[{id:t1.id,t:now-4000}]})])}));
       rev=[A(1,{found:[{id:t0.id,t:now-30000},{id:t1.id,t:now-12000}]}),A(2,{found:[{id:t1.id,t:now-14000},{id:t0.id,t:now-27000}]})];
     }else if(g.type==='rank'){
       const good=it.order,half=[good[0],good[1]],mix=[good[0],good[2],good[1],...good.slice(3)];

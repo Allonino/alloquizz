@@ -75,9 +75,9 @@ const GAMES={
   liste:{name:'La liste',perRound:3,type:'list',rule:'Une catégorie : tapez le plus de réponses possible avant la fin du chrono. L\'équipe qui en trouve le plus gagne la manche.',
     async load(){const {data}=await db.from('mix_items').select('id,data').eq('kind','liste');
       return (data||[]).filter(r=>r.data&&r.data.q&&Array.isArray(r.data.items)&&r.data.items.length>=3).map(r=>({id:r.id,q:r.data.q,items:r.data.items.map(x=>Array.isArray(x)?x:[x]),list:true}));}},
-  /* type 'race' : plusieurs sons en même temps sur la télé. La première équipe qui trouve un son marque 2 points ;
-     le son joue encore RACE_GRACE ms, et chaque autre équipe qui le trouve pendant ce temps marque 1 point. */
-  mixed:{name:'Le Mixed blindtest',perRound:3,type:'race',seconds:120,rule:MIXED_SOUNDS+' musiques jouent en même temps. 2 points pour la première équipe qui trouve un son, 1 point pour les autres dans les 5 secondes.',
+  /* type 'race' : plusieurs sons en même temps sur la télé. La première équipe qui trouve un son marque 1 point ;
+     le son joue encore RACE_GRACE ms, et chaque autre équipe qui le trouve pendant ce temps marque 0,5 point. */
+  mixed:{name:'Le Mixed blindtest',perRound:3,type:'race',seconds:120,rule:MIXED_SOUNDS+' musiques jouent en même temps. 1 point pour la première équipe qui trouve un son, 0,5 point pour les autres dans les 5 secondes.',
     async load(){
       const [t,k]=await Promise.all([db.from('bt_themes').select('id,name,label,in_mixed'),db.from('bt_tracks').select('id,theme_id,title,artist,work,cover_url,deezer_id').not('deezer_id','is',null)]);
       const themes=(t.data||[]).filter(x=>x.in_mixed!==false),tracks=k.data||[],out=[],usedIds=new Set();let last=null;
@@ -174,6 +174,8 @@ function matchOne(answer,target){
   // tous les mots tapés se retrouvent dans la cible
   const all=A.every(w=>T.some(x=>close(w,x)));
   if(all&&(A.length>=2||(A[0].length>=5&&!COMMON.has(A[0]))||T.length===1))return true;
+  // la bonne réponse avec un mot en plus (« Océan Atlantique », « le fleuve Nil »)
+  if(t.length>=4&&A.length===T.length+1&&T.every(x=>A.some(w=>close(w,x))))return true;
   return false;
 }
 // ce qu'on peut taper pour un morceau : l'œuvre (films, séries, Disney…), sinon le titre ou l'artiste
@@ -201,6 +203,8 @@ function guessTrack(v,tracks){
 }
 function findTrack(answer,tracks){return tracks.find(tr=>targetsOf(tr).some(t=>matchOne(answer,t)))||null;}
 /* qui a trouvé quoi : { idMorceau: {team, t (premier), also:[équipes arrivées dans les RACE_GRACE ms]} } */
+// un score, avec la virgule (7,5)
+function fmtPts(n){return String(Math.round((n||0)*10)/10).replace('.',',');}
 function raceOwners(answers){
   const all={};for(const a of answers)for(const f of ((a.answer&&a.answer.found)||[]))(all[f.id]=all[f.id]||[]).push({team:a.team_id,t:f.t});
   const own={};for(const [id,l] of Object.entries(all)){l.sort((x,y)=>x.t-y.t);own[id]={team:l[0].team,t:l[0].t,also:l.slice(1).filter(x=>x.t-l[0].t<=RACE_GRACE&&x.team!==l[0].team).map(x=>x.team)};}
@@ -251,7 +255,7 @@ function computeResult(step,answers,teams){
   const g=GAMES[step.kind],res={answers:{},winners:[]};
   answers.forEach(a=>{res.answers[a.team_id]=a.answer;});
   if(g.type==='race'){
-    const own=raceOwners(answers),pts={};Object.values(own).forEach(o=>{pts[o.team]=(pts[o.team]||0)+2;o.also.forEach(x=>{pts[x]=(pts[x]||0)+1;});});
+    const own=raceOwners(answers),pts={};Object.values(own).forEach(o=>{pts[o.team]=(pts[o.team]||0)+1;o.also.forEach(x=>{pts[x]=(pts[x]||0)+0.5;});});
     res.owners=own;res.points=pts;res.winners=Object.keys(pts).map(Number);
     return res;
   }
@@ -377,7 +381,8 @@ function kmBetween(a,b){const R=6371,r=x=>x*Math.PI/180,dLa=r(b.lat-a.lat),dLo=r
   const h=Math.sin(dLa/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dLo/2)**2;return 2*R*Math.asin(Math.sqrt(h));}
 function cssVar(v){const m=/var\((--[^)]+)\)/.exec(v);return m?getComputedStyle(document.documentElement).getPropertyValue(m[1]).trim()||'#888':v;}
 function newMap(el,item){
-  const m=L.map(el,{zoomControl:false,attributionControl:true,worldCopyJump:true,zoomSnap:.25,minZoom:0});
+  // limites : on ne peut pas faire sortir la carte du monde en la lançant trop fort
+  const m=L.map(el,{zoomControl:false,attributionControl:true,worldCopyJump:true,zoomSnap:.25,minZoom:0,maxBounds:[[-85,-540],[85,540]],maxBoundsViscosity:1});
   // vue satellite, sans aucun nom ; les frontières sont ajoutées par-dessus (Natural Earth)
   m.attributionControl.setPrefix(false);
   L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{attribution:'© Esri',maxZoom:12}).addTo(m);

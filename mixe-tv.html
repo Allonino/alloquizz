@@ -45,7 +45,7 @@ main{flex:1;display:flex;flex-direction:column;align-items:center;justify-conten
 .team .ok.y{color:#4ade80}
 .prog{display:flex;flex-direction:column;align-items:center;gap:14px}
 .prog .pl{font-size:20px;font-weight:700;color:var(--text3)}
-.prog .pg{display:grid;grid-template-columns:repeat(4,220px);gap:12px}
+.prog{width:100%;max-width:930px}.prog .pg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;width:100%}
 .prog .pg span{font-size:17px;font-weight:700;padding:10px 14px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-radius:8px;background:var(--mixe-bg);border:1px solid var(--mixe-border);color:var(--mixe)}
 .lbl{font-size:20px;font-weight:700;color:var(--mixe)}
 .bparts{display:flex;gap:24px;width:100%;max-width:1100px}
@@ -63,6 +63,7 @@ main{flex:1;display:flex;flex-direction:column;align-items:center;justify-conten
 /* l'image dans un cadre : en entier (logos), sans être posée sur le fond */
 .qimg{width:640px;height:340px;box-sizing:border-box;padding:20px;border-radius:8px;object-fit:contain;background:rgba(255,255,255,.05);border:1px solid var(--border2)}
 /* chrono : un bloc avec une icône d'horloge, chiffres à largeur fixe ; rouge sur les 5 dernières secondes */
+main:has(.answer) .zoom{max-height:calc(100vh / 1.2 - 560px)}
 /* minuteur : comme le téléphone, une bande sous le header, sur toute la largeur */
 .chrono{position:fixed;left:0;right:0;top:100px;z-index:4;display:flex;align-items:center;gap:28px;padding:16px 32px;background:var(--bg2);border-bottom:1px solid var(--border)}
 .chrono .t{display:flex;align-items:center;gap:14px;font-size:40px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1;flex:none;min-width:150px}
@@ -91,7 +92,8 @@ main:has(.chrono){padding-top:96px}
 .st.bzt{flex-basis:100%;text-align:center;font-size:34px;padding:14px 24px;border-width:2px}
 .st{font-size:20px;font-weight:800;padding:8px 16px;border-radius:8px;border:1px solid var(--border2);color:var(--text3)}
 .st.done{border-color:var(--tc);color:#fff;background:color-mix(in srgb,var(--tc) 35%,transparent)}
-.zoom{width:min(1200px,100%,80vh);aspect-ratio:16/10;border-radius:8px;overflow:hidden;border:2px solid var(--border2);background:#000}
+/* le zoom ne s'écrase jamais : hauteur limitée à la place restante (la page est agrandie à 120 %, d'où le / 1.2) */
+.zoom{flex-shrink:0;min-height:180px;max-height:calc(100vh / 1.2 - 430px);width:min(1200px,100%);aspect-ratio:16/10;border-radius:8px;overflow:hidden;border:2px solid var(--border2);background:#000}
 .zoom img{width:100%;height:100%;object-fit:cover;display:block;will-change:transform}
 .lmap{width:100%;max-width:1300px;height:50vh;border-radius:8px;overflow:hidden;border:2px solid var(--border2);background:#0b1a2a}
 .leaflet-control-attribution{font-size:9px!important;line-height:1.4;background:rgba(0,0,0,.3)!important;color:rgba(255,255,255,.45)!important;padding:0 4px!important}
@@ -135,15 +137,15 @@ main:has(.chrono){padding-top:96px}
 .mcard .mo{font-size:16px;font-weight:800;color:var(--tc)}
 .mcard:not(.on) .mo{color:var(--text3)}
 .sound{position:fixed;right:24px;bottom:18px}
-.new{position:fixed;left:24px;bottom:18px;opacity:.4}
+.top .tr{display:flex;align-items:center;gap:20px}
+.new{opacity:.4}
 .new:hover{opacity:1}
 </style>
 </head>
 <body>
-<div class="top"><div class="title"><span id="ttl">Le Mixé</span><span class="jeu" id="jeu"></span></div><div class="num" id="num"></div><div class="qr" id="qr"></div></div>
+<div class="top"><div class="title"><span id="ttl">Le Mixé</span><span class="jeu" id="jeu"></span></div><div class="num" id="num"></div><div class="tr"><button class="aq-btn aq-btn-ghost aq-btn-sm new" onclick="newGame()">Nouvelle partie</button><div class="qr" id="qr"></div></div></div>
 <main id="main"><div class="muted">Chargement…</div></main>
 <div class="teambar" id="teambar" style="display:none"></div>
-<button class="aq-btn aq-btn-ghost aq-btn-sm new" onclick="newGame()">Nouvelle partie</button>
 <button class="aq-btn aq-btn-mixe sound" id="sound" style="display:none" onclick="unlockSound()">Activer le son</button>
 
 <div class="ask-bg" id="ask-modal" onclick="if(event.target===this)askDone(false)"><div class="ask-box"><div class="ask-t" id="ask-t"></div>
@@ -169,7 +171,7 @@ async function newGame(){
   code=genCode();
   // créée depuis un téléphone : partie sans télé (modifiable dans le réglage), on part sur l'écran d'équipe
   const phone=matchMedia('(pointer:coarse) and (max-width:900px)').matches;
-  const {error}=await db.from('mix_sessions').insert({code,status:'lobby',program:{games:Object.keys(GAMES).filter(k=>!GAMES[k].off),total:5,tv:!phone}});
+  const {error}=await db.from('mix_sessions').insert({code,status:'lobby',program:(()=>{const g=Object.keys(GAMES).filter(k=>!GAMES[k].off);return {games:g,count:Object.fromEntries(g.map(k=>[k,1])),per:5,total:g.length,tv:!phone};})()});
   if(error){ask('Erreur : '+error.message);return;}
   if(phone){location.href='mixe.html?code='+code;return;}
   history.replaceState(null,'','?code='+code);qrFor='';tick();
@@ -203,7 +205,7 @@ function render(){
   {const cs=playing&&s.steps[s.step],inG=!!cs,ro=cs?roundOf(s):null;
    document.getElementById('ttl').textContent=inG?GAMES[cs.kind].name:'Le Mixé';document.getElementById('jeu').textContent=inG?`${ro.q+1} / ${ro.n}`:'';num.textContent='';}
   const sorted=[...ST.teams].sort((a,b)=>b.score-a.score);
-  if(playing){bar.style.display='flex';bar.innerHTML=sorted.map(t=>`<div class="tb" style="--tc:${teamColor(ST.teams.indexOf(t))}"><span>${esc(t.name)}</span><span class="s">${t.score}</span></div>`).join('');}else bar.style.display='none';
+  if(playing){bar.style.display='flex';bar.innerHTML=sorted.map(t=>`<div class="tb" style="--tc:${teamColor(ST.teams.indexOf(t))}"><span>${esc(t.name)}</span><span class="s">${fmtPts(t.score)}</span></div>`).join('');}else bar.style.display='none';
   const teamCards=withReady=>`<div class="teams">${ST.teams.map((t,i)=>`<div class="team" style="--tc:${teamColor(i)}"><div class="n">${esc(t.name)}</div></div>`).join('')}</div>`;
   if(s.status==='lobby'||s.status==='players'){
     // le QR à gauche ; à droite, « Scannez pour rejoindre » puis les équipes en colonne (4 par colonne)
@@ -212,7 +214,7 @@ function render(){
       ${progTags(s.program)?`<div class="prog">${progTags(s.program)}</div>`:''}`);
     return;
   }
-  if(s.status==='done'){setMain(main,`<div class="big">Classement</div><div class="board">${sorted.map((t,i)=>`<div class="br"><span class="p">${i+1}</span><span class="nm" style="color:${teamColor(ST.teams.indexOf(t))}">${esc(t.name)}</span><span class="s">${t.score}</span></div>`).join('')}</div>`);return;}
+  if(s.status==='done'){setMain(main,`<div class="big">Classement</div><div class="board">${sorted.map((t,i)=>`<div class="br"><span class="p">${i+1}</span><span class="nm" style="color:${teamColor(ST.teams.indexOf(t))}">${esc(t.name)}</span><span class="s">${fmtPts(t.score)}</span></div>`).join('')}</div>`);return;}
   const step=s.steps[s.step],g=GAMES[step.kind];
   // écran du jeu : les équipes prêtes (« Commencer le chrono » sur leur téléphone) sont en couleur
   if(s.phase==='intro'){setMain(main,`<div class="big">${esc(g.name)}</div>${g.type==='race'&&step.item.theme?`<div class="mtheme"><b>${esc(step.item.theme)}</b><div>${step.item.tracks.length} musiques${step.item.find?' · trouvez '+esc(step.item.find):''}</div></div>`:g.type==='blind'?`<div class="mtheme"><b>${esc(step.item.theme)}</b><div>Trouvez ${esc(step.item.find)}</div></div>`:''}<div class="rule">${esc(g.rule||'')}</div><div class="status">${ST.teams.map((t,i)=>{const a=ST.answers.find(x=>x.team_id===t.id);return `<span class="st ${a&&a.answer&&a.answer.go?'done':''}" style="--tc:${teamColor(i)}">${esc(t.name)}</span>`;}).join('')}</div>`);return;}
@@ -221,7 +223,7 @@ function render(){
   if(g.type==='race'){
     const own=s.phase==='play'?raceOwners(ST.answers):((s.result&&s.result.owners)||{});
     const cards=step.item.tracks.map(tr=>{const o=own[tr.id],i=o?ST.teams.findIndex(x=>x.id===o.team):-1,show=o||s.phase!=='play';
-      return `<div class="mcard ${o?'on':''}" style="--tc:${o?teamColor(i):'var(--border2)'}">${show?`${tr.cover?`<img src="${esc(tr.cover)}" onerror="this.remove()" alt="">`:''}<div class="mt">${esc(labelTrack(tr))}</div><div class="ms">${esc(subTrack(tr)||'')}</div><div class="mo">${o?esc(ST.teams[i]?.name||'')+' +2'+o.also.map(id=>' · '+esc(ST.teams.find(x=>x.id===id)?.name||'')+' +1').join(''):'Pas trouvé'}</div>`:'<div class="mq">?</div>'}</div>`;}).join('');
+      return `<div class="mcard ${o?'on':''}" style="--tc:${o?teamColor(i):'var(--border2)'}">${show?`${tr.cover?`<img src="${esc(tr.cover)}" onerror="this.remove()" alt="">`:''}<div class="mt">${esc(labelTrack(tr))}</div><div class="ms">${esc(subTrack(tr)||'')}</div><div class="mo">${o?esc(ST.teams[i]?.name||'')+' +1'+o.also.map(id=>' · '+esc(ST.teams.find(x=>x.id===id)?.name||'')+' +0,5').join(''):'Pas trouvé'}</div>`:'<div class="mq">?</div>'}</div>`;}).join('');
     setMain(main,`<div class="big">${esc(step.item.theme)}</div>${s.phase==='play'?'<div class="chrono" id="chrono"></div>':''}<div class="mgrid">${cards}</div>`);
     return;
   }
