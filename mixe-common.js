@@ -146,14 +146,13 @@ const MIXED_FIND={
   'Séries':{mode:'work',say:'le nom de la série'},
   'Dessins animés':{mode:'work',say:'le nom du dessin animé'},
   'Émissions TV':{mode:'work',say:'le nom de l\'émission'},
-  'Musique française':{mode:'artist',say:'l\'artiste'},
   'Disney':{mode:'work_title',say:'le nom du Disney ou le titre de la chanson'},
   'Films':{mode:'work_title',say:'le nom du film ou le titre de la musique'},
 };
 const MIXED_MUSIC={title:'le titre',artist:'l\'artiste',title_artist:'le titre et l\'artiste'};
 function mixedFind(theme,tracks){if(MIXED_FIND[theme])return MIXED_FIND[theme];
-  const modes=(tracks||[]).every(x=>String(x.artist||'').trim())?['title','artist','title_artist']:['title'];
-  const mode=modes[Math.floor(Math.random()*modes.length)];return {mode,say:MIXED_MUSIC[mode]};}
+  // musique : le titre ou l'artiste, l'un ou l'autre suffit
+  return (tracks||[]).every(x=>String(x.artist||'').trim())?{mode:'both',say:'le titre ou l\'artiste'}:{mode:'title',say:MIXED_MUSIC.title};}
 // durée d'une manche : 1 min, sauf les jeux qui en demandent plus (le Mixed : 2 min)
 function stepSeconds(step){return (step&&GAMES[step.kind]&&GAMES[step.kind].seconds)||ROUND_SECONDS;}
 
