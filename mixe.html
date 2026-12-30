@@ -626,7 +626,9 @@ function render(force){
   if(g.type==='blind'&&s.phase==='play'){
     const it=step.item,got=blindGot(ST.answers);
     const parts=`<div class="bparts">${it.parts.map(p=>{const o=got[p],t=o&&teamById(o.team);return `<div class="bpart ${t?'ok':''}" style="--tc:${t?teamColor(ST.teams.indexOf(t)):'var(--border2)'}"><span>${esc(it.partNames[p])}</span><b>${t?esc(t.name):'À trouver'}</b></div>`;}).join('')}</div>`;
-    setMain(main,`<div class="chrono" id="chrono"></div>`+head+``+parts+buzzBlock(s,mine,'sendBlind'));
+    // « À vous ! » monte sous le chrono, au-dessus du thème
+    let bb=buzzBlock(s,mine,'sendBlind');const me=bb.match(/^<div class="bz me">.*?<\/div>/);if(me)bb=bb.slice(me[0].length);
+    setMain(main,`<div class="chrono" id="chrono"></div>`+(me?me[0]:'')+head+parts+bb);
     return;
   }
   if(g.type==='blind'){
