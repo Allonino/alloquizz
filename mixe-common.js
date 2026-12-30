@@ -169,6 +169,8 @@ function lev(a,b){if(a===b)return 0;const m=a.length,n=b.length;if(!m)return n;i
 function tol(len){return len<=4?0:len<=8?1:2;}
 function close(a,b){return lev(a,b)<=tol(Math.max(a.length,b.length));}
 function matchOne(answer,target){
+  // réponse identique (même très courte : « do », « la », « Po »)
+  const na=normTxt(answer),nt=normTxt(target);if(na&&na===nt)return true;
   const A=words(answer),T=words(target);if(!A.length||!T.length)return false;
   const a=A.join(''),t=T.join('');
   if(a.length<3)return false;
@@ -400,7 +402,9 @@ function answerText(step,ans){if(step.item.order&&step.item.items){const n=rankG
 function correctText(step){if(step.item.order&&step.item.items)return step.item.order.map((x,i)=>(i+1)+'. '+step.item.items[x]).join('  ');if(step.item.parts&&step.item.track){const t=step.item.track;return step.item.parts[0]==='work'&&t.work?t.work:t.title+' - '+t.artist;}if(step.item.list)return step.item.items.length+' réponses';if(step.item.map)return step.item.label;if(step.item.zoom)return step.item.answer;if(step.item.year)return String(step.item.answer);if(step.item.choices)return step.item.choices[step.item.answer];return fmtNum(step.item.answer)+(step.item.unit?(step.item.unit==='%'?' %':' '+step.item.unit):'');}
 
 /* La liste : index de l'élément qui correspond à la réponse tapée, -1 sinon */
-function listMatch(v,item){return item.items.findIndex(arr=>arr.some(t=>matchOne(v,t)));}
+// la meilleure correspondance gagne : « guinée équatoriale » va à Guinée équatoriale, pas à Guinée
+function listScore(v,t){if(!matchOne(v,t))return 0;const a=normTxt(v),b=normTxt(t);if(a===b)return 4;const A=words(v).join(''),T=words(t).join('');if(close(A,T))return 3-lev(A,T)/10;return 1;}
+function listMatch(v,item){let best=-1,bs=0;item.items.forEach((arr,i)=>{const sc=Math.max(...arr.map(t=>listScore(v,t)));if(sc>bs){bs=sc;best=i;}});return best;}
 /* Le zoom : la réponse tapée correspond-elle ? */
 function zoomMatch(v,item){return [item.answer,...(item.alts||[])].some(t=>matchOne(v,t));}
 /* Le zoom : grossissement de l'image à l'instant présent (ZOOM_MAX au départ, 1 à la fin du chrono) */
