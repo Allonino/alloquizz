@@ -18,12 +18,13 @@ function fmtNum(n){return Number(n).toLocaleString('fr-FR');}
    type 'closest' : chaque équipe donne un nombre, la plus proche gagne (égalité : toutes gagnent). */
 const MIXED_SOUNDS=5, RACE_GRACE=5000, END_GRACE=2000;
 const GAMES={
-  prix:{name:'Le juste nombre',type:'closest',rule:'Donnez le nombre. L\'équipe la plus proche gagne la manche.',
+  prix:{name:'Le juste nombre',type:'closest',rule:'Donnez le nombre. 2 points pour l\'équipe la plus proche, 1 point pour la deuxième.',
     async load(){const {data}=await db.from('jp_items').select('id,question,price,storage_path,image_url').or('storage_path.is.null,storage_path.neq.%');
       return (data||[]).filter(r=>r.price!=null).map(r=>({id:r.id,q:r.question,answer:Number(r.price),unit:r.storage_path||'',image:r.image_url||null}));}},
-  baro:{name:'Le baromètre',type:'closest',rule:'Donnez le pourcentage. L\'équipe la plus proche gagne la manche.',
-    async load(){const {data}=await db.from('jp_items').select('id,question,price,image_url').eq('storage_path','%');
-      return (data||[]).filter(r=>r.price!=null).map(r=>({id:r.id,q:r.question,answer:Number(r.price),unit:'%',image:r.image_url||null,max:100}));}},
+  baro:{name:'Le baromètre',type:'closest',rule:'Donnez le pourcentage. 2 points pour l\'équipe la plus proche, 1 point pour la deuxième.',
+    async load(){const {data}=await db.from('jp_items').select('id,question,price,image_url,source').eq('storage_path','%');
+      // la source sous la question, sans le lien : « Ifop, octobre 2021 »
+      return (data||[]).filter(r=>r.price!=null).map(r=>({id:r.id,q:r.question,answer:Number(r.price),unit:'%',image:r.image_url||null,max:100,source:String(r.source||'').split(/\s+-\s+https?:|\s*https?:/)[0].trim()}));}},
   /* type 'pick' : plusieurs propositions, une seule bonne (ici : la fausse parmi 4 affirmations).
      Chaque équipe qui trouve marque 1 point. Contenu : mix_items kind 'vraifaux',
      data {theme, statements:[4], answer:index (ou false:index), prompt:'laquelle est vraie ?' (par défaut « laquelle est fausse ? »)}. */
@@ -52,13 +53,13 @@ const GAMES={
   /* La carte : un lieu, chaque équipe le place d'un toucher sur une carte sans noms ; la plus proche gagne.
      La réponse enregistrée est la distance en km (v), avec le point touché (lat, lng).
      Contenu : mix_items kind 'carte', data {label, lat, lng, q (par défaut « Où se trouve … ? »), view:[lat, lng, zoom] (vue de départ, le monde par défaut)}. */
-  carte:{name:'La carte',type:'closest',rule:'Placez le lieu sur la carte d\'un toucher. L\'équipe la plus proche gagne la manche.',
+  carte:{name:'La carte',type:'closest',rule:'Placez le lieu sur la carte d\'un toucher. 2 points pour l\'équipe la plus proche, 1 point pour la deuxième.',
     async load(){const {data}=await db.from('mix_items').select('id,data').eq('kind','carte');
       return (data||[]).filter(r=>r.data&&r.data.label&&r.data.lat!=null&&r.data.lng!=null).map(r=>{const d=r.data;
         return {id:r.id,q:d.q||'Où se trouve '+d.label+' ?',map:true,label:d.label,lat:Number(d.lat),lng:Number(d.lng),view:d.view||null,answer:0};});}},
   /* La timeline : un événement, chaque équipe écrit l'année ; la plus proche gagne.
      Contenu : mix_items kind 'timeline', data {label, year} (ou date 'AAAA-MM-JJ', dont seule l'année compte). */
-  timeline:{name:'La timeline',type:'closest',rule:'Écrivez l\'année de l\'événement. L\'équipe la plus proche gagne la manche.',
+  timeline:{name:'La timeline',type:'closest',rule:'Écrivez l\'année de l\'événement. 2 points pour l\'équipe la plus proche, 1 point pour la deuxième.',
     async load(){const {data}=await db.from('mix_items').select('id,data').eq('kind','timeline');
       return (data||[]).map(r=>{const d=r.data||{},y=d.year!=null?Number(d.year):d.date?parseInt(d.date,10):NaN;
         return d.label&&!isNaN(y)?{id:r.id,q:d.label+' : en quelle année ?',answer:y,year:true}:null;}).filter(Boolean);}},
@@ -78,7 +79,7 @@ const GAMES={
   /* type 'race' : plusieurs sons en même temps sur la télé. La première équipe qui trouve un son marque 1 point ;
      le son joue encore RACE_GRACE ms, et chaque autre équipe qui le trouve pendant ce temps marque 0,5 point. */
   mixed:{name:'Le Mixed blindtest',perRound:3,type:'race',seconds:120,rule:MIXED_SOUNDS+' musiques jouent en même temps. 1 point pour la première équipe qui trouve un son, 0,5 point pour les autres dans les 5 secondes.',
-    async load(){
+    async load(P){
       const [t,k]=await Promise.all([db.from('bt_themes').select('id,name,label,in_mixed'),db.from('bt_tracks').select('id,theme_id,title,artist,work,cover_url,deezer_id').not('deezer_id','is',null)]);
       const themes=(t.data||[]).filter(x=>x.in_mixed!==false),tracks=k.data||[],out=[],usedIds=new Set();let last=null;
       // une manche = un thème au hasard + MIXED_SOUNDS morceaux sans deux fois la même œuvre ou le même artiste
@@ -86,7 +87,7 @@ const GAMES={
         // pas deux fois de suite le même thème, et jamais deux fois le même morceau dans la partie
         const pool=themes.length>1?themes.filter(x=>x.id!==last):themes,th=pool[Math.floor(Math.random()*pool.length)];if(!th)break;
         const used=new Set(),pick=[];
-        for(const x of shuffle(tracks.filter(x=>x.theme_id===th.id&&!usedIds.has(x.id)))){const key=normTxt(x.work||String(x.artist||'').split(/,|&| feat/i)[0]);if(used.has(key))continue;used.add(key);pick.push(x);if(pick.length>=MIXED_SOUNDS)break;}
+        for(const x of freshFirst(shuffle(tracks.filter(x=>x.theme_id===th.id&&!usedIds.has(x.id))),x=>(P||{})['son:'+x.id]||0)){const key=normTxt(x.work||String(x.artist||'').split(/,|&| feat/i)[0]);if(used.has(key))continue;used.add(key);pick.push(x);if(pick.length>=MIXED_SOUNDS)break;}
         if(pick.length<MIXED_SOUNDS)continue;
         pick.forEach(x=>usedIds.add(x.id));last=th.id;
         const f=mixedFind(th.name,pick);
@@ -132,8 +133,9 @@ function blindGot(answers){const got={};for(const a of answers){const p=(a.answe
 // parties trouvées par la réponse tapée, parmi celles qui restent
 function blindMatch(v,item,got){
   const tr=item.track,left=item.parts.filter(p=>!got[p]),arts=String(tr.artist||'').split(/,|&| feat\.? | ft\.? /i).map(x=>x.trim()).filter(Boolean);
-  if(item.parts[0]==='work')return left.includes('work')&&[tr.work||tr.title,...(item.title&&tr.work?[tr.title]:[])].filter(Boolean).some(t=>matchOne(v,t))?['work']:[];
-  let t=matchOne(v,tr.title),a=arts.some(x=>matchOne(v,x));
+  if(item.parts[0]==='work')return left.includes('work')&&[tr.work||tr.title,...(item.title&&tr.work?[tr.title]:[])].filter(Boolean).some(t=>found(v,t))?['work']:[];
+  // titre et artiste peuvent être tapés ensemble, dans n'importe quel ordre : chacun est repéré dans la réponse
+  let t=found(v,tr.title),a=arts.some(x=>found(v,x));
   if(!t&&!a&&arts.some(x=>matchOne(v,tr.title+' '+x)||matchOne(v,x+' '+tr.title))){t=true;a=true;}
   return left.filter(p=>(p==='title'&&t)||(p==='artist'&&a));
 }
@@ -179,6 +181,14 @@ function matchOne(answer,target){
   return false;
 }
 // ce qu'on peut taper pour un morceau : l'œuvre (films, séries, Disney…), sinon le titre ou l'artiste
+// la réponse contient la cible en entier, au milieu d'autres mots : « seven nation army white stripes » contient le titre ET l'artiste
+// (un seul mot courant comme « love » ne suffit pas : il faut alors la réponse exacte)
+function inAnswer(answer,target){
+  const A=words(answer),T=words(target);if(!A.length||!T.length||T.join('').length<3)return false;
+  if(T.length===1&&COMMON.has(T[0]))return false;
+  return T.every(x=>A.some(w=>close(w,x)));
+}
+function found(v,t){return matchOne(v,t)||inAnswer(v,t);}
 // films, séries… : le nom de l'œuvre ou le titre du morceau (« Le Roi Lion » ou « Hakuna Matata ») ; musique : le titre ou l'artiste
 function targetsOf(tr){
   const artists=()=>String(tr.artist||'').split(/,|&| feat\.? | ft\.? /i).map(x=>x.trim()).filter(Boolean);
@@ -193,9 +203,9 @@ function subTrack(tr){return tr.work?tr.title:tr.artist;}
 /* ce que la réponse tapée trouve : {tr, part} ; part 'title' ou 'artist' quand il faut les deux et qu'un seul y est, sinon 'all' */
 function guessTrack(v,tracks){
   for(const tr of tracks){
-    if(tr.find!=='title_artist'){if(targetsOf(tr).some(t=>matchOne(v,t)))return {tr,part:'all'};continue;}
+    if(tr.find!=='title_artist'){if(targetsOf(tr).some(t=>found(v,t)))return {tr,part:'all'};continue;}
     const arts=String(tr.artist||'').split(/,|&| feat\.? | ft\.? /i).map(x=>x.trim()).filter(Boolean);
-    const t=matchOne(v,tr.title),a=arts.some(x=>matchOne(v,x));
+    const t=found(v,tr.title),a=arts.some(x=>found(v,x));
     if(t&&a)return {tr,part:'all'};if(t)return {tr,part:'title'};if(a)return {tr,part:'artist'};
     if(arts.some(x=>matchOne(v,tr.title+' '+x)||matchOne(v,x+' '+tr.title)))return {tr,part:'all'};
   }
@@ -204,6 +214,8 @@ function guessTrack(v,tracks){
 function findTrack(answer,tracks){return tracks.find(tr=>targetsOf(tr).some(t=>matchOne(answer,t)))||null;}
 /* qui a trouvé quoi : { idMorceau: {team, t (premier), also:[équipes arrivées dans les RACE_GRACE ms]} } */
 // un score, avec la virgule (7,5)
+// blind test et Mixed : le thème change par rapport à la musique d'avant (on l'annonce « Nouveau thème »)
+function themeChanged(s){const st=s.steps[s.step],p=s.steps[s.step-1];return !!(st&&p&&p.kind===st.kind&&p.item&&st.item&&p.item.theme&&p.item.theme!==st.item.theme);}
 function fmtPts(n){return String(Math.round((n||0)*10)/10).replace('.',',');}
 function raceOwners(answers){
   const all={};for(const a of answers)for(const f of ((a.answer&&a.answer.found)||[]))(all[f.id]=all[f.id]||[]).push({team:a.team_id,t:f.t});
@@ -218,10 +230,28 @@ function raceOwners(answers){
 /* programme : count = {jeu: nombre de manches}, per = questions par manche (les jeux longs, Mixed et La liste, 3 au plus).
    Anciennes parties : games (liste) + total (nombre de manches réparties). */
 function progCounts(p){if(p&&p.count)return p.count;const c={};((p&&p.games)||[]).forEach(k=>c[k]=1);return c;}
-function perOf(p,k){const per=(p&&p.per)||5;return GAMES[k].perRound?Math.min(per,GAMES[k].perRound):per;}
+// le même nombre de manches pour tous les jeux : celui choisi à la création de la partie
+function perOf(p,k){return (p&&p.per)||5;}
+/* questions jouées dans les parties des 7 derniers jours : {clé: date}. Clé : jeu:id, et son:id pour chaque morceau */
+async function playedRecently(){
+  const since=new Date(Date.now()-7*864e5).toISOString();
+  const {data}=await db.from('mix_sessions').select('created_at,steps').gte('created_at',since).not('steps','is',null);
+  const P={};
+  for(const s of data||[]){const t=new Date(s.created_at).getTime();
+    for(const st of s.steps||[]){const it=(st&&st.item)||{};
+      const keys=[st.kind+':'+it.id,...(it.tracks||[]).map(x=>'son:'+x.id),...(it.track?['son:'+it.track.id]:[])];
+      keys.forEach(k=>{if(!(P[k]>t))P[k]=t;});}}
+  return P;}
+// quand une question a été jouée (0 : jamais) ; les manches du Mixed sont refaites à chaque fois, on regarde leurs morceaux
+function playedAt(k,x,P){return Math.max(k==='mixed'?0:(P[k+':'+x.id]||0),...(x.tracks||[]).map(t=>P['son:'+t.id]||0),x.track?(P['son:'+x.track.id]||0):0);}
+// les jamais jouées d'abord (dans le désordre), puis les plus anciennes
+function freshFirst(list,at){return list.map(x=>[x,at(x)]).sort((a,b)=>a[1]-b[1]).map(a=>a[0]);}
+
 async function buildSteps(program){
   const counts=progCounts(program),pools={};
-  for(const k of Object.keys(counts).filter(k=>GAMES[k]&&counts[k]>0))pools[k]=shuffle(await GAMES[k].load());
+  // une nouvelle partie évite les questions des parties récentes (on peut rejouer avec les mêmes personnes)
+  const P=await playedRecently().catch(()=>({}));
+  for(const k of Object.keys(counts).filter(k=>GAMES[k]&&counts[k]>0))pools[k]=freshFirst(shuffle(await GAMES[k].load(P)),x=>playedAt(k,x,P));
   // un jeu encore sans contenu est ignoré
   const kinds=Object.keys(pools).filter(k=>pools[k].length);
   if(!kinds.length)return [];
@@ -278,7 +308,10 @@ function computeResult(step,answers,teams){
   if(g.type==='pick'){res.winners=answers.filter(a=>a.answer&&a.answer.v===step.item.answer).map(a=>a.team_id);return res;}
   if(g.type==='closest'){
     const ok=answers.filter(a=>a.answer!=null&&a.answer.v!=null&&!isNaN(a.answer.v));
-    if(ok.length){const d=a=>Math.abs(Number(a.answer.v)-step.item.answer);const best=Math.min(...ok.map(d));res.winners=ok.filter(a=>d(a)===best).map(a=>a.team_id);}
+    // 2 points pour la plus proche, 1 pour la deuxième, 0 ensuite ; à égalité, même place (deux premières : 2 chacune, la suivante est 3e)
+    if(ok.length){const d=a=>Math.abs(Number(a.answer.v)-step.item.answer),pts={};
+      ok.forEach(a=>{const place=1+ok.filter(b=>d(b)<d(a)).length,p=place===1?2:place===2?1:0;if(p)pts[a.team_id]=p;});
+      res.points=pts;res.winners=Object.keys(pts).map(Number);}
   }
   return res;
 }

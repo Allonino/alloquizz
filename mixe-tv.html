@@ -57,6 +57,12 @@ main{flex:1;display:flex;flex-direction:column;align-items:center;justify-conten
 .btrack img{width:200px;height:200px;border-radius:8px;object-fit:cover}
 .btrack .sub{font-size:34px;color:var(--text2);font-weight:600}
 .mtheme{text-align:center;padding:22px 40px;border-radius:8px;border:2px solid var(--border2);background:rgba(255,255,255,.04);font-size:30px;font-weight:600;color:var(--text2)}
+.mtheme .ml{font-size:24px;font-weight:700;color:var(--text3);margin-bottom:4px}
+.mtheme.new{border-color:var(--mixe);animation:tpop .5s cubic-bezier(.2,.8,.2,1)}
+.mtheme.new .ml{color:var(--mixe)}
+@keyframes tpop{from{transform:scale(.85);opacity:0}to{transform:none;opacity:1}}
+.tplay{font-size:28px;font-weight:600;color:var(--text3)}
+.tplay b{color:var(--text);font-weight:800;margin-left:8px}
 .mtheme b{display:block;font-size:64px;font-weight:800;color:var(--text);margin-bottom:6px}
 .rule{font-size:28px;font-weight:500;line-height:1.5;color:var(--text2);text-align:center;max-width:1000px}
 .big{font-size:44px;font-weight:800;text-align:center;max-width:1300px;line-height:1.2}
@@ -74,6 +80,7 @@ main:has(.answer) .zoom{max-height:calc(100vh / 1.2 - 560px)}
 main:has(.chrono){padding-top:96px}
 .status{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
 .lrows{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%;max-width:1400px}
+.qsrc{font-size:22px;font-weight:500;color:var(--text3);text-align:center;margin-top:-12px}
 .lrow .lsub{display:block;font-size:20px;font-weight:500;color:var(--text3)}
 .lrow{display:flex;align-items:center;gap:14px;min-height:64px;padding:10px 20px;border-radius:8px;border:1px solid var(--border2);background:rgba(255,255,255,.05);font-size:26px;font-weight:700}
 .lrow.miss{opacity:.4}
@@ -218,7 +225,7 @@ function render(){
   if(s.status==='done'){setMain(main,`<div class="big">Classement</div><div class="board">${sorted.map((t,i)=>`<div class="br"><span class="p">${i+1}</span><span class="nm" style="color:${teamColor(ST.teams.indexOf(t))}">${esc(t.name)}</span><span class="s">${fmtPts(t.score)}</span></div>`).join('')}</div>`);return;}
   const step=s.steps[s.step],g=GAMES[step.kind];
   // écran du jeu : les équipes prêtes (« Commencer le chrono » sur leur téléphone) sont en couleur
-  if(s.phase==='intro'){setMain(main,`<div class="big">${esc(g.name)}</div>${g.type==='race'&&step.item.theme?`<div class="mtheme"><b>${esc(step.item.theme)}</b><div>${step.item.tracks.length} musiques${step.item.find?' · trouvez '+esc(step.item.find):''}</div></div>`:g.type==='blind'?`<div class="mtheme"><b>${esc(step.item.theme)}</b><div>Trouvez ${esc(step.item.find)}</div></div>`:''}<div class="rule">${esc(g.rule||'')}</div><div class="status">${ST.teams.map((t,i)=>{const a=ST.answers.find(x=>x.team_id===t.id);return `<span class="st ${a&&a.answer&&a.answer.go?'done':''}" style="--tc:${teamColor(i)}">${esc(t.name)}</span>`;}).join('')}</div>`);return;}
+  if(s.phase==='intro'){setMain(main,`<div class="big">${esc(g.name)}</div>${g.type==='race'&&step.item.theme?`<div class="mtheme ${themeChanged(s)?'new':''}"><div class="ml">${themeChanged(s)?'Nouveau thème':'Thème'}</div><b>${esc(step.item.theme)}</b><div>${step.item.tracks.length} musiques${step.item.find?' · trouvez '+esc(step.item.find):''}</div></div>`:g.type==='blind'?`<div class="mtheme ${themeChanged(s)?'new':''}"><div class="ml">${themeChanged(s)?'Nouveau thème':'Thème'}</div><b>${esc(step.item.theme)}</b><div>Trouvez ${esc(step.item.find)}</div></div>`:''}<div class="rule">${esc(g.rule||'')}</div><div class="status">${ST.teams.map((t,i)=>{const a=ST.answers.find(x=>x.team_id===t.id);return `<span class="st ${a&&a.answer&&a.answer.go?'done':''}" style="--tc:${teamColor(i)}">${esc(t.name)}</span>`;}).join('')}</div>`);return;}
   // avant le chrono : la question n'est pas encore montrée
   if(s.phase==='question'){setMain(main,`<div class="lbl">${esc(gameLabel(s))}</div><div class="big">${esc(g.name)}</div>`);return;}
   if(g.type==='race'){
@@ -235,7 +242,7 @@ function render(){
     const parts=`<div class="bparts">${it.parts.map(p=>{const o=got[p],t=o&&ST.teams.find(x=>x.id===o.team);return `<div class="bpart ${t?'ok':''}" style="--tc:${t?teamColor(ST.teams.indexOf(t)):'var(--border2)'}"><span>${esc(it.partNames[p])}</span><b>${t?esc(t.name):'À trouver'}</b></div>`;}).join('')}</div>`;
     if(s.phase==='play'){
       const b=buzzOf(s),bt=b&&ST.teams.find(x=>x.id===b.team);
-      setMain(main,`<div class="lbl">${esc(it.theme)}</div><div class="chrono" id="chrono"></div>${parts}<div class="status">${bt?`<span class="st done bzt" style="--tc:${teamColor(ST.teams.indexOf(bt))}"><span class="bzn">${esc(bt.name)}</span>Buzz · <span data-until="${b.t+buzzMs(s)}"></span></span>`:''}</div>`);
+      setMain(main,`<div class="tplay">Thème <b>${esc(it.theme)}</b></div><div class="chrono" id="chrono"></div>${parts}<div class="status">${bt?`<span class="st done bzt" style="--tc:${teamColor(ST.teams.indexOf(bt))}"><span class="bzn">${esc(bt.name)}</span>Buzz · <span data-until="${b.t+buzzMs(s)}"></span></span>`:''}</div>`);
       return;}
     const w=it.parts[0]==='work'&&tr.work;
     setMain(main,`<div class="lbl">${esc(it.theme)}</div><div class="btrack">${tr.cover?`<img src="${esc(tr.cover)}" onerror="this.remove()" alt="">`:''}<div><div class="answer">${esc(w?tr.work:tr.title)}</div><div class="sub">${esc(w?tr.title:tr.artist)}</div></div></div>${parts}`);
@@ -264,7 +271,7 @@ function render(){
     setMain(main,`<div class="big">${esc(step.item.q)}</div><div class="lrows">${step.item.items.map((it,i)=>{const who=ST.teams.filter(t=>cnt(t.id).includes(i));return `<div class="lrow ${who.length?'':'miss'}"><span class="lt">${esc(it[0])}</span><span class="lwho">${who.map(t=>`<span class="tchip" style="--tc:${teamColor(ST.teams.indexOf(t))}">${esc(t.name)}</span>`).join('')}</span></div>`;}).join('')}</div>${teams}`);
     return;
   }
-  const head=`<div class="big">${esc(step.item.q)}</div>${step.item.image?`<img class="qimg" src="${esc(step.item.image)}" onerror="this.remove()" alt="">`:''}`;
+  const head=`<div class="big">${esc(step.item.q)}</div>${step.item.source?`<div class="qsrc">${esc(step.item.source)}</div>`:''}${step.item.image?`<img class="qimg" src="${esc(step.item.image)}" onerror="this.remove()" alt="">`:''}`;
   // vrai ou faux : les propositions, et à la fin la bonne en couleur
   // à la fin : la fausse en couleur, et sous chaque affirmation les équipes qui l'ont choisie
   const rr=s.result||{answers:{},winners:[]};
@@ -284,7 +291,7 @@ function render(){
     const teams=`<div class="res">${ST.teams.map((t,i)=>`<div class="r ${rr.winners.includes(t.id)?'win':''}" style="--tc:${teamColor(i)}"><span>${esc(t.name)}</span><b>${rankGood(it,(rr.answers[t.id]||{}).v)} / ${N}</b></div>`).join('')}</div>`;
     setMain(main,head+`<div class="lrows" style="grid-template-columns:1fr">${it.order.map((x,i)=>{const who=ST.teams.filter(t=>{const v=(rr.answers[t.id]||{}).v;return Array.isArray(v)&&v[i]===x;});return `<div class="lrow"><b style="width:36px">${i+1}</b>${pimg(it,x)}<span>${esc(it.items[x])}${it.details&&it.details[x]?`<span class="lsub">${esc(it.details[x])}</span>`:''}</span><span class="lwho">${who.map(t=>`<span class="tchip" style="--tc:${teamColor(ST.teams.indexOf(t))}">${esc(t.name)}</span>`).join('')}</span></div>`;}).join('')}</div>`+teams);return;}
   if(picks){setMain(main,head+picks+(step.item.detail?`<div class="answer">${esc(step.item.detail)}</div>`:''));return;}
-  setMain(main,head+(step.item.map?'<div class="lmap" id="tvmap"></div>':'')+`<div class="answer">${esc(correctText(step))}</div><div class="res">${ST.teams.map((t,i)=>`<div class="r ${r.winners.includes(t.id)?'win':''}" style="--tc:${teamColor(i)}"><div class="n">${esc(t.name)}${r.winners.includes(t.id)?'<span class="pts">+1</span>':''}</div><div class="v">${esc(answerText(step,r.answers[t.id]))}</div></div>`).join('')}</div>`);
+  setMain(main,head+(step.item.map?'<div class="lmap" id="tvmap"></div>':'')+`<div class="answer">${esc(correctText(step))}</div><div class="res">${ST.teams.map((t,i)=>`<div class="r ${r.winners.includes(t.id)?'win':''}" style="--tc:${teamColor(i)}"><div class="n">${esc(t.name)}${r.winners.includes(t.id)?`<span class="pts">+${fmtPts((r.points&&r.points[t.id])||1)}</span>`:''}</div><div class="v">${esc(answerText(step,r.answers[t.id]))}</div></div>`).join('')}</div>`);
   if(step.item.map)revealMap('tvmap',step.item,r.answers,ST.teams);
 }
 // Le zoom : dézoom fluide, image par image

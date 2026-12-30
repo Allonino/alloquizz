@@ -114,8 +114,8 @@ main>.aq-btn-mixe.btn-full.go{display:flex;align-items:center;justify-content:ce
 main>.giveup,main>:has(>.giveup){margin-top:auto;padding-top:12px}
 /* l'action principale : toujours collée en bas de l'écran, sur une bande */
 main>.aq-btn-mixe.btn-full{position:fixed;left:18px;right:18px;bottom:calc(20px + env(safe-area-inset-bottom));width:auto;max-width:524px;margin:0 auto;z-index:4;padding:18px 20px;font-size:17px;font-weight:700}
-body:has(main>.aq-btn-mixe.btn-full)::after{content:'';position:fixed;left:0;right:0;bottom:0;height:calc(98px + env(safe-area-inset-bottom));background:var(--bg2);border-top:1px solid var(--border);z-index:3}
-main:has(>.aq-btn-mixe.btn-full){padding-bottom:calc(130px + env(safe-area-inset-bottom))}
+body:has(main>.aq-btn-mixe.btn-full:not(.inl))::after{content:'';position:fixed;left:0;right:0;bottom:0;height:calc(98px + env(safe-area-inset-bottom));background:var(--bg2);border-top:1px solid var(--border);z-index:3}
+main:has(>.aq-btn-mixe.btn-full:not(.inl)){padding-bottom:calc(130px + env(safe-area-inset-bottom))}
 .tchip{font-size:13px;font-weight:800;padding:4px 10px;border-radius:8px;color:#fff;background:color-mix(in srgb,var(--tc) 45%,transparent);border:1px solid var(--tc)}
 .num{width:28px;height:28px;flex-shrink:0;border-radius:8px;background:rgba(255,255,255,.08);color:var(--text);font-size:15px;font-weight:800;display:flex;align-items:center;justify-content:center}
 .gcard.on .num{background:var(--mixe);color:var(--mixe-strong)}
@@ -148,9 +148,14 @@ main:has(>.aq-btn-mixe.btn-full){padding-bottom:calc(130px + env(safe-area-inset
 .big-input{font-size:28px;font-weight:800;text-align:center;padding:16px}
 .unit{font-size:18px;font-weight:700;color:var(--text2)}
 /* champ de réponse : taille normale, l'unité dans le champ, à droite */
+.qsrc{font-size:13px;color:var(--text3);margin-top:-8px}
 .ans{position:relative}
 .ans .field{font-size:18px;font-weight:600;padding:15px 16px;padding-right:110px}
 .ans .field::placeholder{font-weight:500;color:var(--text3)}
+.ans.year .field{font-size:44px;font-weight:800;text-align:center;letter-spacing:.12em;padding:16px;font-variant-numeric:tabular-nums}
+.ans.year .field::placeholder{font-size:22px;font-weight:600;letter-spacing:0}
+/* Valider juste sous le champ : on n'a pas à fermer le clavier pour l'atteindre */
+main>.aq-btn-mixe.btn-full.inl{position:static;width:100%;max-width:none;margin:0;padding:16px 20px;font-size:17px;font-weight:700}
 .ans .u{position:absolute;right:16px;top:50%;transform:translateY(-50%);font-size:16px;font-weight:600;color:var(--text3);pointer-events:none}
 .res{display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:8px;border:1px solid var(--border);font-size:16px;font-weight:700}
 .res.win{border:2px solid var(--tc);background:color-mix(in srgb,var(--tc) 14%,transparent)}
@@ -193,6 +198,9 @@ main>.aq-btn-mixe.btn-full.buzzer:disabled{background:#3f1d1d;color:#fca5a5;box-
 .bz.me{font-size:24px;border-color:#4ade80;color:#4ade80}
 .mtheme{margin:6px 0 14px;padding:14px 16px;border-radius:8px;border:1px solid var(--border2);background:var(--bg2);font-size:16px;font-weight:600;color:var(--text2)}
 .mtheme .lbl{margin:0 0 4px}
+.mtheme.new{border-color:var(--mixe);animation:tpop .5s cubic-bezier(.2,.8,.2,1)}
+.mtheme.new .lbl{color:var(--mixe)}
+@keyframes tpop{from{transform:scale(.9);opacity:0}to{transform:none;opacity:1}}
 .mtheme b{display:block;font-size:26px;font-weight:800;color:var(--text);margin-bottom:4px}
 .rule{font-size:17px;font-weight:500;line-height:1.5;color:var(--text2)}
 .answer{font-size:30px;font-weight:800;text-align:center;color:var(--mixe)}
@@ -452,7 +460,7 @@ async function sendList(){
 }
 // le buzzer (zoom, blind test) : Buzzer, ou « À vous ! » avec le champ, ou l'équipe qui a buzzé, ou bloqué
 function buzzBlock(s,mine,send){const b=buzzOf(s),lock=(mine&&mine.answer&&mine.answer.lock)||0,msg=`<div id="find-msg">${findStep===s.step?findMsg:''}</div>`;
-  if(b&&b.team===myId)return `<div class="bz me">À vous ! <span data-until="${b.t+buzzMs(s)}"></span></div><div class="row"><input class="field" id="ans" placeholder="Votre réponse" autocomplete="off" onfocus="typing=true" onblur="typing=false" onkeydown="if(event.key==='Enter')${send}()"></div><button class="aq-btn aq-btn-mixe btn-full" id="ans-go" data-for="ans" onclick="${send}()">Valider</button>`;
+  if(b&&b.team===myId)return `<div class="bz me">À vous ! <span data-until="${b.t+buzzMs(s)}"></span></div><div class="row"><input class="field" id="ans" placeholder="${(s.steps[s.step].item.parts||[]).length>1?'Titre, artiste ou les deux':'Votre réponse'}" autocomplete="off" onfocus="typing=true" onblur="typing=false" onkeydown="if(event.key==='Enter')${send}()"></div><button class="aq-btn aq-btn-mixe btn-full inl" id="ans-go" data-for="ans" onclick="${send}()">Valider</button>`;
   if(b){const bt=teamById(b.team);return msg+`<div class="bz" style="--tc:${teamColor(ST.teams.indexOf(bt))}"><div class="bzn">${esc(bt?bt.name:'')}</div>Buzz</div><button class="aq-btn aq-btn-mixe btn-full buzzer" disabled>Buzzer</button>${giveHtml()}`;}
   if(Date.now()<lock)return msg+`<button class="aq-btn aq-btn-mixe btn-full buzzer" disabled>Bloqué <span data-until="${lock}"></span></button>${giveHtml()}`;
   return msg+`<button class="aq-btn aq-btn-mixe btn-full buzzer" onclick="buzz()">Buzzer</button>${giveHtml()}`;}
@@ -574,11 +582,11 @@ function render(force){
   if(s.phase==='intro'){
     // le score, avant chaque manche à partir de la 2e (c'est le seul endroit où on le voit pendant la partie)
     const sc=s.step>0?`<div class="list">${[...ST.teams].sort((a,b)=>(b.score||0)-(a.score||0)).map(x=>`<div class="res team" style="--tc:${teamColor(ST.teams.indexOf(x))}"><span>${esc(x.name)}</span><span class="v">${fmtPts(x.score)} pt${(x.score||0)>1?'s':''}</span></div>`).join('')}</div><div class="hr"></div>`:'';
-    setMain(main,sc+`<div class="intro"><h2>${esc(g.name)}</h2>${g.type==='race'&&step.item.theme?`<div class="mtheme"><div class="lbl">Thème</div><b>${esc(step.item.theme)}</b><div>${step.item.tracks.length} musiques${step.item.find?' · trouvez '+esc(step.item.find):''}</div></div>`:g.type==='blind'?`<div class="mtheme"><div class="lbl">Thème</div><b>${esc(step.item.theme)}</b><div>Trouvez ${esc(step.item.find)}</div></div>`:''}<div class="rule">${esc(g.rule||'')}</div></div>${(()=>{const n=goCount(ST),N=ST.teams.length,a=mine&&mine.answer&&mine.answer.go;
+    setMain(main,sc+`<div class="intro"><h2>${esc(g.name)}</h2>${g.type==='race'&&step.item.theme?`<div class="mtheme ${themeChanged(s)?'new':''}"><div class="lbl">${themeChanged(s)?'Nouveau thème':'Thème'}</div><b>${esc(step.item.theme)}</b><div>${step.item.tracks.length} musiques${step.item.find?' · trouvez '+esc(step.item.find):''}</div></div>`:g.type==='blind'?`<div class="mtheme ${themeChanged(s)?'new':''}"><div class="lbl">${themeChanged(s)?'Nouveau thème':'Thème'}</div><b>${esc(step.item.theme)}</b><div>Trouvez ${esc(step.item.find)}</div></div>`:''}<div class="rule">${esc(g.rule||'')}</div></div>${(()=>{const n=goCount(ST),N=ST.teams.length,a=mine&&mine.answer&&mine.answer.go;
       return `<button class="aq-btn aq-btn-mixe btn-full go" onclick="goStart()" ${a?'disabled':''}><span>${a?'En attente des autres équipes':'Commencer le chrono'}</span><span class="cnt">${n} / ${N}</span></button>`;})()}`);
     return;
   }
-  const head=`<div class="q">${esc(step.item.q)}</div>${step.item.image&&noTv()?`<img class="qimg" src="${esc(step.item.image)}" onerror="this.remove()" alt="">`:''}`;
+  const head=`<div class="q">${esc(step.item.q)}</div>${step.item.source?`<div class="qsrc">${esc(step.item.source)}</div>`:''}${step.item.image&&noTv()?`<img class="qimg" src="${esc(step.item.image)}" onerror="this.remove()" alt="">`:''}`;
   if(s.phase==='question'){
     // avant le chrono : rien de la question, juste le bouton
     setMain(main,`<button class="aq-btn aq-btn-mixe btn-full" onclick="goStart()">Commencer le chrono</button>`);
@@ -587,7 +595,7 @@ function render(force){
   if(g.type==='race'){
     if(s.phase==='play'){
       main.dataset.step=String(s.step);raceMsg=null;
-      setMain(main,`<div class="chrono" id="chrono"></div>`+head+`<div class="row"><input class="field" id="ans" placeholder="Titre, artiste, film…" autocomplete="off" onfocus="typing=true" onblur="typing=false" onkeydown="if(event.key==='Enter')sendGuess()"></div><div id="race-msg"></div><div class="list" id="race-list"></div><button class="aq-btn aq-btn-mixe btn-full" id="ans-go" data-for="ans" onclick="sendGuess()">Valider</button><div id="race-give"></div>`);
+      setMain(main,`<div class="chrono" id="chrono"></div>`+head+`<div class="row"><input class="field" id="ans" placeholder="Titre, artiste, film…" autocomplete="off" onfocus="typing=true" onblur="typing=false" onkeydown="if(event.key==='Enter')sendGuess()"></div><button class="aq-btn aq-btn-mixe btn-full inl" id="ans-go" data-for="ans" onclick="sendGuess()">Valider</button><div id="race-msg"></div><div class="list" id="race-list"></div><div id="race-give"></div>`);
       renderRace();return;
     }
     main.dataset.step='';
@@ -604,7 +612,7 @@ function render(force){
   if(g.type==='list'&&s.phase==='play'){
     const cur=((mine&&mine.answer&&mine.answer.list)||[]),all=cur.length>=step.item.items.length;
     setMain(main,`<div class="chrono" id="chrono"></div>`+head+``+(all?`<div class="card" style="text-align:center"><div class="answer">Tout trouvé !</div></div>${waitBtn(x=>x.giveup||(x.list||[]).length>=step.item.items.length)}`
-      :`<div class="row"><input class="field" id="ans" placeholder="Votre réponse" autocomplete="off" onfocus="typing=true" onblur="typing=false" onkeydown="if(event.key==='Enter')sendList()"></div><div>${listStep===s.step?listMsg:''}</div><button class="aq-btn aq-btn-mixe btn-full" id="ans-go" data-for="ans" onclick="sendList()">Valider</button>`)
+      :`<div class="row"><input class="field" id="ans" placeholder="Votre réponse" autocomplete="off" onfocus="typing=true" onblur="typing=false" onkeydown="if(event.key==='Enter')sendList()"></div><button class="aq-btn aq-btn-mixe btn-full inl" id="ans-go" data-for="ans" onclick="sendList()">Valider</button><div>${listStep===s.step?listMsg:''}</div>`)
       +`<div class="lbl" style="margin:0">Trouvés : ${cur.length} / ${step.item.items.length}</div><div class="list">${[...cur].reverse().map(i=>`<div class="res lfound"><svg class="ok" viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="#4ade80"/><path d="M7 12.5l3.2 3.2L17 9" fill="none" stroke="#0b1f12" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>${esc(step.item.items[i][0])}</span></div>`).join('')}</div>${all?'':giveHtml()}`);
     return;
   }
@@ -674,7 +682,7 @@ function render(force){
     setMain(main,`<div class="chrono" id="chrono"></div>`+head+``+(mine&&mine.answer&&mine.answer.v!=null
       ?(step.kind==='baro'?`<div class="gval">${Number(mine.answer.v)} %</div><div class="gwrap locked"><button class="gstep" disabled>-</button><div class="baro"><div class="tube"><div class="gfill" style="clip-path:inset(${100-Number(mine.answer.v)}% 0 0 0)"></div></div><div class="knob" style="bottom:${Number(mine.answer.v)}%"><span class="kdot"></span></div></div><button class="gstep" disabled>+</button></div>`:`<div class="mine"><div class="l">Votre réponse</div><div class="v">${esc(answerText(step,mine.answer))}</div></div>`)+waitBtn()
       :step.kind==='baro'?`<div class="gval" id="gval">${baroStep===s.step&&baroVal!=null?baroVal:0} %</div><div class="gwrap"><button class="gstep" onclick="baroBy(-1)">-</button><div class="baro" id="gauge"><div class="tube"><div class="gfill" id="gfill"></div></div><div class="knob" id="knob"><span class="kdot"></span></div></div><button class="gstep" onclick="baroBy(1)">+</button></div><input class="field" type="hidden" id="ans" value="${baroStep===s.step&&baroVal!=null?baroVal:''}"><button class="aq-btn aq-btn-mixe btn-full" data-for="ans" onclick="sendAnswer()">Valider</button>${giveHtml()}`
-      :`<div class="ans"><input class="field" id="ans" inputmode="${step.item.year?'numeric':'decimal'}" placeholder="${step.item.year?'Année':'Votre réponse'}" ${step.item.year?'maxlength="4" oninput="this.value=this.value.replace(/\\D/g,\'\').slice(0,4)" ':'oninput="this.value=this.value.replace(/[^0-9.,\\s]/g,\'\')" '}onfocus="typing=true" onblur="typing=false" onkeydown="if(event.key==='Enter')sendAnswer()">${step.item.unit?`<span class="u">${esc(step.item.unit)}</span>`:''}</div><button class="aq-btn aq-btn-mixe btn-full" data-for="ans" onclick="sendAnswer()">Valider</button>${giveHtml()}`));
+      :`<div class="ans ${step.item.year?'year':''}"><input class="field" id="ans" inputmode="${step.item.year?'numeric':'decimal'}" ${step.item.year?'pattern="[0-9]*" ':''}placeholder="${step.item.year?'Année':'Votre réponse'}" ${step.item.year?'maxlength="4" oninput="this.value=this.value.replace(/\\D/g,\'\').slice(0,4)" ':'oninput="this.value=this.value.replace(/[^0-9.,\\s]/g,\'\')" '}onfocus="typing=true" onblur="typing=false" onkeydown="if(event.key==='Enter')sendAnswer()">${step.item.unit?`<span class="u">${esc(step.item.unit)}</span>`:''}</div><button class="aq-btn aq-btn-mixe btn-full inl" data-for="ans" onclick="sendAnswer()">Valider</button>${giveHtml()}`));
     return;
   }
   const r=s.result||{answers:{},winners:[]};
@@ -688,7 +696,7 @@ function render(force){
     return;
   }
   setMain(main,head+(step.item.map?'<div class="lmap sm" id="rmap"></div>':'')+`<div class="card" style="text-align:center"><div class="muted">Bonne réponse</div><div class="answer">${esc(correctText(step))}</div></div>
-    <div class="list">${ST.teams.map((x,i)=>`<div class="res ${r.winners.includes(x.id)?'win':''}" style="--tc:${teamColor(i)}"><span>${esc(x.name)}</span><span class="v">${r.winners.includes(x.id)?'<span class="pts">+1</span>':''}${esc(answerText(step,r.answers[x.id]))}</span></div>`).join('')}</div>
+    <div class="list">${ST.teams.map((x,i)=>`<div class="res ${r.winners.includes(x.id)?'win':''}" style="--tc:${teamColor(i)}"><span>${esc(x.name)}</span><span class="v">${r.winners.includes(x.id)?`<span class="pts">+${fmtPts((r.points&&r.points[x.id])||1)}</span>`:''}${esc(answerText(step,r.answers[x.id]))}</span></div>`).join('')}</div>
     ${nextBtn(s)}`);
   if(step.item.map)revealMap('rmap',step.item,r.answers,ST.teams);
 }
