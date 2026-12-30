@@ -44,7 +44,7 @@ const GAMES={
      Même fonctionnement que Vrai ou faux. Contenu : mix_items kind 'duo', data {q, options:[2] (par défaut Avant, Après), answer:index}. */
   duo:{name:'Avant ou après',type:'pick',rule:'Une question, deux réponses possibles. Choisissez la bonne : chaque équipe qui la trouve marque 1 point.',
     async load(){const {data}=await db.from('mix_items').select('id,data').eq('kind','duo');
-      return (data||[]).filter(r=>r.data&&r.data.q&&r.data.answer!=null).map(r=>({id:r.id,q:r.data.q,choices:(r.data.options&&r.data.options.length===2)?r.data.options:['Avant','Après'],answer:Number(r.data.answer)}));}},
+      return (data||[]).filter(r=>r.data&&r.data.q&&r.data.answer!=null).map(r=>({id:r.id,q:r.data.q,choices:(r.data.options&&r.data.options.length===2)?r.data.options:['Avant','Après'],answer:Number(r.data.answer),detail:r.data.detail||''}));}},
   /* Plus ou moins : une question, deux réponses (« Plus » / « Moins », ou deux noms à comparer). Même fonctionnement qu'Avant ou après.
      Contenu : mix_items kind 'plusmoins', data {q, options:[2] (par défaut Plus, Moins), answer:index}. */
   plusmoins:{name:'Plus ou moins',type:'pick',rule:'Une question, deux réponses possibles. Choisissez la bonne : chaque équipe qui la trouve marque 1 point.',
