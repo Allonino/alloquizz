@@ -142,10 +142,12 @@ async function join(){
 function ping(){db.from('jp_sessions').update({current_item_index:Math.floor(Math.random()*2e9)}).eq('id',sess.id).then(()=>{});}
 // l'état le plus récent gagne : une réponse lente de la base ne doit pas écraser ce que le maître du jeu vient d'envoyer
 function verOf(x){try{return JSON.parse(x.items_order||'{}').v||0;}catch(e){return 0;}}
-function take(x){if(!x||!sess)return;if(verOf(x)<verOf(sess))return;sess={...sess,...x};apply();}
+// l'horloge du téléphone peut être décalée de celle du maître du jeu : on mesure l'écart à chaque état reçu en direct
+let skew=0;function now(){return Date.now()+skew;}
+function take(x,live){if(!x||!sess)return;if(live){const v=verOf(x);if(v)skew=v-Date.now();}if(verOf(x)<verOf(sess))return;sess={...sess,...x};apply();}
 function start(){
   try{chan=db.channel('bt_'+sess.id).on('postgres_changes',{event:'UPDATE',schema:'public',table:'jp_sessions',filter:'id=eq.'+sess.id},p=>take(p.new)).subscribe();}catch(e){}
-  try{bchan=db.channel('btbuzz_'+sess.id).on('broadcast',{event:'state'},({payload})=>take(payload)).subscribe();}catch(e){}
+  try{bchan=db.channel('btbuzz_'+sess.id).on('broadcast',{event:'state'},({payload})=>take(payload,true)).subscribe();}catch(e){}
   refresh();poll=setInterval(refresh,2000);
 }
 async function refresh(){
@@ -197,13 +199,13 @@ async function apply(){
   }
   show('v-buzz');document.getElementById('bz-num').textContent=num;
   const b=document.getElementById('buzzer'),msg=document.getElementById('bz-msg'),sub=document.getElementById('bz-sub');
-  const locked=(o.locked||[]).includes(me.id),f=o.found||{},frz=(o.waitLeft||{})[me.id]||0,wt=frz||((o.wait||{})[me.id]||0)-Date.now(),waiting=wt>0;
+  const locked=(o.locked||[]).includes(me.id),f=o.found||{},frz=(o.waitLeft||{})[me.id]||0,wt=frz||((o.wait||{})[me.id]||0)-now(),waiting=wt>0;
   // après une erreur (buzz illimité) : bloqué quelques secondes, puis le buzzer revient tout seul
   if(waiting&&!frz){clearTimeout(window._wT);window._wT=setTimeout(()=>{try{apply();}catch(e){}},Math.min(500,wt+50));}
   const open=sess.status==='playing'&&o.playing&&!o.hand&&!locked&&!waiting&&!pending&&!(o.maxBuzz&&((o.nbBy||{})[me.id]||0)>=o.maxBuzz);
   b.disabled=!open;
   let m='',c='',sb='';
-  if(mine){const tl=o.timer?Math.max(0,Math.ceil((o.timer.end-Date.now())/1000)):0;m='Vous avez la main !'+(o.timer?' '+tl+' s':'');b.disabled=true;
+  if(mine){const tl=o.timer?Math.max(0,Math.ceil((o.timer.end-now())/1000)):0;m='Vous avez la main !'+(o.timer?' '+tl+' s':'');b.disabled=true;
     if(o.timer&&tl>0){clearTimeout(window._hT);window._hT=setTimeout(()=>{try{apply();}catch(e){}},400);}}
   else if(o.hand){m=nameOf(o.hand)+' a la main';c=colorOf(o.hand);}
   else if(pending)m='Buzz envoyé…';
