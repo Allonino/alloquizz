@@ -227,8 +227,9 @@ body{display:flex;flex-direction:column}
 <!-- Nouvelle partie -->
 <div class="modal-backdrop" id="theme-modal" onclick="if(event.target===this)closeModal('theme-modal')">
   <div class="modal-box">
-    <div class="modal-header"><div class="modal-title">Changer de thème</div><button class="modal-close" onclick="closeModal('theme-modal')">✕</button></div>
+    <div class="modal-header"><div class="modal-title">Thèmes</div><button class="modal-close" onclick="closeModal('theme-modal')">✕</button></div>
     <div class="modal-body"><div class="opt" id="ts-list"></div></div>
+    <div class="modal-footer"><button class="aq-btn aq-btn-bt" onclick="applyThemes()">Valider</button></div>
   </div>
 </div>
 <div class="modal-backdrop" id="game-modal" onclick="if(event.target===this)closeModal('game-modal')">
@@ -479,18 +480,22 @@ function allTracks(){return themes.flatMap(t=>t.tracks);}
 function order(){const all=allTracks();return (st().order||[]).map(id=>all.find(k=>k.id===id)).filter(Boolean);}
 // morceaux déjà passés dans la partie (jusqu'au morceau en cours s'il a été lancé)
 function playedIds(){const o=st(),n=(o.idx||0)+(sess.status==='waiting'?0:1);return order().slice(0,n).map(k=>k.id);}
+// en cours de partie : on coche les thèmes voulus, les morceaux déjà joués restent joués
+function curThemeIds(){const o=st();if(o.theme===-1)return o.themes||[];if(o.theme===0)return themes.filter(t=>t.in_global!==false).map(t=>t.id);return [o.theme];}
 function openThemeSwitch(){
-  const done=new Set(playedIds());
-  const ok=[globalTheme(),...themes].map(t=>({t,left:playable(t).filter(k=>!done.has(k.id)).length})).filter(x=>x.left);
-  document.getElementById('ts-list').innerHTML=ok.map(x=>`<label onclick="switchTheme(${x.t.id})"><span>${esc(x.t.name)}</span><span style="margin-left:auto;color:var(--text3)">${x.left}</span></label>`).join('')||'<div class="empty">Tous les morceaux ont été joués.</div>';
+  const done=new Set(playedIds()),cur=curThemeIds();
+  const ok=themes.map(t=>({t,left:playable(t).filter(k=>!done.has(k.id)).length})).filter(x=>x.left);
+  document.getElementById('ts-list').innerHTML=ok.length?ok.map(x=>`<label><input type="checkbox" value="${x.t.id}" ${cur.includes(x.t.id)?'checked':''}><span>${esc(x.t.name)}</span><span style="margin-left:auto;color:var(--text3)">${x.left}</span></label>`).join(''):'<div class="empty">Tous les morceaux ont été joués.</div>';
   openModalEl('theme-modal');
 }
-async function switchTheme(id){
-  const th=themeById(id);if(!th)return;
+async function applyThemes(){
+  const sel=[...document.querySelectorAll('#ts-list input:checked')].map(i=>Number(i.value));
+  if(!sel.length){aqToast('Choisis au moins un thème');return;}
+  const th=sel.length===1?themeById(sel[0]):pickTheme(sel);
   const played=playedIds(),done=new Set(played);
   const ids=playable(th).map(k=>k.id).filter(i=>!done.has(i));for(let i=ids.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]];}
   closeModal('theme-modal');spPause();startedFor=null;
-  await saveSess({status:'waiting'},{theme:th.id,order:[...played,...ids],idx:played.length,playing:false,hand:null,locked:[],found:{},nb:0,nbBy:{},view:'game'});render();
+  await saveSess({status:'waiting'},{theme:th.id,themes:sel,order:[...played,...ids],idx:played.length,playing:false,hand:null,locked:[],found:{},nb:0,nbBy:{},view:'game'});render();
 }
 function curTrack(){return order()[st().idx]||null;}
 function playerName(id){return players.find(p=>String(p.id)===String(id))?.name||'';}
@@ -505,7 +510,7 @@ async function loadSessions(){
     const date=new Date(s.created_at).toLocaleDateString('fr-FR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
     const names=(pl||[]).filter(p=>p.session_id===s.id).map(p=>p.name);
     let o={};try{o=JSON.parse(s.items_order||'{}');}catch(e){}
-    const th=themeById(o.theme);
+    const th=o.theme===-1?pickTheme(o.themes||[]):themeById(o.theme);
     return `<div class="session-row">
       <div class="session-code">${esc(s.code)}</div>
       <div class="session-info"><div class="session-teams">${names.length?esc(names.join(', ')):'Aucune équipe'}</div><div class="session-meta">${date} · ${esc(th?th.name:'Playlist supprimée')} · morceau ${(o.idx||0)+1} / ${(o.order||[]).length}</div></div>
