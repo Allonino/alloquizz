@@ -230,7 +230,7 @@ body{display:flex;flex-direction:column}
   <div class="modal-box">
     <div class="modal-header"><div class="modal-title">Nouvelle partie</div><button class="modal-close" onclick="closeModal('game-modal')">✕</button></div>
     <div class="modal-body">
-      <div><div class="modal-label">Playlist</div><select class="select" id="gm-theme"></select></div>
+      <div><div class="modal-label">Thèmes</div><div class="opt" id="gm-themes"></div></div>
       <div><div class="modal-label">Buzz par morceau</div><select class="select" id="gm-buzz"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="0" selected>Illimité</option></select></div>
       <div><div class="modal-label">Points</div>
         <div class="opt">
@@ -436,7 +436,9 @@ function st(){if(!sess)return {};if(sess._st)return sess._st;let o={};try{o=JSON
 function playable(t){return t.tracks.filter(k=>k.spotify_uri||k.deezer_id);}
 // Global : toutes les playlists, sans celles mises à part (Cris d'animaux, décennies qui reprennent les mêmes titres)
 function globalTheme(){return {id:0,name:'Global',tracks:themes.filter(t=>t.in_global!==false).flatMap(t=>t.tracks)};}
-function themeById(id){return id===0?globalTheme():themes.find(t=>t.id===id);}
+// plusieurs thèmes cochés à la création : theme -1, la liste est dans st().themes
+function pickTheme(ids){const L=themes.filter(t=>ids.includes(t.id));return {id:-1,name:L.length<=3?L.map(t=>t.name).join(', '):L.length+' thèmes',tracks:L.flatMap(t=>t.tracks)};}
+function themeById(id){return id===0?globalTheme():id===-1?pickTheme((sess&&st().themes)||[]):themes.find(t=>t.id===id);}
 function theme(){return themeById(st().theme);}
 // deuxième info d'un morceau : l'artiste, ou l'œuvre (film, série, Disney, émission) si le thème a un libellé
 function labelOf(k){return (k&&themes.find(t=>t.id===k.theme_id)?.label)||'Artiste';}
@@ -494,14 +496,16 @@ async function deleteSession(id){
 function openNewGame(){
   const ok=themes.filter(t=>playable(t).length);
   if(!ok.length){aqToast('Importe d\'abord une playlist dans le back office');return;}
-  const all=globalTheme();document.getElementById('gm-theme').innerHTML=(ok.length>1?`<option value="0">Global (${playable(all).length})</option>`:'')+ok.map(t=>`<option value="${t.id}">${esc(t.name)} (${playable(t).length})</option>`).join('');
+  document.getElementById('gm-themes').innerHTML=ok.map(t=>`<label><input type="checkbox" value="${t.id}" ${t.in_global!==false?'checked':''}><span>${esc(t.name)}</span><span style="margin-left:auto;color:var(--text3)">${playable(t).length}</span></label>`).join('');
   openModalEl('game-modal');
 }
 async function createGame(){
-  const th=themeById(Number(document.getElementById('gm-theme').value));if(!th)return;
+  const sel=[...document.querySelectorAll('#gm-themes input:checked')].map(i=>Number(i.value));
+  if(!sel.length){aqToast('Choisis au moins un thème');return;}
+  const th=sel.length===1?themeById(sel[0]):pickTheme(sel);
   const mode=document.querySelector('input[name="gm-mode"]:checked').value;
   const ids=playable(th).map(k=>k.id);for(let i=ids.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]];}
-  const o={game:'bt',theme:th.id,mode,maxBuzz:Number(document.getElementById('gm-buzz').value)||0,nb:0,order:ids,idx:0,playing:false,hand:null,locked:[],found:{},view:'game',pts:{},adj:{}};
+  const o={game:'bt',theme:th.id,themes:sel,mode,maxBuzz:Number(document.getElementById('gm-buzz').value)||0,nb:0,order:ids,idx:0,playing:false,hand:null,locked:[],found:{},view:'game',pts:{},adj:{}};
   const {data,error}=await db.from('jp_sessions').insert({code:genCode(),status:'waiting',current_item_id:null,current_item_index:0,items_order:JSON.stringify(o)}).select().single();
   if(error){aqToast('Erreur : '+error.message);return;}
   closeModal('game-modal');await openGame(data.id);
