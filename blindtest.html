@@ -89,7 +89,7 @@ body{display:flex;flex-direction:column}
 .ql-item .x .ar{font-size:12px;color:var(--text3);font-weight:500}
 .ql-item:hover:not(.active){background:rgba(255,255,255,.04);border-color:var(--border2)}
 .ql-item.active{background:var(--bt-bg);border-color:var(--bt-border);cursor:default}
-.ql-item.done{color:var(--text3)}
+.ql-item.done{color:var(--text3);opacity:.5}
 
 /* ── BACK OFFICE ── */
 #view-admin .admin-head{display:flex;justify-content:space-between;align-items:center;padding:16px 24px;border-bottom:1px solid var(--border)}
@@ -662,6 +662,8 @@ async function goTo(i){
   const n=order().length;if(i<0||i>=n)return;
   spPause();startedFor=null;
   await saveSess({status:'waiting'},{idx:i,playing:false,hand:null,locked:[],wait:{},waitLeft:{},found:{},nb:0,nbBy:{},view:'game',timer:null});render();
+  // récupère les morceaux ajoutés entre-temps dans la base
+  load().then(addNewTracks).then(()=>render()).catch(()=>{});
 }
 function next(){if(st().idx+1>=order().length){openThemeSwitch();return;}goTo(st().idx+1);}
 async function toggleMode(){await saveSess({},{mode:st().mode==='two'?'one':'two'});render();}
@@ -713,11 +715,14 @@ let qFilter=0;
 function setQFilter(id){qFilter=id;renderQueue();}
 function renderQueue(){
   const o=st(),list=order();
-  document.getElementById('queue-head').textContent=(theme()?.name||'Morceaux')+' · '+list.length;
+  const left=Math.max(0,list.length-(o.idx||0)-(sess.status==='reveal'?1:0));
+  document.getElementById('queue-head').textContent=(theme()?.name||'Morceaux')+' · '+left+' restant'+(left>1?'s':'')+' sur '+list.length;
   const tids=[...new Set(list.map(k=>k.theme_id))],ths=themes.filter(t=>tids.includes(t.id));if(!tids.includes(qFilter))qFilter=0;
   const qf=document.getElementById('queue-filter');qf.style.display=ths.length>1?'':'none';
   qf.innerHTML=ths.length>1?`<button class="${qFilter?'':'on'}" onclick="setQFilter(0)">Tous</button>`+ths.map(t=>`<button class="${qFilter===t.id?'on':''}" onclick="setQFilter(${t.id})">${esc(t.name)}</button>`).join(''):'';
-  document.getElementById('queue-list').innerHTML=list.map((k,i)=>(qFilter&&k.theme_id!==qFilter)?'':`<div class="ql-item ${i===o.idx?'active':''} ${i<o.idx?'done':''}" ${i===o.idx?'':`onclick="goTo(${i})"`}>${k.cover_url?`<img onerror="this.remove()" src="${esc(k.cover_url)}" alt="">`:''}<div class="x"><div>${i+1}. ${esc(k.title)}</div><div class="ar">${esc(secondOf(k))}</div></div></div>`).join('')||'<div class="empty">Aucun morceau.</div>';
+  // les morceaux déjà joués passent en bas, grisés
+  const idxs=list.map((k,i)=>i),ord=[...idxs.filter(i=>i>=(o.idx||0)),...idxs.filter(i=>i<(o.idx||0))];
+  document.getElementById('queue-list').innerHTML=ord.map(i=>[list[i],i]).map(([k,i])=>(qFilter&&k.theme_id!==qFilter)?'':`<div class="ql-item ${i===o.idx?'active':''} ${i<o.idx?'done':''}" ${i===o.idx?'':`onclick="goTo(${i})"`}>${k.cover_url?`<img onerror="this.remove()" src="${esc(k.cover_url)}" alt="">`:''}<div class="x"><div>${i+1}. ${esc(k.title)}</div><div class="ar">${esc(secondOf(k))}</div></div></div>`).join('')||'<div class="empty">Aucun morceau.</div>';
   const a=document.querySelector('.ql-item.active');if(a)a.scrollIntoView({block:'nearest'});
 }
 function renderControls(){
