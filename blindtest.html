@@ -194,8 +194,10 @@ body{display:flex;flex-direction:column}
       </div>
       <div class="ctrl" id="ctrl-main"></div>
       <div class="ctrl" id="ctrl-timer">
-        <select class="select" id="tm-d" style="width:auto"><option value="10">10 s</option><option value="15">15 s</option><option value="20">20 s</option><option value="30" selected>30 s</option><option value="45">45 s</option><option value="60">1 min</option></select>
-        <button class="aq-btn aq-btn-ghost aq-btn-sm" id="tm-go" onclick="toggleTimer()"></button>
+        <span class="muted" style="font-size:13px;white-space:nowrap">Temps pour répondre</span>
+        <select class="select" id="tm-d" style="width:auto" onchange="setBuzzDur(this.value)"><option value="5">5 s</option><option value="10">10 s</option><option value="15">15 s</option><option value="20">20 s</option><option value="30">30 s</option></select>
+        <span class="muted pen" style="font-size:13px;white-space:nowrap">Pénalité</span>
+        <select class="select pen" id="tm-p" style="width:auto" onchange="setPenalty(this.value)"><option value="0">Aucune</option><option value="3">3 s</option><option value="6">6 s</option><option value="10">10 s</option><option value="15">15 s</option><option value="20">20 s</option></select>
         <div class="tm" id="tm"></div>
       </div>
     </div>
@@ -560,7 +562,7 @@ async function play(){
     if(startedFor!==k.id){if(await playTrack(k))startedFor=k.id;}
     else await resumeTrack(k);
   }catch(e){aqToast('Lecture impossible : '+e.message);}
-  await saveSess({status:sess.status==='reveal'?'reveal':'playing'},{playing:true,hand:null});render();
+  await saveSess({status:sess.status==='reveal'?'reveal':'playing'},{playing:true,hand:null,timer:null});render();
 }
 async function pause(){spPause();await saveSess({},{playing:false});render();}
 async function onBuzz(pid){
@@ -568,7 +570,7 @@ async function onBuzz(pid){
   const o=st();
   if(sess.status!=='playing'||!o.playing||o.hand||(o.locked||[]).includes(pid)||((o.wait||{})[pid]||0)>Date.now()||pIndex(pid)<0||!buzzLeft())return;
   buzzLock=true;spPause();
-  await saveSess({},{hand:pid,playing:false,nb:(o.nb||0)+1});
+  await saveSess({},{hand:pid,playing:false,nb:(o.nb||0)+1,timer:{end:Date.now()+buzzDur()*1000,dur:buzzDur()}});
   buzzLock=false;render();
   try{navigator.vibrate&&navigator.vibrate(80);}catch(e){}
 }
@@ -582,45 +584,45 @@ async function good(what){
   else for(const c of what.split('')){if(!found[c]){found[c]=pid;n++;}}
   mine[pid]=(mine[pid]||0)+n;pts[k.id]=mine;
   const all=md==='one'?!!found.t:!!(found.t&&found.a);
-  await saveSess(all?{status:'reveal'}:{},{found,pts,hand:null});
+  await saveSess(all?{status:'reveal'}:{},{found,pts,hand:null,timer:null});
   syncScores();
   // il reste une partie à trouver : la musique repart pour tout le monde
   if(!all&&buzzLeft()){play();return;}
   render();
 }
-// buzz illimité : une équipe qui se trompe attend quelques secondes avant de pouvoir rebuzzer
-const WRONG_WAIT=6000;
+// buzz illimité : une équipe qui se trompe attend la pénalité (6 s par défaut) avant de pouvoir rebuzzer
+function penalty(){const p=st().penalty;return p==null?6:p;}
+async function setPenalty(v){await saveSess({},{penalty:Number(v)||0});render();}
 async function wrong(){
   const o=st();if(!o.hand)return;
-  if(!maxBuzz()){await saveSess({},{wait:{...(o.wait||{}),[o.hand]:Date.now()+WRONG_WAIT},hand:null});play();return;}
+  if(!maxBuzz()){await saveSess({},{wait:{...(o.wait||{}),[o.hand]:Date.now()+penalty()*1000},hand:null,timer:null});play();return;}
   const locked=[...new Set([...(o.locked||[]),o.hand])];
-  await saveSess({},{locked,hand:null});
+  await saveSess({},{locked,hand:null,timer:null});
   // tout le monde s'est trompé : la réponse s'affiche, sinon la musique repart pour les autres
   if(players.length&&players.every(p=>locked.includes(p.id)))return reveal();
   // plus de buzz possible sur ce morceau : la musique reste en pause, le maître du jeu dévoile quand il veut
   if(!buzzLeft()){render();return;}
   play();
 }
-async function release(){await saveSess({},{hand:null,nb:Math.max(0,(st().nb||0)-1)});render();}
+async function release(){await saveSess({},{hand:null,timer:null,nb:Math.max(0,(st().nb||0)-1)});render();}
 async function cycleBuzz(){const c=[1,2,3,0],m=maxBuzz();await saveSess({},{maxBuzz:c[(c.indexOf(m)+1)%c.length]});render();}
 async function reveal(){spPause();await saveSess({status:'reveal'},{hand:null,playing:false,timer:null});render();}
-/* ── Chrono (optionnel) : fin = horodatage ; à zéro, la musique se met en pause ── */
+/* ── Chrono du buzz : il démarre tout seul quand une équipe buzze ; à zéro, c'est une mauvaise réponse et la musique repart ── */
 let tmTick=null;
+function buzzDur(){return st().buzzDur||10;}
+async function setBuzzDur(v){await saveSess({},{buzzDur:Number(v)||10});render();}
 function tmLeft(){const t=st().timer;return t?Math.max(0,Math.ceil((t.end-Date.now())/1000)):0;}
-async function toggleTimer(){
-  if(st().timer){await saveSess({},{timer:null});render();return;}
-  const d=Number(document.getElementById('tm-d').value)||30;
-  await saveSess({},{timer:{end:Date.now()+d*1000,dur:d}});render();
-}
 function renderTimer(){
-  const o=st(),el=document.getElementById('tm'),left=tmLeft();
+  const o=st(),el=document.getElementById('tm'),left=tmLeft(),on=!!(o.timer&&o.hand);
   document.getElementById('ctrl-timer').style.display=curTrack()&&sess.status!=='reveal'?'':'none';
-  document.getElementById('tm-go').textContent=o.timer?'Arrêter le chrono':'Lancer le chrono';
-  el.textContent=o.timer?(left?left+' s':'Temps écoulé'):'';el.classList.toggle('low',!!o.timer&&left<=5);
+  const sel=document.getElementById('tm-d');if(sel.value!==String(buzzDur()))sel.value=String(buzzDur());
+  const sp=document.getElementById('tm-p');if(sp.value!==String(penalty()))sp.value=String(penalty());
+  document.querySelectorAll('#ctrl-timer .pen').forEach(e=>e.style.display=maxBuzz()?'none':'');
+  el.textContent=on?left+' s':'';el.classList.toggle('low',on&&left<=3);
   clearTimeout(tmTick);
-  if(o.timer&&left>0)tmTick=setTimeout(()=>{if(tmLeft()===0)timeUp();else renderTimer();},250);
+  if(on)tmTick=setTimeout(()=>{if(tmLeft()===0)timeUp();else renderTimer();},250);
 }
-async function timeUp(){spPause();await saveSess({},{playing:false,timer:{...st().timer,done:true}});render();}
+async function timeUp(){if(st().hand)await wrong();}
 async function goTo(i){
   const n=order().length;if(i<0||i>=n)return;
   spPause();startedFor=null;
