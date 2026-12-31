@@ -558,6 +558,8 @@ async function openGame(id){
   sess=data;startedFor=null;
   if(st().playing)await saveSess({},{playing:false});
   await addNewTracks();
+  // anciennes parties : les morceaux passés sans point reviennent parmi ceux à jouer
+  {const k=curTrack();if(k){const r=reorderFor(k.id);if(r.idx!==(st().idx||0)||r.order.join()!==(st().order||[]).join())await saveSess({},{order:r.order,idx:r.idx});}}
   await refresh();showView('game');render();
   clearInterval(poll);poll=setInterval(refresh,2000);
   try{if(chan)db.removeChannel(chan);chan=db.channel('btbuzz_'+sess.id)
@@ -666,10 +668,20 @@ function renderTimer(){
   if(on)tmTick=setTimeout(()=>{if(tmLeft()===0)timeUp();else renderTimer();},250);
 }
 async function timeUp(){if(st().hand)await wrong();}
+// un morceau ne compte comme joué que si des points ont été donnés dessus
+function scored(id){return Object.values((st().pts||{})[id]||{}).some(v=>v>0);}
+// joués (avec points) en tête, puis le morceau choisi, puis ceux à venir, et à la fin ceux passés sans point
+function reorderFor(tid){
+  const L=order().map(k=>k.id),idx=st().idx||0;
+  const played=L.filter(id=>id!==tid&&scored(id));
+  const after=L.slice(idx+1).filter(id=>id!==tid&&!scored(id)),before=L.slice(0,idx+1).filter(id=>id!==tid&&!scored(id));
+  return {order:[...played,tid,...after,...before],idx:played.length};
+}
 async function goTo(i){
   const n=order().length;if(i<0||i>=n)return;
   spPause();startedFor=null;
-  await saveSess({status:'waiting'},{idx:i,playing:false,hand:null,locked:[],wait:{},waitLeft:{},found:{},nb:0,nbBy:{},view:'game',timer:null});render();
+  const r=reorderFor(order()[i].id);
+  await saveSess({status:'waiting'},{order:r.order,idx:r.idx,playing:false,hand:null,locked:[],wait:{},waitLeft:{},found:{},nb:0,nbBy:{},view:'game',timer:null});render();
   // récupère les morceaux ajoutés entre-temps dans la base
   load().then(addNewTracks).then(()=>render()).catch(()=>{});
 }
