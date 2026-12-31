@@ -518,11 +518,20 @@ async function createGame(){
   if(error){aqToast('Erreur : '+error.message);return;}
   closeModal('game-modal');await openGame(data.id);
 }
+// morceaux ajoutés depuis la création de la partie : on les mélange dans les morceaux pas encore joués
+async function addNewTracks(){
+  const o=st(),th=theme();if(!th)return;
+  const have=new Set(o.order||[]),add=playable(th).map(k=>k.id).filter(id=>!have.has(id));if(!add.length)return;
+  const done=(o.order||[]).slice(0,(o.idx||0)+1),rest=[...(o.order||[]).slice((o.idx||0)+1),...add];
+  for(let i=rest.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[rest[i],rest[j]]=[rest[j],rest[i]];}
+  await saveSess({},{order:[...done,...rest]});
+}
 async function openGame(id){
   const {data}=await db.from('jp_sessions').select('*').eq('id',id).single();
   if(!data){aqToast('Partie introuvable');return;}
   sess=data;startedFor=null;
   if(st().playing)await saveSess({},{playing:false});
+  await addNewTracks();
   await refresh();showView('game');render();
   clearInterval(poll);poll=setInterval(refresh,2000);
   try{if(chan)db.removeChannel(chan);chan=db.channel('btbuzz_'+sess.id)
