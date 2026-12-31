@@ -194,9 +194,9 @@ async function apply(){
   }
   show('v-buzz');document.getElementById('bz-num').textContent=num;
   const b=document.getElementById('buzzer'),msg=document.getElementById('bz-msg'),sub=document.getElementById('bz-sub');
-  const locked=(o.locked||[]).includes(me.id),f=o.found||{},wt=((o.wait||{})[me.id]||0)-Date.now(),waiting=wt>0;
+  const locked=(o.locked||[]).includes(me.id),f=o.found||{},frz=(o.waitLeft||{})[me.id]||0,wt=frz||((o.wait||{})[me.id]||0)-Date.now(),waiting=wt>0;
   // après une erreur (buzz illimité) : bloqué quelques secondes, puis le buzzer revient tout seul
-  if(waiting){clearTimeout(window._wT);window._wT=setTimeout(()=>{try{apply();}catch(e){}},Math.min(500,wt+50));}
+  if(waiting&&!frz){clearTimeout(window._wT);window._wT=setTimeout(()=>{try{apply();}catch(e){}},Math.min(500,wt+50));}
   const open=sess.status==='playing'&&o.playing&&!o.hand&&!locked&&!waiting&&!pending&&!(o.maxBuzz&&((o.nbBy||{})[me.id]||0)>=o.maxBuzz);
   b.disabled=!open;
   let m='',c='',sb='';

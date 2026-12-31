@@ -565,15 +565,15 @@ async function play(){
     if(startedFor!==k.id){if(await playTrack(k))startedFor=k.id;}
     else await resumeTrack(k);
   }catch(e){aqToast('Lecture impossible : '+e.message);}
-  await saveSess({status:sess.status==='reveal'?'reveal':'playing'},{playing:true,hand:null,timer:null});render();
+  await saveSess({status:sess.status==='reveal'?'reveal':'playing'},{playing:true,hand:null,timer:null,...thawWait(st())});render();
 }
-async function pause(){spPause();await saveSess({},{playing:false});render();}
+async function pause(){spPause();await saveSess({},{playing:false,...freezeWait(st())});render();}
 async function onBuzz(pid){
   if(!sess||buzzLock||!pid)return;
   const o=st();
   if(sess.status!=='playing'||!o.playing||o.hand||(o.locked||[]).includes(pid)||((o.wait||{})[pid]||0)>Date.now()||pIndex(pid)<0||!teamCan(pid))return;
   buzzLock=true;spPause();
-  await saveSess({},{hand:pid,playing:false,nb:(o.nb||0)+1,nbBy:{...(o.nbBy||{}),[pid]:usedBuzz(pid)+1},timer:{end:Date.now()+buzzDur()*1000,dur:buzzDur()}});
+  await saveSess({},{...freezeWait(o),hand:pid,playing:false,nb:(o.nb||0)+1,nbBy:{...(o.nbBy||{}),[pid]:usedBuzz(pid)+1},timer:{end:Date.now()+buzzDur()*1000,dur:buzzDur()}});
   buzzLock=false;render();
   try{navigator.vibrate&&navigator.vibrate(80);}catch(e){}
 }
@@ -594,6 +594,9 @@ async function good(what){
   render();
 }
 // buzz illimité : une équipe qui se trompe attend la pénalité (6 s par défaut) avant de pouvoir rebuzzer
+// la pénalité ne s'écoule que pendant que la musique tourne : à chaque pause (buzz d'une autre équipe…) le temps restant est mis de côté
+function freezeWait(o){const now=Date.now(),L={...(o.waitLeft||{})};for(const [k,v] of Object.entries(o.wait||{}))if(v>now)L[k]=v-now;return {wait:{},waitLeft:L};}
+function thawWait(o){const now=Date.now(),W={...(o.wait||{})};for(const [k,v] of Object.entries(o.waitLeft||{}))W[k]=now+v;return {wait:W,waitLeft:{}};}
 function penalty(){const p=st().penalty;return p==null?6:p;}
 async function setPenalty(v){await saveSess({},{penalty:Number(v)||0});render();}
 async function wrong(){
@@ -629,7 +632,7 @@ async function timeUp(){if(st().hand)await wrong();}
 async function goTo(i){
   const n=order().length;if(i<0||i>=n)return;
   spPause();startedFor=null;
-  await saveSess({status:'waiting'},{idx:i,playing:false,hand:null,locked:[],wait:{},found:{},nb:0,nbBy:{},view:'game',timer:null});render();
+  await saveSess({status:'waiting'},{idx:i,playing:false,hand:null,locked:[],wait:{},waitLeft:{},found:{},nb:0,nbBy:{},view:'game',timer:null});render();
 }
 function next(){if(st().idx+1>=order().length){openThemeSwitch();return;}goTo(st().idx+1);}
 async function toggleMode(){await saveSess({},{mode:st().mode==='two'?'one':'two'});render();}
