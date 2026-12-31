@@ -121,6 +121,58 @@ main:has(.chrono){padding-top:96px}
 .tchip{font-size:18px;font-weight:800;padding:6px 14px;border-radius:8px;color:#fff;background:color-mix(in srgb,var(--tc) 45%,transparent);border:2px solid var(--tc)}
 .pk.ok{border-color:#4ade80;background:rgba(74,222,128,.14);color:#4ade80}
 .answer{font-size:64px;font-weight:800;color:var(--mixe)}
+/* la bonne réponse dans un cadre, comme sur les téléphones */
+.abox{display:flex;flex-direction:column;align-items:center;gap:6px;padding:18px 40px;border-radius:8px;border:1px solid var(--border2);background:rgba(255,255,255,.04);text-align:center;max-width:1300px}
+.abox .al{font-size:20px;font-weight:700;color:var(--text2)}
+.abox .answer{font-size:56px;line-height:1.15}
+.abox .sub{font-size:24px;color:var(--text2)}
+.abox.btrack{flex-direction:row;gap:24px;text-align:left}
+/* Le baromètre : la jauge principale à gauche, une jauge plus petite par équipe à droite */
+.baro2{display:flex;gap:56px;align-items:flex-start;justify-content:center;width:100%;max-width:1500px}
+.bmain{display:flex;flex-direction:column;align-items:center;gap:16px;flex-shrink:0}
+.vg{position:relative;height:var(--gh);width:var(--gw);border-radius:8px;background:rgba(255,255,255,.07)}
+.vg .vf{position:absolute;inset:0;border-radius:8px;clip-path:inset(calc(100% - var(--h)) 0 0 0)}
+.vg.big .vf{background:linear-gradient(to top,#dcfce7,#86efac 35%,#22c55e 70%,#15803d)}
+.vg.big .vf.grow{animation:vgrow 2.8s cubic-bezier(.45,0,.25,1) forwards}
+@keyframes vgrow{from{clip-path:inset(100% 0 0 0)}to{clip-path:inset(calc(100% - var(--h)) 0 0 0)}}
+.vg .vt{position:absolute;right:calc(100% + 10px);font-size:16px;font-weight:700;color:var(--text3);transform:translateY(50%);white-space:nowrap}
+.vg .okline{position:absolute;left:-8px;right:-8px;height:4px;border-radius:2px;background:#fff;transform:translateY(50%);box-shadow:0 0 12px rgba(255,255,255,.6)}
+.bteams{display:flex;gap:28px;align-items:flex-start}
+.bt{display:flex;flex-direction:column;align-items:center;gap:8px;animation:ppop .4s ease-out both}
+.bt .vg .vf{background:color-mix(in srgb,var(--tc) 75%,transparent)}
+.bt .vg .ref{position:absolute;left:-6px;right:-6px;border-top:3px dashed rgba(255,255,255,.85);transform:translateY(50%)}
+.bt .nm{font-size:22px;font-weight:800;color:var(--tc);max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bt .v{font-size:28px;font-weight:800}
+.bt .gp{font-size:18px;font-weight:700;color:var(--text2);min-height:22px}
+.bt.win .vg{box-shadow:0 0 0 3px var(--tc)}
+/* La timeline : une frise, la bonne année et le point de chaque équipe selon son écart */
+.tl{position:relative;width:100%;max-width:1400px;height:var(--th);margin:8px auto 0}
+.tl .line{position:absolute;left:0;right:0;top:72px;height:6px;border-radius:3px;background:rgba(255,255,255,.18)}
+.tl .tk{position:absolute;top:84px;font-size:20px;font-weight:700;color:var(--text3);transform:translateX(-50%)}
+.tl .tk::before{content:'';position:absolute;left:50%;top:-18px;width:2px;height:12px;background:rgba(255,255,255,.25)}
+.tl .yr{position:absolute;top:0;display:flex;flex-direction:column;align-items:center;transform:translateX(-50%);animation:gpop .4s ease-out 1.2s both}
+.tl .yr b{font-size:34px;font-weight:800;color:#fff;padding:2px 14px;border-radius:8px;background:var(--mixe);color:var(--mixe-strong)}
+.tl .yr i{display:block;width:4px;height:26px;background:var(--mixe);font-style:normal}
+.tl .tm{position:absolute;display:flex;flex-direction:column;align-items:center;transform:translateX(-50%);animation:ppop .4s ease-out both}
+.tl .tm .pt{width:22px;height:22px;border-radius:50%;background:var(--tc);border:3px solid #fff;box-sizing:border-box;margin-top:-8px}
+.tl .tm .st2{width:2px;background:var(--tc);opacity:.7}
+.tl .tm .lb{font-size:19px;font-weight:800;color:var(--tc);white-space:nowrap;padding:2px 10px;border-radius:8px;background:color-mix(in srgb,var(--tc) 16%,transparent);border:1px solid var(--tc)}
+/* Le podium : les places de haut en bas, la réponse de chaque équipe à droite */
+.pv{display:grid;gap:10px;width:100%;max-width:1600px;align-items:stretch}
+.pv .hd{display:flex;align-items:flex-end;justify-content:center;font-size:24px;font-weight:800;color:var(--tc);padding-bottom:4px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pv .pl{display:flex;align-items:center;gap:16px;padding:10px 16px;border-radius:8px;border:1px solid var(--border2);min-width:0;min-height:64px}
+.pv .pl.on{border-color:var(--mixe);background:color-mix(in srgb,var(--mixe) 10%,transparent);animation:ppop .4s ease-out}
+.pv .pl .n{font-size:30px;font-weight:800;color:var(--mixe);width:36px;flex-shrink:0;text-align:center}
+.pv .pl img{width:52px;height:52px;border-radius:8px;object-fit:cover;flex-shrink:0}
+.pv .pl .tx{display:flex;flex-direction:column;min-width:0}
+.pv .pl .nm{font-size:26px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pv .pl .dt{font-size:18px;color:var(--text2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pv .pl.hid .nm{color:var(--text3)}
+.pv .tc{display:flex;align-items:center;justify-content:center;text-align:center;padding:8px;border-radius:8px;border:1px solid var(--border);font-size:21px;font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pv .tc.ok{border-color:rgba(74,222,128,.6);background:rgba(74,222,128,.12);color:#bbf7d0;animation:ppop .4s ease-out}
+.pv .tc.ko{border-color:rgba(248,113,113,.5);background:rgba(248,113,113,.08);color:#fecaca;animation:ppop .4s ease-out}
+.pv .ft{display:flex;align-items:center;justify-content:center;gap:12px;font-weight:800;padding-top:4px}
+.pv .ft .pp{font-size:26px;color:var(--mixe)}.pv .ft .sc{font-size:22px;color:var(--text2)}
 .res{display:flex;gap:16px;flex-wrap:wrap;justify-content:center}
 .r{min-width:220px;padding:20px 24px;border-radius:8px;border:1px solid var(--border2);text-align:center}
 .r .n{font-size:20px;font-weight:800;color:var(--tc)}
@@ -283,7 +335,7 @@ function render(){
       setMain(main,`<div class="tplay">Thème <b>${esc(it.theme)}</b></div><div class="chrono" id="chrono"></div>${parts}<div class="status">${bt?`<span class="st done bzt" style="--tc:${teamColor(ST.teams.indexOf(bt))}"><span class="bzn">${esc(bt.name)}</span>Buzz · <span data-until="${b.t+buzzMs(s)}"></span></span>`:''}</div>`);
       return;}
     const w=it.parts[0]==='work'&&tr.work;
-    setMain(main,`<div class="lbl">${esc(it.theme)}</div><div class="btrack">${tr.cover?`<img src="${esc(tr.cover)}" onerror="this.remove()" alt="">`:''}<div><div class="answer">${esc(w?tr.work:tr.title)}</div><div class="sub">${esc(w?tr.title:tr.artist)}</div></div></div>${parts}`);
+    setMain(main,`<div class="lbl">${esc(it.theme)}</div><div class="abox btrack">${tr.cover?`<img src="${esc(tr.cover)}" onerror="this.remove()" alt="">`:''}<div><div class="al">Bonne réponse</div><div class="answer">${esc(w?tr.work:tr.title)}</div><div class="sub">${esc(w?tr.title:tr.artist)}</div></div></div>${parts}`);
     return;
   }
   if(g.type==='find'){
@@ -297,7 +349,7 @@ function render(){
       if(zs._h!==h){zs._h=h;zs.innerHTML=h;}
       return;}
     const order=[...ST.teams].sort((a,b)=>((r.points||{})[b.id]||0)-((r.points||{})[a.id]||0));
-    setMain(main,`${img}<div class="answer">${esc(it.answer)}</div><div class="res">${order.map(t=>{const p=(r.points||{})[t.id];return `<div class="r ${p?'win':''}" style="--tc:${teamColor(ST.teams.indexOf(t))}"><div class="n">${esc(t.name)}${p?`<span class="pts">+${p}</span>`:''}</div><div class="v">${p?'Trouvé':esc(answerText(step,r.answers[t.id]))}</div></div>`;}).join('')}</div>`);
+    setMain(main,`${img}<div class="abox"><div class="al">Bonne réponse</div><div class="answer">${esc(it.answer)}</div></div><div class="res">${order.map(t=>{const p=(r.points||{})[t.id];return `<div class="r ${p?'win':''}" style="--tc:${teamColor(ST.teams.indexOf(t))}"><div class="n">${esc(t.name)}${p?`<span class="pts">+${p}</span>`:''}</div><div class="v">${p?'Trouvé':esc(answerText(step,r.answers[t.id]))}</div></div>`;}).join('')}</div>`);
     return;
   }
   // La liste : pendant le chrono, le nombre trouvé par équipe ; à la fin, toute la liste avec qui a trouvé quoi
@@ -328,21 +380,38 @@ function render(){
   if(step.kind==='baro'){const p=Number(step.item.answer),el=revEl(s),done=el>=REV_FILL;
     if(!done){clearTimeout(window._revT);window._revT=setTimeout(render,REV_FILL-el+40);}
     const L=ST.teams.map((t,i)=>{const a=r.answers[t.id],v=a&&a.v!=null?Number(a.v):null;return {t,i,v,d:v==null?Infinity:Math.abs(v-p)};});
-    const withV=L.filter(x=>x.v!=null);const list=done?[...L].sort((a,b)=>a.d-b.d||a.i-b.i):L;
-    const gauge=`<div class="gauge"><div class="axis"><div class="fill ${done?'':'grow'}" style="--w:${p}%"></div></div>${[0,20,40,60,80,100].map(v=>`<span class="tk ${v===0?'first':v===100?'last':''}" style="left:${v}%">${v} %</span>`).join('')}${withV.map(x=>`<span class="dot" style="left:${Math.max(0,Math.min(100,x.v))}%;background:${teamColor(x.i)}"></span>`).join('')}${done?`<span class="ok" style="left:${p}%"></span><span class="okl" style="left:${p}%">${fmtPts(p)} %</span>`:''}</div>`;
-    const rows=`<div class="brows">${list.map(x=>{const pt=done&&r.points&&r.points[x.t.id],rk=done&&x.v!=null?1+withV.filter(y=>y.d<x.d).length:'',df=x.v==null?0:x.v-p;
-      return `<div class="brow ${pt?'win':''}" style="--tc:${teamColor(x.i)}"><span class="rk">${rk}</span><span class="nm">${esc(x.t.name)}</span><span class="v">${x.v==null?'-':fmtPts(x.v)+' %'}</span><span class="gp">${done&&x.v!=null?(df===0?'Pile !':(df>0?'+':'-')+fmtPts(Math.abs(df))+' %'):''}</span><span class="pt">${pt?'+'+fmtPts(pt):''}</span></div>`;}).join('')}</div>`;
-    setMain(main,head+gauge+rows);return;}
+    const clamp=v=>Math.max(0,Math.min(100,v));
+    const big=`<div class="bmain"><div class="vg big" style="--gh:var(--bgh);--gw:120px;--h:${clamp(p)}%"><div class="vf ${done?'':'grow'}"></div>${[0,25,50,75,100].map(v=>`<span class="vt" style="bottom:${v}%">${v} %</span>`).join('')}${done?`<span class="okline" style="bottom:${clamp(p)}%"></span>`:''}</div><div class="abox" style="padding:12px 28px"><div class="al">Bonne réponse</div><div class="answer" style="font-size:44px">${done?fmtPts(p)+' %':'…'}</div></div></div>`;
+    const teams=done?`<div class="bteams">${L.map((x,k)=>{const pt=r.points&&r.points[x.t.id],df=x.v==null?0:x.v-p;
+      return `<div class="bt ${pt?'win':''}" style="--tc:${teamColor(x.i)};animation-delay:${k*.15}s"><div class="vg" style="--gh:var(--bgh);--gw:64px;--h:${x.v==null?0:clamp(x.v)}%"><div class="vf"></div><span class="ref" style="bottom:${clamp(p)}%"></span></div><span class="nm">${esc(x.t.name)}</span><span class="v">${x.v==null?'-':fmtPts(x.v)+' %'}</span><span class="gp">${x.v==null?'':df===0?'Pile !':(df>0?'+':'-')+fmtPts(Math.abs(df))+' %'}</span>${pt?`<span class="pts">+${fmtPts(pt)}</span>`:'<span class="pts" style="visibility:hidden">+0</span>'}</div>`;}).join('')}</div>`:'';
+    setMain(main,head+`<div class="baro2" style="--bgh:clamp(200px,calc(100vh / 1.2 - 600px),440px)">${big}${teams}</div>`);return;}
+  // La timeline : une frise avec la bonne année, et le point de chaque équipe selon son écart
+  if(step.kind==='timeline'){const y=Number(step.item.answer);
+    const L=ST.teams.map((t,i)=>{const a=r.answers[t.id],v=a&&a.v!=null&&!isNaN(Number(a.v))?Number(a.v):null;return {t,i,v,d:v==null?Infinity:Math.abs(v-y)};});
+    const W=L.filter(x=>x.v!=null);let lo=Math.min(y,...W.map(x=>x.v)),hi=Math.max(y,...W.map(x=>x.v));
+    if(hi-lo<10){const c=(hi+lo)/2;lo=c-5;hi=c+5;}const pad=(hi-lo)*.14;lo-=pad;hi+=pad;
+    const stp=[1,2,5,10,20,25,50,100,200,250,500,1000,2000,5000].find(k=>(hi-lo)/k<=8)||10000;
+    const pos=v=>(v-lo)/(hi-lo)*100,ticks=[];for(let k=Math.ceil(lo/stp)*stp;k<=hi;k+=stp)ticks.push(k);
+    // les étiquettes qui se chevauchent passent sur une autre ligne
+    const lanes=[],placed=[...W].sort((a,b)=>a.v-b.v).map(x=>{const q=pos(x.v);let l=0;while(lanes[l]!=null&&q-lanes[l]<11)l++;lanes[l]=q;return {...x,q,l};});
+    const H=130+Math.max(1,lanes.length)*52;
+    const tl=`<div class="tl" style="--th:${H}px"><div class="line"></div>${ticks.map(k=>`<span class="tk" style="left:${pos(k)}%">${k}</span>`).join('')}${placed.map((x,k)=>`<div class="tm" style="left:${x.q}%;top:70px;--tc:${teamColor(x.i)};animation-delay:${k*.12}s"><span class="pt"></span><span class="st2" style="height:${40+x.l*52}px"></span><span class="lb">${esc(x.t.name)} · ${x.v}</span></div>`).join('')}<div class="yr" style="left:${pos(y)}%"><b>${y}</b><i></i></div></div>`;
+    const list=[...L].sort((a,b)=>a.d-b.d||a.i-b.i);
+    const rows=`<div class="brows">${list.map(x=>{const pt=r.points&&r.points[x.t.id],rk=x.v!=null?1+W.filter(z=>z.d<x.d).length:'',df=x.v==null?0:x.v-y;
+      return `<div class="brow ${pt?'win':''}" style="--tc:${teamColor(x.i)}"><span class="rk">${rk}</span><span class="nm">${esc(x.t.name)}</span><span class="v">${x.v==null?'-':x.v}</span><span class="gp">${x.v==null?'':df===0?'Pile !':(df>0?'+':'-')+Math.abs(df)+(Math.abs(df)>1?' ans':' an')}</span><span class="pt">${pt?'+'+fmtPts(pt):''}</span></div>`;}).join('')}</div>`;
+    setMain(main,head+tl+rows);return;}
   // Le podium : les places se dévoilent une par une, avec pour chaque équipe ce qu'elle avait mis (vert : bon, rouge : faux)
   if(step.item.order&&step.item.items){const it=step.item,N=it.order.length,el=revEl(s),shown=el<PLACE_FIRST?0:Math.min(N,1+Math.floor((el-PLACE_FIRST)/PLACE_MS));
     if(shown<N){clearTimeout(window._revT);window._revT=setTimeout(render,PLACE_FIRST+shown*PLACE_MS-el+40);}
-    const all=shown>=N,cols=`grid-template-columns:minmax(0,1.2fr) repeat(${N},minmax(0,1fr)) 120px`;
-    let g=`<div class="pgrid" style="${cols}"><div></div>`+it.order.map((x,i)=>i<shown?`<div class="ph on"><span class="n">${i+1}</span>${pimg(it,x)}<span class="nm">${esc(it.items[x])}</span>${it.details&&it.details[x]?`<span class="dt">${esc(it.details[x])}</span>`:''}</div>`:`<div class="ph hid"><span class="n">${i+1}</span><span class="nm">?</span></div>`).join('')+'<div></div>';
-    ST.teams.forEach((t,ti)=>{const v=(rr.answers[t.id]||{}).v,w=all&&rr.winners.includes(t.id);
-      g+=`<div class="tn" style="--tc:${teamColor(ti)}">${esc(t.name)}</div>`+it.order.map((x,i)=>{if(i>=shown)return '<div class="tc wait"></div>';if(!Array.isArray(v))return '<div class="tc ko">-</div>';return `<div class="tc ${v[i]===x?'ok':'ko'}">${esc(it.items[v[i]]!=null?it.items[v[i]]:'?')}</div>`;}).join('')+`<div class="tp">${w?'<span class="pp">+1</span>':''}${all?`<span class="sc">${rankGood(it,v)} / ${N}</span>`:''}</div>`;});
+    const all=shown>=N,T=ST.teams.length;
+    let g=`<div class="pv" style="grid-template-columns:minmax(0,1.5fr) repeat(${T},minmax(0,1fr))"><div></div>`+ST.teams.map((t,ti)=>`<div class="hd" style="--tc:${teamColor(ti)}">${esc(t.name)}</div>`).join('');
+    it.order.forEach((x,i)=>{const on=i<shown;
+      g+=on?`<div class="pl on"><span class="n">${i+1}</span>${pimg(it,x)}<div class="tx"><span class="nm">${esc(it.items[x])}</span>${it.details&&it.details[x]?`<span class="dt">${esc(it.details[x])}</span>`:''}</div></div>`:`<div class="pl hid"><span class="n">${i+1}</span><div class="tx"><span class="nm">?</span></div></div>`;
+      g+=ST.teams.map(t=>{const v=(rr.answers[t.id]||{}).v;if(!on)return '<div class="tc" style="border-style:dashed"></div>';if(!Array.isArray(v))return '<div class="tc ko">-</div>';return `<div class="tc ${v[i]===x?'ok':'ko'}">${esc(it.items[v[i]]!=null?it.items[v[i]]:'?')}</div>`;}).join('');});
+    g+='<div></div>'+ST.teams.map(t=>{const v=(rr.answers[t.id]||{}).v,w=all&&rr.winners.includes(t.id);return `<div class="ft">${all?`<span class="sc">${rankGood(it,v)} / ${N}</span>`:''}${w?'<span class="pp">+1</span>':''}</div>`;}).join('');
     setMain(main,head+g+'</div>');return;}
-  if(picks){setMain(main,head+picks+(step.item.detail?`<div class="answer">${esc(step.item.detail)}</div>`:''));return;}
-  setMain(main,head+(step.item.map?'<div class="lmap" id="tvmap"></div>':'')+`<div class="answer">${esc(correctText(step))}</div><div class="res">${ST.teams.map((t,i)=>`<div class="r ${r.winners.includes(t.id)?'win':''}" style="--tc:${teamColor(i)}"><div class="n">${esc(t.name)}${r.winners.includes(t.id)?`<span class="pts">+${fmtPts((r.points&&r.points[t.id])||1)}</span>`:''}</div><div class="v">${esc(answerText(step,r.answers[t.id]))}</div></div>`).join('')}</div>`);
+  if(picks){setMain(main,head+picks+(step.item.detail?`<div class="abox"><div class="answer" style="font-size:32px;font-weight:700;color:#fff">${esc(step.item.detail)}</div></div>`:''));return;}
+  setMain(main,head+(step.item.map?'<div class="lmap" id="tvmap"></div>':'')+`<div class="abox"><div class="al">Bonne réponse</div><div class="answer">${esc(correctText(step))}</div></div><div class="res">${ST.teams.map((t,i)=>`<div class="r ${r.winners.includes(t.id)?'win':''}" style="--tc:${teamColor(i)}"><div class="n">${esc(t.name)}${r.winners.includes(t.id)?`<span class="pts">+${fmtPts((r.points&&r.points[t.id])||1)}</span>`:''}</div><div class="v">${esc(answerText(step,r.answers[t.id]))}</div></div>`).join('')}</div>`);
   if(step.item.map)revealMap('tvmap',step.item,r.answers,ST.teams);
 }
 // Le zoom : dézoom fluide, image par image
