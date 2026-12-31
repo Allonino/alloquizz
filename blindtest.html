@@ -78,6 +78,9 @@ body{display:flex;flex-direction:column}
 
 .queue{width:300px;flex-shrink:0;border-left:1px solid var(--border);display:flex;flex-direction:column;background:rgba(0,0,0,.15);overflow:hidden}
 .queue-head{padding:14px 16px 10px;border-bottom:1px solid var(--border);font-size:12px;font-weight:800;color:var(--text3)}
+.qf{display:flex;flex-wrap:wrap;gap:6px;padding:10px 12px;border-bottom:1px solid var(--border)}
+.qf button{font-family:inherit;font-size:12px;font-weight:700;padding:5px 10px;border-radius:8px;border:1px solid var(--border2);background:transparent;color:var(--text2);cursor:pointer}
+.qf button.on{border-color:var(--bt-border);background:var(--bt-bg);color:var(--text)}
 .queue-list{flex:1;overflow-y:auto;padding:8px;display:flex;flex-direction:column;gap:4px}
 .ql-item{display:flex;gap:10px;align-items:center;padding:7px 9px;border-radius:var(--radius);border:1px solid var(--border);cursor:pointer;font-size:13px;font-weight:600;line-height:1.3;transition:all .15s}
 .ql-item img{width:32px;height:32px;border-radius:8px;object-fit:cover;flex-shrink:0;background:var(--bg4)}
@@ -197,7 +200,7 @@ body{display:flex;flex-direction:column}
       </div>
     </div>
   </div>
-  <div class="queue"><div class="queue-head" id="queue-head">Morceaux</div><div class="queue-list" id="queue-list"></div></div>
+  <div class="queue"><div class="queue-head" id="queue-head">Morceaux</div><div class="qf" id="queue-filter"></div><div class="queue-list" id="queue-list"></div></div>
  </div>
 </div>
 
@@ -662,10 +665,16 @@ function renderStage(){
   }
   el.innerHTML=h;
 }
+// filtre par thème sur la liste des morceaux (seulement sur cet écran)
+let qFilter=0;
+function setQFilter(id){qFilter=id;renderQueue();}
 function renderQueue(){
   const o=st(),list=order();
   document.getElementById('queue-head').textContent=(theme()?.name||'Morceaux')+' · '+list.length;
-  document.getElementById('queue-list').innerHTML=list.map((k,i)=>`<div class="ql-item ${i===o.idx?'active':''} ${i<o.idx?'done':''}" ${i===o.idx?'':`onclick="goTo(${i})"`}>${k.cover_url?`<img onerror="this.remove()" src="${esc(k.cover_url)}" alt="">`:''}<div class="x"><div>${i+1}. ${esc(k.title)}</div><div class="ar">${esc(secondOf(k))}</div></div></div>`).join('')||'<div class="empty">Aucun morceau.</div>';
+  const tids=[...new Set(list.map(k=>k.theme_id))],ths=themes.filter(t=>tids.includes(t.id));if(!tids.includes(qFilter))qFilter=0;
+  const qf=document.getElementById('queue-filter');qf.style.display=ths.length>1?'':'none';
+  qf.innerHTML=ths.length>1?`<button class="${qFilter?'':'on'}" onclick="setQFilter(0)">Tous</button>`+ths.map(t=>`<button class="${qFilter===t.id?'on':''}" onclick="setQFilter(${t.id})">${esc(t.name)}</button>`).join(''):'';
+  document.getElementById('queue-list').innerHTML=list.map((k,i)=>(qFilter&&k.theme_id!==qFilter)?'':`<div class="ql-item ${i===o.idx?'active':''} ${i<o.idx?'done':''}" ${i===o.idx?'':`onclick="goTo(${i})"`}>${k.cover_url?`<img onerror="this.remove()" src="${esc(k.cover_url)}" alt="">`:''}<div class="x"><div>${i+1}. ${esc(k.title)}</div><div class="ar">${esc(secondOf(k))}</div></div></div>`).join('')||'<div class="empty">Aucun morceau.</div>';
   const a=document.querySelector('.ql-item.active');if(a)a.scrollIntoView({block:'nearest'});
 }
 function renderControls(){
