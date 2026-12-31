@@ -148,6 +148,9 @@ body{display:flex;flex-direction:column}
 </div>
 
 <script>
+// la base ne renvoie que 1 000 lignes par requête : on lit les morceaux par paquets
+async function btAll(mk){const out=[];for(let i=0;;i+=1000){const {data,error}=await mk().range(i,i+999);if(error)return {data:out,error};out.push(...(data||[]));if(!data||data.length<1000)return {data:out};}}
+
 const db=supabase.createClient('https://tsneytqibltnjarajcll.supabase.co','sb_publishable_yxIJa12tOnd1UqEkdo7p_Q_7SwjwZH1');
 let bc=null;try{bc=new BroadcastChannel('aq_mx');}catch(e){}
 function aqToast(m){let e=document.getElementById('aq-toast');if(!e){e=document.createElement('div');e.id='aq-toast';document.body.appendChild(e);}e.textContent=m;e.className='show';setTimeout(()=>e.className='',2400);}
@@ -163,7 +166,7 @@ function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random
    Deezer fournit un extrait de 30 s jouable sans compte ; le lien expire, donc on le redemande à chaque manche. */
 let themes=[], tracks=[];
 async function loadData(){
-  const [t,k]=await Promise.all([db.from('bt_themes').select('*').order('sort_order'),db.from('bt_tracks').select('id,theme_id,title,artist,work,cover_url,deezer_id').not('deezer_id','is',null)]);
+  const [t,k]=await Promise.all([db.from('bt_themes').select('*').order('sort_order'),btAll(()=>db.from('bt_tracks').select('id,theme_id,title,artist,work,cover_url,deezer_id').not('deezer_id','is',null).order('id'))]);
   // les playlists marquées hors Mixed (Cris d'animaux) ne sont pas proposées ici
   themes=(t.data||[]).filter(x=>x.in_mixed!==false);tracks=(k.data||[]).filter(x=>themes.some(th=>th.id===x.theme_id));
 }

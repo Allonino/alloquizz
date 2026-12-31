@@ -305,6 +305,9 @@ body{display:flex;flex-direction:column}
 <div class="saved-toast" id="saved-toast">Enregistré</div>
 
 <script>
+// la base ne renvoie que 1 000 lignes par requête : on lit les morceaux par paquets
+async function btAll(mk){const out=[];for(let i=0;;i+=1000){const {data,error}=await mk().range(i,i+999);if(error)return {data:out,error};out.push(...(data||[]));if(!data||data.length<1000)return {data:out};}}
+
 const db = supabase.createClient('https://tsneytqibltnjarajcll.supabase.co','sb_publishable_yxIJa12tOnd1UqEkdo7p_Q_7SwjwZH1');
 let bc=null; try{bc=new BroadcastChannel('aq_bt');}catch(e){}
 function aqToast(m){let e=document.getElementById('aq-toast');if(!e){e=document.createElement('div');e.id='aq-toast';document.body.appendChild(e);}e.textContent=m;e.className='show';setTimeout(()=>e.className='',2400);}
@@ -437,7 +440,7 @@ async function resumeTrack(k){if((!k.spotify_uri||!spReady)&&dzAudio)return dzAu
 // ══ PLAYLISTS (bt_themes / bt_tracks) ═══════════
 let themes=[], currentThemeId=null, testingId=null, searchT=null;
 async function load(){
-  const [t,k]=await Promise.all([db.from('bt_themes').select('*').order('sort_order').order('id'),db.from('bt_tracks').select('*').order('sort_order').order('id')]);
+  const [t,k]=await Promise.all([db.from('bt_themes').select('*').order('sort_order').order('id'),btAll(()=>db.from('bt_tracks').select('*').order('sort_order').order('id'))]);
   const tracks=k.data||[];
   themes=(t.data||[]).map(th=>({...th,tracks:tracks.filter(x=>x.theme_id===th.id)}));
 }
@@ -902,8 +905,9 @@ async function importPlaylist(id){
   const box=document.getElementById('im-list');box.innerHTML='<div class="empty">Import en cours…</div>';
   try{
     const p=await spApi('/playlists/'+id+'?fields=name&market=FR');
-    let url='/playlists/'+id+'/tracks?limit=100&market=FR',items=[];
-    while(url){const j=await spApi(url);items=items.concat((j.items||[]).map(x=>x.track||x.item).filter(t=>t&&t.uri&&t.uri.startsWith('spotify:track:')&&!t.is_local));url=j.next?j.next.replace('https://api.spotify.com/v1',''):null;}
+    // Spotify refuse maintenant /tracks pour les playlists : on passe par /items, sans enchaîner les requêtes trop vite
+    let url='/playlists/'+id+'/items?limit=50&market=FR',items=[];
+    while(url){const j=await spApi(url);if(j.next)await new Promise(r=>setTimeout(r,800));items=items.concat((j.items||[]).map(x=>x.track||x.item).filter(t=>t&&t.uri&&t.uri.startsWith('spotify:track:')&&!t.is_local));url=j.next?j.next.replace('https://api.spotify.com/v1',''):null;}
     const seen=new Set();items=items.filter(t=>!seen.has(t.uri)&&seen.add(t.uri));
     if(!items.length){aqToast('Aucun morceau lisible dans cette playlist');box.innerHTML='';return;}
     const {data:th,error}=await db.from('bt_themes').insert({name:p.name||'Playlist',sort_order:themes.length}).select().single();

@@ -1,3 +1,5 @@
+// la base ne renvoie que 1 000 lignes par requête : on lit les morceaux par paquets
+async function btAll(mk){const out=[];for(let i=0;;i+=1000){const {data,error}=await mk().range(i,i+999);if(error)return {data:out,error};out.push(...(data||[]));if(!data||data.length<1000)return {data:out};}}
 /* Le Mixé : code partagé entre le téléphone (mixe.html) et l'écran TV (mixe-tv.html).
    Tables :
    - mix_sessions : code, status ('lobby' équipes | 'playing' | 'done'), host_team (équipe qui règle le programme),
@@ -80,7 +82,7 @@ const GAMES={
      le son joue encore RACE_GRACE ms, et chaque autre équipe qui le trouve pendant ce temps marque 0,5 point. */
   mixed:{name:'Le Mixed blindtest',perRound:3,type:'race',seconds:120,rule:MIXED_SOUNDS+' musiques jouent en même temps. 1 point pour la première équipe qui trouve un son, 0,5 point pour les autres dans les 5 secondes.',
     async load(P){
-      const [t,k]=await Promise.all([db.from('bt_themes').select('id,name,label,in_mixed'),db.from('bt_tracks').select('id,theme_id,title,artist,work,cover_url,deezer_id').not('deezer_id','is',null)]);
+      const [t,k]=await Promise.all([db.from('bt_themes').select('id,name,label,in_mixed'),btAll(()=>db.from('bt_tracks').select('id,theme_id,title,artist,work,cover_url,deezer_id').not('deezer_id','is',null).order('id'))]);
       const themes=(t.data||[]).filter(x=>x.in_mixed!==false),tracks=k.data||[],out=[],usedIds=new Set();let last=null;
       // une manche = un thème au hasard + MIXED_SOUNDS morceaux sans deux fois la même œuvre ou le même artiste
       for(let n=0;n<40;n++){
@@ -105,7 +107,7 @@ const GAMES={
      Erreur : son équipe ne peut plus buzzer pendant 6 s. Réponse : answer.parts = {title|artist|work: heure}. */
   blindtest:{name:'Le blind test',type:'blind',buzzMs:15000,buzzLock:6000,rule:'Une musique. Buzzez quand vous savez : la musique s\'arrête et vous avez 15 secondes pour écrire. Erreur : votre équipe ne peut plus buzzer pendant 6 secondes.',
     async load(){
-      const [t,k]=await Promise.all([db.from('bt_themes').select('id,name,label'),db.from('bt_tracks').select('id,theme_id,title,artist,work,cover_url,deezer_id').not('deezer_id','is',null)]);
+      const [t,k]=await Promise.all([db.from('bt_themes').select('id,name,label'),btAll(()=>db.from('bt_tracks').select('id,theme_id,title,artist,work,cover_url,deezer_id').not('deezer_id','is',null).order('id'))]);
       const themes=t.data||[],tracks=shuffle(k.data||[]),out=[],used=new Set();let last=null;
       for(let n=0;n<60&&out.length<40;n++){
         const pool=themes.length>1?themes.filter(x=>x.id!==last):themes,th=pool[Math.floor(Math.random()*pool.length)];if(!th)break;
