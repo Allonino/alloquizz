@@ -396,9 +396,24 @@ function spPause(){try{if(dzAudio)dzAudio.pause();}catch(e){}try{if(spPlayer&&sp
 /* Morceaux sans lien Spotify : on joue l'extrait Deezer de 30 s (lien redemandé à chaque fois, il expire) */
 let dzAudio=null;
 function dzJsonp(path){return new Promise((ok,ko)=>{const cb='dz'+Date.now()+Math.floor(Math.random()*1e4),sc=document.createElement('script');window[cb]=d=>{delete window[cb];sc.remove();ok(d);};sc.onerror=()=>{delete window[cb];sc.remove();ko(new Error('Deezer'));};sc.src='https://api.deezer.com'+path+(path.includes('?')?'&':'?')+'output=jsonp&callback='+cb;document.body.appendChild(sc);});}
+// extrait préchargé à l'avance (le lien Deezer expire au bout d'un moment : on le garde 10 min)
+let dzPre=null;
+function dzPreload(id){
+  if(!id||(dzPre&&dzPre.id===id&&Date.now()-dzPre.at<600000))return;
+  dzPre={id,at:Date.now(),audio:null};
+  dzJsonp('/track/'+id).then(d=>{if(!d||!d.preview||!dzPre||dzPre.id!==id)return;const a=new Audio();a.preload='auto';a.src=d.preview;a.load();dzPre.audio=a;}).catch(()=>{dzPre=null;});
+}
 async function dzPlay(id){
+  if(dzAudio)dzAudio.pause();
+  if(dzPre&&dzPre.id===id&&dzPre.audio&&Date.now()-dzPre.at<600000){dzAudio=dzPre.audio;dzPre=null;try{dzAudio.currentTime=0;await dzAudio.play();return true;}catch(e){}}
   const d=await dzJsonp('/track/'+id);if(!d||!d.preview){aqToast('Extrait Deezer introuvable');return false;}
-  if(dzAudio)dzAudio.pause();dzAudio=new Audio(d.preview);await dzAudio.play();return true;
+  dzAudio=new Audio(d.preview);await dzAudio.play();return true;
+}
+// précharge le morceau affiché, et le suivant pendant que la réponse est affichée
+function preloadNext(){
+  const L=order(),i=st().idx||0,k=sess&&sess.status==='reveal'?L[i+1]:L[i];
+  if(!k||startedFor===k.id||(k.spotify_uri&&spPlayer&&spReady))return;
+  if(k.deezer_id)dzPreload(k.deezer_id);else ensureDeezer(k).then(dzPreload).catch(()=>{});
 }
 // lance un morceau : Spotify s'il a un lien, sinon Deezer
 /* extrait Deezer d'un morceau : cherché par titre et artiste, gardé dans la base (le Mixé et les téléphones n'ont que Deezer) */
@@ -545,9 +560,11 @@ async function refresh(){
   players=data||[];syncScores();renderTeams();push();
 }
 async function saveSess(patch,stPatch){
-  if(stPatch){const o={...st(),...stPatch};patch={...patch,items_order:JSON.stringify(o)};}
+  if(stPatch){const o={...st(),...stPatch,v:Date.now()};patch={...patch,items_order:JSON.stringify(o)};}
   Object.assign(sess,patch);delete sess._st;
   push();
+  // les téléphones reçoivent l'état tout de suite, sans attendre l'aller-retour par la base
+  try{chan&&chan.send({type:'broadcast',event:'state',payload:{status:sess.status,items_order:sess.items_order}});}catch(e){}
   const {error}=await db.from('jp_sessions').update(patch).eq('id',sess.id);
   if(error)aqToast('Erreur : '+error.message);
 }
@@ -653,7 +670,7 @@ async function removeTeam(id){
 function copyLink(){navigator.clipboard.writeText(joinUrl()).then(()=>aqToast('Lien copié')).catch(()=>prompt('Lien :',joinUrl()));}
 
 // ══ RENDU ════════════════════════════════════════
-function render(){if(!sess)return;renderTeams();renderStage();renderQueue();renderControls();renderTimer();push();}
+function render(){if(!sess)return;renderTeams();renderStage();renderQueue();renderControls();renderTimer();push();try{preloadNext();}catch(e){}}
 function renderTeams(){
   if(!sess)return;
   document.getElementById('g-code').textContent=sess.code;

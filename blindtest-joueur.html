@@ -140,14 +140,17 @@ async function join(){
 }
 // Prévient la page du maître du jeu (temps réel)
 function ping(){db.from('jp_sessions').update({current_item_index:Math.floor(Math.random()*2e9)}).eq('id',sess.id).then(()=>{});}
+// l'état le plus récent gagne : une réponse lente de la base ne doit pas écraser ce que le maître du jeu vient d'envoyer
+function verOf(x){try{return JSON.parse(x.items_order||'{}').v||0;}catch(e){return 0;}}
+function take(x){if(!x||!sess)return;if(verOf(x)<verOf(sess))return;sess={...sess,...x};apply();}
 function start(){
-  try{chan=db.channel('bt_'+sess.id).on('postgres_changes',{event:'UPDATE',schema:'public',table:'jp_sessions',filter:'id=eq.'+sess.id},p=>{sess=p.new;apply();}).subscribe();}catch(e){}
-  try{bchan=db.channel('btbuzz_'+sess.id).subscribe();}catch(e){}
+  try{chan=db.channel('bt_'+sess.id).on('postgres_changes',{event:'UPDATE',schema:'public',table:'jp_sessions',filter:'id=eq.'+sess.id},p=>take(p.new)).subscribe();}catch(e){}
+  try{bchan=db.channel('btbuzz_'+sess.id).on('broadcast',{event:'state'},({payload})=>take(payload)).subscribe();}catch(e){}
   refresh();poll=setInterval(refresh,2000);
 }
 async function refresh(){
   const [s,p]=await Promise.all([db.from('jp_sessions').select('*').eq('id',sess.id).single(),db.from('jp_players').select('*').eq('session_id',sess.id).eq('is_active',true).order('created_at')]);
-  if(s.data)sess=s.data;players=p.data||[];
+  if(s.data&&verOf(s.data)>=verOf(sess))sess=s.data;players=p.data||[];
   const mine=players.find(x=>x.id===me.id);
   if(!mine){me=null;localStorage.removeItem('bt_team_'+sess.id);clearInterval(poll);show('v-name');return;}
   me=mine;apply();
