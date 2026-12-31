@@ -236,7 +236,7 @@ body{display:flex;flex-direction:column}
     <div class="modal-header"><div class="modal-title">Nouvelle partie</div><button class="modal-close" onclick="closeModal('game-modal')">✕</button></div>
     <div class="modal-body">
       <div><div class="modal-label">Thèmes</div><div class="opt" id="gm-themes"></div></div>
-      <div><div class="modal-label">Buzz par morceau</div><select class="select" id="gm-buzz"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="0" selected>Illimité</option></select></div>
+      <div><div class="modal-label">Buzz par équipe et par morceau</div><select class="select" id="gm-buzz"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="0" selected>Illimité</option></select></div>
       <div><div class="modal-label">Points</div>
         <div class="opt">
           <label><input type="radio" name="gm-mode" value="one" checked>Titre : 1 point</label>
@@ -453,7 +453,10 @@ function modeOf(k){return single(k)?'one':(st().mode||'one');}
 function secondOf(k){return k?(themes.find(t=>t.id===k.theme_id)?.label&&k.work?k.work:k.artist):'';}
 // nombre de buzz autorisés par morceau (0 = illimité)
 function maxBuzz(){return st().maxBuzz||0;}
-function buzzLeft(){const m=maxBuzz();return !m||(st().nb||0)<m;}
+// la limite de buzz compte par équipe, pour chaque morceau
+function usedBuzz(pid){return (st().nbBy||{})[pid]||0;}
+function teamCan(pid){const m=maxBuzz();return !(st().locked||[]).includes(pid)&&(!m||usedBuzz(pid)<m);}
+function buzzLeft(){return !players.length||players.some(p=>teamCan(p.id));}
 function allTracks(){return themes.flatMap(t=>t.tracks);}
 function order(){const all=allTracks();return (st().order||[]).map(id=>all.find(k=>k.id===id)).filter(Boolean);}
 // morceaux déjà passés dans la partie (jusqu'au morceau en cours s'il a été lancé)
@@ -469,7 +472,7 @@ async function switchTheme(id){
   const played=playedIds(),done=new Set(played);
   const ids=playable(th).map(k=>k.id).filter(i=>!done.has(i));for(let i=ids.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]];}
   closeModal('theme-modal');spPause();startedFor=null;
-  await saveSess({status:'waiting'},{theme:th.id,order:[...played,...ids],idx:played.length,playing:false,hand:null,locked:[],found:{},nb:0,view:'game'});render();
+  await saveSess({status:'waiting'},{theme:th.id,order:[...played,...ids],idx:played.length,playing:false,hand:null,locked:[],found:{},nb:0,nbBy:{},view:'game'});render();
 }
 function curTrack(){return order()[st().idx]||null;}
 function playerName(id){return players.find(p=>String(p.id)===String(id))?.name||'';}
@@ -510,7 +513,7 @@ async function createGame(){
   const th=sel.length===1?themeById(sel[0]):pickTheme(sel);
   const mode=document.querySelector('input[name="gm-mode"]:checked').value;
   const ids=playable(th).map(k=>k.id);for(let i=ids.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]];}
-  const o={game:'bt',theme:th.id,themes:sel,mode,maxBuzz:Number(document.getElementById('gm-buzz').value)||0,nb:0,order:ids,idx:0,playing:false,hand:null,locked:[],found:{},view:'game',pts:{},adj:{}};
+  const o={game:'bt',theme:th.id,themes:sel,mode,maxBuzz:Number(document.getElementById('gm-buzz').value)||0,nb:0,order:ids,idx:0,playing:false,hand:null,locked:[],found:{},nbBy:{},view:'game',pts:{},adj:{}};
   const {data,error}=await db.from('jp_sessions').insert({code:genCode(),status:'waiting',current_item_id:null,current_item_index:0,items_order:JSON.stringify(o)}).select().single();
   if(error){aqToast('Erreur : '+error.message);return;}
   closeModal('game-modal');await openGame(data.id);
@@ -568,9 +571,9 @@ async function pause(){spPause();await saveSess({},{playing:false});render();}
 async function onBuzz(pid){
   if(!sess||buzzLock||!pid)return;
   const o=st();
-  if(sess.status!=='playing'||!o.playing||o.hand||(o.locked||[]).includes(pid)||((o.wait||{})[pid]||0)>Date.now()||pIndex(pid)<0||!buzzLeft())return;
+  if(sess.status!=='playing'||!o.playing||o.hand||(o.locked||[]).includes(pid)||((o.wait||{})[pid]||0)>Date.now()||pIndex(pid)<0||!teamCan(pid))return;
   buzzLock=true;spPause();
-  await saveSess({},{hand:pid,playing:false,nb:(o.nb||0)+1,timer:{end:Date.now()+buzzDur()*1000,dur:buzzDur()}});
+  await saveSess({},{hand:pid,playing:false,nb:(o.nb||0)+1,nbBy:{...(o.nbBy||{}),[pid]:usedBuzz(pid)+1},timer:{end:Date.now()+buzzDur()*1000,dur:buzzDur()}});
   buzzLock=false;render();
   try{navigator.vibrate&&navigator.vibrate(80);}catch(e){}
 }
@@ -595,7 +598,8 @@ function penalty(){const p=st().penalty;return p==null?6:p;}
 async function setPenalty(v){await saveSess({},{penalty:Number(v)||0});render();}
 async function wrong(){
   const o=st();if(!o.hand)return;
-  if(!maxBuzz()){await saveSess({},{wait:{...(o.wait||{}),[o.hand]:Date.now()+penalty()*1000},hand:null,timer:null});play();return;}
+  // il lui reste des buzz : elle attend la pénalité ; sinon elle ne peut plus buzzer sur ce morceau
+  if(!maxBuzz()||usedBuzz(o.hand)<maxBuzz()){await saveSess({},{wait:{...(o.wait||{}),[o.hand]:Date.now()+penalty()*1000},hand:null,timer:null});play();return;}
   const locked=[...new Set([...(o.locked||[]),o.hand])];
   await saveSess({},{locked,hand:null,timer:null});
   // tout le monde s'est trompé : la réponse s'affiche, sinon la musique repart pour les autres
@@ -604,7 +608,7 @@ async function wrong(){
   if(!buzzLeft()){render();return;}
   play();
 }
-async function release(){await saveSess({},{hand:null,timer:null,nb:Math.max(0,(st().nb||0)-1)});render();}
+async function release(){const o=st(),h=o.hand;await saveSess({},{hand:null,timer:null,nb:Math.max(0,(o.nb||0)-1),nbBy:h?{...(o.nbBy||{}),[h]:Math.max(0,usedBuzz(h)-1)}:(o.nbBy||{})});render();}
 async function cycleBuzz(){const c=[1,2,3,0],m=maxBuzz();await saveSess({},{maxBuzz:c[(c.indexOf(m)+1)%c.length]});render();}
 async function reveal(){spPause();await saveSess({status:'reveal'},{hand:null,playing:false,timer:null});render();}
 /* ── Chrono du buzz : il démarre tout seul quand une équipe buzze ; à zéro, c'est une mauvaise réponse et la musique repart ── */
@@ -617,7 +621,6 @@ function renderTimer(){
   document.getElementById('ctrl-timer').style.display=curTrack()&&sess.status!=='reveal'?'':'none';
   const sel=document.getElementById('tm-d');if(sel.value!==String(buzzDur()))sel.value=String(buzzDur());
   const sp=document.getElementById('tm-p');if(sp.value!==String(penalty()))sp.value=String(penalty());
-  document.querySelectorAll('#ctrl-timer .pen').forEach(e=>e.style.display=maxBuzz()?'none':'');
   el.textContent=on?left+' s':'';el.classList.toggle('low',on&&left<=3);
   clearTimeout(tmTick);
   if(on)tmTick=setTimeout(()=>{if(tmLeft()===0)timeUp();else renderTimer();},250);
@@ -626,7 +629,7 @@ async function timeUp(){if(st().hand)await wrong();}
 async function goTo(i){
   const n=order().length;if(i<0||i>=n)return;
   spPause();startedFor=null;
-  await saveSess({status:'waiting'},{idx:i,playing:false,hand:null,locked:[],wait:{},found:{},nb:0,view:'game',timer:null});render();
+  await saveSess({status:'waiting'},{idx:i,playing:false,hand:null,locked:[],wait:{},found:{},nb:0,nbBy:{},view:'game',timer:null});render();
 }
 function next(){if(st().idx+1>=order().length){openThemeSwitch();return;}goTo(st().idx+1);}
 async function toggleMode(){await saveSess({},{mode:st().mode==='two'?'one':'two'});render();}
@@ -689,7 +692,7 @@ function renderControls(){
   const o=st(),s=sess.status;
   document.getElementById('btn-mode').textContent=o.mode==='two'?'Points : '+(labelOf(curTrack())==='Disney'?'Disney':labelOf(curTrack()).toLowerCase())+' + titre':'Points : titre';
   document.getElementById('btn-theme').textContent='Thème : '+(theme()?.name||'-');
-  document.getElementById('btn-buzz').textContent=maxBuzz()?maxBuzz()+' buzz par morceau':'Buzz illimités';
+  document.getElementById('btn-buzz').textContent=maxBuzz()?maxBuzz()+' buzz par équipe':'Buzz illimités';
   document.getElementById('btn-scores').textContent=o.view==='scores'?'Revenir au morceau sur l\'écran TV':'Classement sur l\'écran TV';
   const c=document.getElementById('ctrl-main');
   if(!curTrack()){c.innerHTML='';return;}
