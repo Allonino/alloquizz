@@ -194,14 +194,17 @@ async function apply(){
   }
   show('v-buzz');document.getElementById('bz-num').textContent=num;
   const b=document.getElementById('buzzer'),msg=document.getElementById('bz-msg'),sub=document.getElementById('bz-sub');
-  const locked=(o.locked||[]).includes(me.id),f=o.found||{};
-  const open=sess.status==='playing'&&o.playing&&!o.hand&&!locked&&!pending&&!(o.maxBuzz&&(o.nb||0)>=o.maxBuzz);
+  const locked=(o.locked||[]).includes(me.id),f=o.found||{},wt=((o.wait||{})[me.id]||0)-Date.now(),waiting=wt>0;
+  // après une erreur (buzz illimité) : bloqué quelques secondes, puis le buzzer revient tout seul
+  if(waiting){clearTimeout(window._wT);window._wT=setTimeout(()=>{try{apply();}catch(e){}},wt+50);}
+  const open=sess.status==='playing'&&o.playing&&!o.hand&&!locked&&!waiting&&!pending&&!(o.maxBuzz&&(o.nb||0)>=o.maxBuzz);
   b.disabled=!open;
   let m='',c='',sb='';
   if(mine){m='Vous avez la main !';b.disabled=true;}
   else if(o.hand){m=nameOf(o.hand)+' a la main';c=colorOf(o.hand);}
   else if(pending)m='Buzz envoyé…';
   else if(locked)m='Raté pour ce morceau';
+  else if(waiting)m='Raté, attendez '+Math.ceil(wt/1000)+' s';
   else if(sess.status==='waiting')m='Prêts ?';
   else if(o.maxBuzz&&(o.nb||0)>=o.maxBuzz)m='Plus de buzz pour ce morceau';
   else if(!o.playing)m='Pause';

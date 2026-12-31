@@ -566,7 +566,7 @@ async function pause(){spPause();await saveSess({},{playing:false});render();}
 async function onBuzz(pid){
   if(!sess||buzzLock||!pid)return;
   const o=st();
-  if(sess.status!=='playing'||!o.playing||o.hand||(o.locked||[]).includes(pid)||pIndex(pid)<0||!buzzLeft())return;
+  if(sess.status!=='playing'||!o.playing||o.hand||(o.locked||[]).includes(pid)||((o.wait||{})[pid]||0)>Date.now()||pIndex(pid)<0||!buzzLeft())return;
   buzzLock=true;spPause();
   await saveSess({},{hand:pid,playing:false,nb:(o.nb||0)+1});
   buzzLock=false;render();
@@ -583,10 +583,16 @@ async function good(what){
   mine[pid]=(mine[pid]||0)+n;pts[k.id]=mine;
   const all=md==='one'?!!found.t:!!(found.t&&found.a);
   await saveSess(all?{status:'reveal'}:{},{found,pts,hand:null});
-  syncScores();render();
+  syncScores();
+  // il reste une partie à trouver : la musique repart pour tout le monde
+  if(!all&&buzzLeft()){play();return;}
+  render();
 }
+// buzz illimité : une équipe qui se trompe attend quelques secondes avant de pouvoir rebuzzer
+const WRONG_WAIT=6000;
 async function wrong(){
   const o=st();if(!o.hand)return;
+  if(!maxBuzz()){await saveSess({},{wait:{...(o.wait||{}),[o.hand]:Date.now()+WRONG_WAIT},hand:null});play();return;}
   const locked=[...new Set([...(o.locked||[]),o.hand])];
   await saveSess({},{locked,hand:null});
   // tout le monde s'est trompé : la réponse s'affiche, sinon la musique repart pour les autres
@@ -618,7 +624,7 @@ async function timeUp(){spPause();await saveSess({},{playing:false,timer:{...st(
 async function goTo(i){
   const n=order().length;if(i<0||i>=n)return;
   spPause();startedFor=null;
-  await saveSess({status:'waiting'},{idx:i,playing:false,hand:null,locked:[],found:{},nb:0,view:'game',timer:null});render();
+  await saveSess({status:'waiting'},{idx:i,playing:false,hand:null,locked:[],wait:{},found:{},nb:0,view:'game',timer:null});render();
 }
 function next(){if(st().idx+1>=order().length){openThemeSwitch();return;}goTo(st().idx+1);}
 async function toggleMode(){await saveSess({},{mode:st().mode==='two'?'one':'two'});render();}
