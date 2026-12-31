@@ -396,24 +396,27 @@ function spPause(){try{if(dzAudio)dzAudio.pause();}catch(e){}try{if(spPlayer&&sp
 /* Morceaux sans lien Spotify : on joue l'extrait Deezer de 30 s (lien redemandé à chaque fois, il expire) */
 let dzAudio=null;
 function dzJsonp(path){return new Promise((ok,ko)=>{const cb='dz'+Date.now()+Math.floor(Math.random()*1e4),sc=document.createElement('script');window[cb]=d=>{delete window[cb];sc.remove();ok(d);};sc.onerror=()=>{delete window[cb];sc.remove();ko(new Error('Deezer'));};sc.src='https://api.deezer.com'+path+(path.includes('?')?'&':'?')+'output=jsonp&callback='+cb;document.body.appendChild(sc);});}
-// extrait préchargé à l'avance (le lien Deezer expire au bout d'un moment : on le garde 10 min)
-let dzPre=null;
+// extraits téléchargés à l'avance (le serveur Deezer met ~3 s à envoyer un extrait) : gardés en mémoire, le lien ne peut plus expirer
+const dzCache=new Map();
 function dzPreload(id){
-  if(!id||(dzPre&&dzPre.id===id&&Date.now()-dzPre.at<600000))return;
-  dzPre={id,at:Date.now(),audio:null};
-  dzJsonp('/track/'+id).then(d=>{if(!d||!d.preview||!dzPre||dzPre.id!==id)return;const a=new Audio();a.preload='auto';a.src=d.preview;a.load();dzPre.audio=a;}).catch(()=>{dzPre=null;});
+  if(!id||dzCache.has(id))return;
+  const p=dzJsonp('/track/'+id).then(d=>{if(!d||!d.preview)throw new Error('Deezer');return fetch(d.preview);}).then(r=>r.blob()).then(b=>URL.createObjectURL(b));
+  p.catch(()=>dzCache.delete(id));dzCache.set(id,p);
+  while(dzCache.size>4){const k=dzCache.keys().next().value;dzCache.get(k).then(u=>URL.revokeObjectURL(u)).catch(()=>{});dzCache.delete(k);}
 }
 async function dzPlay(id){
   if(dzAudio)dzAudio.pause();
-  if(dzPre&&dzPre.id===id&&dzPre.audio&&Date.now()-dzPre.at<600000){dzAudio=dzPre.audio;dzPre=null;try{dzAudio.currentTime=0;await dzAudio.play();return true;}catch(e){}}
+  if(dzCache.has(id)){try{const u=await dzCache.get(id);dzAudio=new Audio(u);await dzAudio.play();return true;}catch(e){}}
   const d=await dzJsonp('/track/'+id);if(!d||!d.preview){aqToast('Extrait Deezer introuvable');return false;}
   dzAudio=new Audio(d.preview);await dzAudio.play();return true;
 }
-// précharge le morceau affiché, et le suivant pendant que la réponse est affichée
+// précharge le morceau affiché et le suivant
 function preloadNext(){
-  const L=order(),i=st().idx||0,k=sess&&sess.status==='reveal'?L[i+1]:L[i];
-  if(!k||startedFor===k.id||(k.spotify_uri&&spPlayer&&spReady))return;
-  if(k.deezer_id)dzPreload(k.deezer_id);else ensureDeezer(k).then(dzPreload).catch(()=>{});
+  const L=order(),i=st().idx||0;
+  [L[i],L[i+1]].forEach(k=>{
+    if(!k||(k.spotify_uri&&spPlayer&&spReady))return;
+    if(k.deezer_id)dzPreload(k.deezer_id);else ensureDeezer(k).then(dzPreload).catch(()=>{});
+  });
 }
 // lance un morceau : Spotify s'il a un lien, sinon Deezer
 /* extrait Deezer d'un morceau : cherché par titre et artiste, gardé dans la base (le Mixé et les téléphones n'ont que Deezer) */
