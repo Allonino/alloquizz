@@ -71,6 +71,16 @@ body{display:flex;flex-direction:column}
 /* ── GRILLE ── */
 .board-wrap{flex:1;overflow-y:auto;padding:32px}
 .board{display:grid;gap:16px;max-width:1200px;margin:0 auto}
+#view-draft{flex-direction:column}
+.draft-head{display:flex;justify-content:center;padding:20px 20px 0}
+.d-board{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px;max-width:1400px;margin:0 auto}
+.d-card{position:relative;min-height:96px;display:flex;align-items:center;justify-content:center;text-align:center;padding:16px 20px;border-radius:var(--radius-xl);border:1px solid var(--border2);background:var(--bg2);cursor:pointer;transition:border-color .15s,background .15s}
+.d-card:hover{border-color:var(--grille);background:var(--grille-bg)}
+.d-name{font-size:19px;font-weight:700;line-height:1.25}
+.d-card.on{cursor:default}
+.d-card.on.t1{background:var(--t1-bg);border-color:var(--t1)}.d-card.on.t2{background:var(--t2-bg);border-color:var(--t2)}
+.d-num{position:absolute;top:8px;left:12px;font-size:14px;font-weight:800}
+.d-card.t1 .d-num{color:var(--t1)}.d-card.t2 .d-num{color:var(--t2)}
 .t-card{background:var(--bg2);border:1px solid var(--border2);border-radius:var(--radius-xl);min-height:120px;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;cursor:pointer;position:relative;transition:border-color .15s,background .15s}
 .t-card:hover{border-color:var(--grille);background:var(--grille-bg)}
 .t-card-name{font-size:18px;font-weight:700;line-height:1.3}
@@ -173,6 +183,16 @@ body{display:flex;flex-direction:column}
   <div id="sessions-list"></div>
 </div>
 
+<!-- ══ CHOIX DES THÈMES ══ -->
+<div class="view" id="view-draft">
+  <div class="draft-head"><div class="team-tag t1" id="d-turn">Équipe 1 choisit</div></div>
+  <div class="board-wrap"><div class="d-board" id="d-board"></div></div>
+  <div class="game-controls">
+    <div class="ctrl-group"><button class="aq-btn aq-btn-ghost aq-btn-sm" onclick="quitGame()">← Quitter</button></div>
+    <div class="ctrl-group"><button class="aq-btn aq-btn-ghost aq-btn-sm" id="d-undo" onclick="draftUndo()">Annuler le dernier</button><button class="aq-btn aq-btn-grille aq-btn-sm" id="d-start" onclick="draftStart()">Commencer →</button></div>
+  </div>
+</div>
+
 <!-- ══ GRILLE ══ -->
 <div class="view" id="view-grid">
   <div class="game-top">
@@ -271,7 +291,6 @@ body{display:flex;flex-direction:column}
         <div class="modal-field"><label class="modal-label t1c">Équipe 1</label><input class="modal-input" id="team1-name" value="Équipe 1" maxlength="20"></div>
         <div class="modal-field"><label class="modal-label t2c">Équipe 2</label><input class="modal-input" id="team2-name" value="Équipe 2" maxlength="20"></div>
       </div>
-      <div class="modal-field"><label class="modal-label">Thèmes</label><div class="theme-pick" id="theme-pick"></div></div>
       <div class="modal-field"><label class="modal-label">Chrono</label>
         <div class="timer-setting">
           <button class="aq-btn aq-btn-ghost aq-btn-sm" onclick="adjustTimer(-5)">−</button>
@@ -282,7 +301,7 @@ body{display:flex;flex-direction:column}
     </div>
     <div class="modal-footer">
       <button class="aq-btn aq-btn-ghost" onclick="closeModal('new-game-modal')">Annuler</button>
-      <button class="aq-btn aq-btn-grille" id="btn-create" onclick="createGame()" disabled>Créer →</button>
+      <button class="aq-btn aq-btn-grille" id="btn-create" onclick="createGame()">Créer →</button>
     </div>
   </div>
 </div>
@@ -349,7 +368,7 @@ function aqBroadcast(g,s){try{localStorage.setItem('aq_'+g,JSON.stringify(s));}c
 function aqEsc(s){return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
 
 let themes=[], currentThemeId=null;
-let gameThemes=[], selectedForGame=new Set(), lockedThemes=new Map();
+let gameThemes=[], lockedThemes=new Map();
 let scores=[0,0], roundScore=0, currentTeam=1, teamNames=['Équipe 1','Équipe 2'];
 let currentPlayTheme=null, currentImgIdx=0, imgStatuses=[];
 let timerVal=60, timerRunning=false, timerInterval=null, TIMER_TOTAL=60;
@@ -601,27 +620,15 @@ async function loadSessions(){
 }
 
 function openNewGame(){
-  selectedForGame=new Set();
-  renderThemePick();
   openModal('new-game-modal');
   document.getElementById('team1-name').focus();
 }
-function renderThemePick(){
-  document.getElementById('theme-pick').innerHTML=themes.map(t=>{
-    const n=(t.images||[]).length;
-    return `<button class="theme-chip ${selectedForGame.has(t.id)?'on':''}" ${n?'':'disabled'} onclick="toggleSelect(${t.id})">
-      <span class="theme-chip-name">${aqEsc(t.name)}</span><span class="theme-chip-count">${n} image${n>1?'s':''}</span></button>`;
-  }).join('');
-  document.getElementById('btn-create').disabled=selectedForGame.size===0;
-}
-function toggleSelect(id){selectedForGame.has(id)?selectedForGame.delete(id):selectedForGame.add(id);renderThemePick();}
 function adjustTimer(d){TIMER_TOTAL=Math.max(10,Math.min(180,TIMER_TOTAL+d));document.getElementById('timer-setting').textContent=TIMER_TOTAL+'s';}
 
 async function createGame(){
   const t1=document.getElementById('team1-name').value.trim()||'Équipe 1';
   const t2=document.getElementById('team2-name').value.trim()||'Équipe 2';
-  const picked=themes.filter(t=>selectedForGame.has(t.id));
-  const {data,error}=await db.from('grille_sessions').insert({theme_names:picked.map(t=>t.name),scores:[0,0],locked_theme_ids:[],status:'in_progress',team_names:[t1,t2]}).select().single();
+  const {data,error}=await db.from('grille_sessions').insert({theme_names:[],scores:[0,0],locked_theme_ids:[],status:'in_progress',team_names:[t1,t2]}).select().single();
   if(error||!data){aqToast('Erreur création partie');return;}
   closeModal('new-game-modal');
   startFromSession(data);
@@ -639,7 +646,30 @@ function startFromSession(s){
   // Les thèmes de la partie sont retrouvés par leur nom
   gameThemes=(s.theme_names||[]).map(n=>themes.find(t=>t.name===n)).filter(Boolean);
   ['1','2'].forEach(i=>['g-n','p-n'].forEach(p=>document.getElementById(p+i).textContent=teamNames[i-1]));
-  updateScores(); renderGrid(); showView('grid');
+  updateScores();
+  if(!gameThemes.length){draftBy=[];renderDraft();showView('draft');return;}
+  renderGrid(); showView('grid');
+}
+// ── CHOIX DES THÈMES ─────────────────────────────
+// les équipes choisissent les thèmes à tour de rôle (l'équipe 1 commence), affichés aussi sur la télé
+let draftBy=[];
+function draftTurn(){return gameThemes.length%2===0?1:2;}
+function renderDraft(){
+  const turn=draftTurn(),pos=new Map(gameThemes.map((t,i)=>[t.id,i]));
+  const tg=document.getElementById('d-turn');tg.textContent=teamName(turn)+' choisit';tg.className='team-tag t'+turn;
+  document.getElementById('d-board').innerHTML=themes.filter(t=>(t.images||[]).length).map(t=>{const i=pos.get(t.id),by=i==null?0:(draftBy[i]||(i%2?2:1));
+    return `<div class="d-card ${by?'on t'+by:''}" ${by?'':`onclick="draftPick(${t.id})"`}>${by?`<span class="d-num">${i+1}</span>`:''}<span class="d-name">${aqEsc(t.name)}</span></div>`;}).join('');
+  document.getElementById('d-undo').disabled=!gameThemes.length;document.getElementById('d-start').disabled=!gameThemes.length;
+  pushSpectatorDraft();
+}
+async function draftSave(){if(currentSessionId)await db.from('grille_sessions').update({theme_names:gameThemes.map(t=>t.name)}).eq('id',currentSessionId);}
+function draftPick(id){const t=themes.find(x=>x.id===id);if(!t||gameThemes.includes(t))return;draftBy.push(draftTurn());gameThemes.push(t);renderDraft();draftSave();}
+function draftUndo(){if(!gameThemes.length)return;gameThemes.pop();draftBy.pop();renderDraft();draftSave();}
+function draftStart(){if(!gameThemes.length)return;renderGrid();showView('grid');}
+function pushSpectatorDraft(){
+  const pos=new Map(gameThemes.map((t,i)=>[t.id,i]));
+  aqBroadcast('grille',{view:'draft',names:teamNames,s1:scores[0],s2:scores[1],turn:draftTurn(),
+    draft:themes.filter(t=>(t.images||[]).length).map(t=>{const i=pos.get(t.id);return {name:t.name,n:i==null?null:i+1,by:i==null?0:(draftBy[i]||(i%2?2:1))};})});
 }
 async function deleteSession(id){
   const pin=prompt('Code de suppression :');

@@ -36,6 +36,15 @@ body{display:flex;flex-direction:column}
 .card-by{position:absolute;top:10px;right:12px;font-size:12px;font-weight:700;padding:3px 8px;border-radius:8px}
 .card-by.t1{background:var(--t1);color:var(--t1-ink)}.card-by.t2{background:var(--t2);color:var(--t2-ink)}
 
+/* Choix des thèmes */
+#view-draft{flex-direction:column;align-items:center;gap:20px;overflow-y:auto;padding:24px 32px 32px}
+.dgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px;width:100%;max-width:1600px}
+.dcard{position:relative;min-height:96px;display:flex;align-items:center;justify-content:center;text-align:center;padding:16px 20px;border-radius:var(--radius-xl);border:1px solid var(--border2);background:var(--bg2);font-size:22px;font-weight:700;line-height:1.25}
+.dcard.t1{background:var(--t1-bg);border-color:var(--t1)}.dcard.t2{background:var(--t2-bg);border-color:var(--t2)}
+.dcard .dn{position:absolute;top:8px;left:12px;font-size:15px;font-weight:800}
+.dcard.t1 .dn{color:var(--t1)}.dcard.t2 .dn{color:var(--t2)}
+.dcard.pop{animation:aq-bump .35s ease-out}
+
 /* Compte à rebours */
 #view-countdown{flex-direction:column;align-items:center;justify-content:center;gap:20px}
 .tag{padding:8px 22px;border-radius:var(--radius);font-size:20px;font-weight:700}
@@ -65,6 +74,7 @@ body{display:flex;flex-direction:column}
 </div>
 <div class="main">
   <div class="view waiting active" id="view-default">En attente du maître du jeu…</div>
+  <div class="view" id="view-draft"><div class="tag t1" id="d-turn">Équipe 1</div><div class="dgrid" id="dgrid"></div></div>
   <div class="view" id="view-grid"><div class="grid" id="grid"></div></div>
   <div class="view" id="view-countdown"><div class="tag t1" id="cd-team">Équipe 1</div><div class="cd-theme" id="cd-theme">-</div></div>
   <div class="view" id="view-play">
@@ -95,7 +105,11 @@ function applyState(s){
   setNum('s1',s.s1||0);setNum('s2',s.s2||0);
   const center=document.getElementById('center');
   center.style.visibility=s.view==='play'?'visible':'hidden';
-  if(s.view==='grid'&&s.grid){
+  if(s.view==='draft'&&s.draft){
+    show('draft');const dt=document.getElementById('d-turn');dt.textContent=(names[(s.turn||1)-1]||'')+' choisit';dt.className='tag t'+(s.turn||1);
+    const g=document.getElementById('dgrid'),before=new Set([...g.querySelectorAll('.dcard[data-n]')].map(e=>e.dataset.k));
+    g.innerHTML=s.draft.map(t=>'<div class="dcard'+(t.by?' t'+t.by+(before.has(t.name)?'':' pop'):'')+'"'+(t.by?' data-n="'+t.n+'" data-k="'+esc(t.name)+'"':'')+'>'+(t.by?'<span class="dn">'+t.n+'</span>':'')+esc(t.name)+'</div>').join('');
+  }else if(s.view==='grid'&&s.grid){
     show('grid');
     const n=s.grid.length,cols=n<=3?Math.max(n,1):n<=8?3:4;
     const g=document.getElementById('grid');g.style.gridTemplateColumns='repeat('+cols+',1fr)';
