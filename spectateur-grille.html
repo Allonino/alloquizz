@@ -63,9 +63,9 @@ body{display:flex;flex-direction:column}
 .timer-bar-fill{height:100%;background:var(--grille);transition:width .9s linear}
 .img-area{flex:1;display:flex;align-items:center;justify-content:center;padding:24px 32px 32px;overflow:hidden;position:relative}
 .img-area img{max-width:100%;max-height:100%;border-radius:var(--radius-lg);object-fit:contain;background:#fff}
-.ok-flash{position:fixed;inset:0;z-index:50;background:#10b981;display:flex;align-items:center;justify-content:center;padding:48px;text-align:center;font-size:72px;font-weight:800;line-height:1.15;color:#fff;opacity:0;pointer-events:none}
-.ok-flash.show{animation:okflash .2s ease-out forwards}
-@keyframes okflash{0%{opacity:0}10%{opacity:1}70%{opacity:1}100%{opacity:0}}
+.img-area{flex-direction:column;gap:16px}
+.img-area img{min-height:0}
+.ok-name{flex:none;max-width:100%;background:rgba(16,185,129,.15);border:1px solid rgba(16,185,129,.5);color:#fff;border-radius:8px;padding:12px 24px;font-size:28px;font-weight:700;text-align:center}
 .counter{position:absolute;top:32px;right:44px;background:rgba(0,0,0,.7);border-radius:8px;padding:4px 12px;font-size:14px;font-weight:600}
 </style>
 </head>
@@ -75,7 +75,6 @@ body{display:flex;flex-direction:column}
   <div class="center" id="center" style="visibility:hidden"><div class="center-lbl">Thème</div><div class="center-val" id="theme">-</div></div>
   <div class="team t2"><div class="score t2c" id="s2">0</div><div class="name t2c" id="n2">Équipe 2</div></div>
 </div>
-<div class="ok-flash" id="ok-flash"></div>
 <div class="main">
   <div class="view waiting active" id="view-default">En attente du maître du jeu…</div>
   <div class="view" id="view-draft"><div class="tag t1" id="d-turn">Équipe 1</div><div class="dgrid" id="dgrid"></div></div>
@@ -90,6 +89,7 @@ body{display:flex;flex-direction:column}
     <div class="timer-bar"><div class="timer-bar-fill" id="timer-fill"></div></div>
     <div class="img-area">
       <img id="img" src="" alt="" style="display:none">
+      <div class="ok-name" id="ok-name" style="display:none"></div>
       <div class="counter" id="counter" style="display:none"></div>
     </div>
   </div>
@@ -113,16 +113,18 @@ function setImg(el,u){if(el.getAttribute('src')===u)return;const q=PREQ.indexOf(
 // pendant le compte à rebours, la télé dit au maître du jeu combien d'images elle a chargées
 let cdPre=null;const tvBc=(()=>{try{return new BroadcastChannel('aq_grille_tv');}catch(e){return null;}})();
 setInterval(()=>{if(!cdPre||!tvBc)return;tvBc.postMessage({done:cdPre.filter(u=>PRE[u]&&PRE[u]._done).length,total:cdPre.length});},300);
-// bonne réponse : flash vert plein écran avec le nom, 0,2 s, l'image suivante arrive derrière
-let seenOk=null;
+// bonne réponse : la télé garde l'image validée 0,6 s, nom dans le bloc vert dessous, puis passe à la suivante
+let seenOk=null,holdUntil=0,lastState=null;
 function okFlash(ok){
   if(!ok||ok.t===seenOk)return;const first=seenOk===null;seenOk=ok.t;
   if(first&&Date.now()-ok.t>2000)return;
-  const f=document.getElementById('ok-flash');f.textContent=ok.label||'Bonne réponse';f.classList.remove('show');void f.offsetWidth;f.classList.add('show');
+  const nm=document.getElementById('ok-name'),im=document.getElementById('img');nm.textContent=ok.label||'Bonne réponse';nm.style.display='block';
+  if(ok.src){im.onload=null;im.style.visibility='';im.src=ok.src;}im.classList.add('ok');holdUntil=Date.now()+600;
+  setTimeout(()=>{if(Date.now()<holdUntil)return;nm.style.display='none';im.classList.remove('ok');applyState(lastState);},620);
 }
 function applyState(s){
   if(!s)return;
-  if(s.view==='play')okFlash(s.ok);
+  lastState=s;if(s.view==='play')okFlash(s.ok);
   cdPre=s.view==='countdown'?(s.pre||[]):null;
   preloadImgs(s.pre,s.view==='play'||s.view==='countdown');
   const names=s.names||['Équipe 1','Équipe 2'];
@@ -140,6 +142,7 @@ function applyState(s){
     const g=document.getElementById('grid');g.style.gridTemplateColumns='repeat('+cols+',1fr)';
     g.innerHTML=s.grid.map(t=>'<div class="card'+(t.locked?' locked':'')+'">'+(t.locked&&t.by?'<div class="card-by t'+t.by+'">'+esc(names[t.by-1])+'</div>':'')+esc(t.name)+'</div>').join('');
   }else if(s.view==='countdown'){
+    document.getElementById('ok-name').style.display='none';holdUntil=0;document.getElementById('img').classList.remove('ok');
     show('countdown');tag('cd-team',s.team||1,names);document.getElementById('cd-theme').textContent=s.theme||'-';
   }else if(s.view==='play'){
     show('play');
@@ -151,7 +154,7 @@ function applyState(s){
     document.getElementById('timer-fill').style.width=(s.timerTotal?100*s.timer/s.timerTotal:0)+'%';
     const img=document.getElementById('img'),c=document.getElementById('counter');
     // pas de compteur d'images pour les joueurs : ils voient déjà leurs points
-    if(s.imgSrc){setImg(img,s.imgSrc);img.style.display='block';c.style.display='none';}
+    if(Date.now()<holdUntil){}else if(s.imgSrc){setImg(img,s.imgSrc);img.style.display='block';c.style.display='none';}
     else{img.style.display='none';c.style.display='none';}
   }else show('default');
 }

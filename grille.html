@@ -828,7 +828,7 @@ let lastOk=null;
 function pointAndNext(){
   if(imgStatuses[currentImgIdx]==='ok'){advance();return;}
   imgStatuses[currentImgIdx]='ok'; scores[currentTeam-1]++; roundScore++;
-  lastOk={label:currentPlayTheme.images[currentImgIdx]?.label||'',t:Date.now()};
+  lastOk={label:currentPlayTheme.images[currentImgIdx]?.label||'',src:currentPlayTheme.images[currentImgIdx]?.public_url||'',t:Date.now()};
   updateScores(currentTeam); saveSession(); advance();
 }
 function skipImage(){
