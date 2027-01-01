@@ -63,6 +63,9 @@ body{display:flex;flex-direction:column}
 .timer-bar-fill{height:100%;background:var(--grille);transition:width .9s linear}
 .img-area{flex:1;display:flex;align-items:center;justify-content:center;padding:24px 32px 32px;overflow:hidden;position:relative}
 .img-area img{max-width:100%;max-height:100%;border-radius:var(--radius-lg);object-fit:contain;background:#fff}
+.ok-flash{position:fixed;inset:0;z-index:50;background:#10b981;display:flex;align-items:center;justify-content:center;padding:48px;text-align:center;font-size:72px;font-weight:800;line-height:1.15;color:#fff;opacity:0;pointer-events:none}
+.ok-flash.show{animation:okflash 1s ease-out forwards}
+@keyframes okflash{0%{opacity:0}10%{opacity:1}70%{opacity:1}100%{opacity:0}}
 .counter{position:absolute;top:32px;right:44px;background:rgba(0,0,0,.7);border-radius:8px;padding:4px 12px;font-size:14px;font-weight:600}
 </style>
 </head>
@@ -72,6 +75,7 @@ body{display:flex;flex-direction:column}
   <div class="center" id="center" style="visibility:hidden"><div class="center-lbl">Thème</div><div class="center-val" id="theme">-</div></div>
   <div class="team t2"><div class="score t2c" id="s2">0</div><div class="name t2c" id="n2">Équipe 2</div></div>
 </div>
+<div class="ok-flash" id="ok-flash"></div>
 <div class="main">
   <div class="view waiting active" id="view-default">En attente du maître du jeu…</div>
   <div class="view" id="view-draft"><div class="tag t1" id="d-turn">Équipe 1</div><div class="dgrid" id="dgrid"></div></div>
@@ -103,15 +107,24 @@ const PRE={};
 // file d'attente : 6 images à la fois, dans l'ordre de passage, pour que les premières arrivent tout de suite
 const PREQ=[];let preBusy=0;
 function preNext(){while(preBusy<6&&PREQ.length){const u=PREQ.shift(),i=PRE[u];preBusy++;const done=()=>{i._done=true;preBusy--;preNext();};i.onload=done;i.onerror=done;i.src=u;}}
-function preloadImgs(urls,first){const L=(urls||[]).filter(u=>u&&!PRE[u]);L.forEach(u=>{const i=new Image();i.decoding='async';PRE[u]=i;});if(first)PREQ.unshift(...L);else PREQ.push(...L);preNext();}
+function preloadImgs(urls,first){urls=(urls||[]).filter(Boolean);const L=urls.filter(u=>!PRE[u]);L.forEach(u=>{const i=new Image();i.decoding='async';PRE[u]=i;});
+  if(first){const S=new Set(urls);for(let k=PREQ.length-1;k>=0;k--)if(S.has(PREQ[k]))PREQ.splice(k,1);PREQ.unshift(...urls.filter(u=>!PRE[u].src));}else PREQ.push(...L);preNext();}
 function setImg(el,u){if(el.getAttribute('src')===u)return;const q=PREQ.indexOf(u);if(q>=0)PREQ.splice(q,1);const p=PRE[u];el.style.visibility=p&&p.src&&p.complete&&p.naturalWidth?'':'hidden';el.onload=()=>{if(el.getAttribute('src')===u)el.style.visibility='';};el.src=u;}
 // pendant le compte à rebours, la télé dit au maître du jeu combien d'images elle a chargées
 let cdPre=null;const tvBc=(()=>{try{return new BroadcastChannel('aq_grille_tv');}catch(e){return null;}})();
 setInterval(()=>{if(!cdPre||!tvBc)return;tvBc.postMessage({done:cdPre.filter(u=>PRE[u]&&PRE[u]._done).length,total:cdPre.length});},300);
+// bonne réponse : flash vert plein écran avec le nom, 1 s, l'image suivante arrive derrière
+let seenOk=null;
+function okFlash(ok){
+  if(!ok||ok.t===seenOk)return;const first=seenOk===null;seenOk=ok.t;
+  if(first&&Date.now()-ok.t>2000)return;
+  const f=document.getElementById('ok-flash');f.textContent=ok.label||'Bonne réponse';f.classList.remove('show');void f.offsetWidth;f.classList.add('show');
+}
 function applyState(s){
   if(!s)return;
+  if(s.view==='play')okFlash(s.ok);
   cdPre=s.view==='countdown'?(s.pre||[]):null;
-  preloadImgs(s.pre,s.view==='play');
+  preloadImgs(s.pre,s.view==='play'||s.view==='countdown');
   const names=s.names||['Équipe 1','Équipe 2'];
   document.getElementById('n1').textContent=names[0];document.getElementById('n2').textContent=names[1];
   setNum('s1',s.s1||0);setNum('s2',s.s2||0);

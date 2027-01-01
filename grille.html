@@ -673,7 +673,10 @@ function startFromSession(s){
 // les équipes choisissent les thèmes à tour de rôle (l'équipe 1 commence), affichés aussi sur la télé
 let draftBy=[];
 function draftTurn(){return gameThemes.length%2===0?1:2;}
+// toutes les images des thèmes de la partie se chargent petit à petit dès qu'ils sont choisis ; le thème joué passe devant
+function gameUrls(){return gameThemes.flatMap(t=>(t.images||[]).map(m=>m.public_url)).filter(Boolean);}
 function renderDraft(){
+  preloadImgs(gameUrls());
   const turn=draftTurn(),pos=new Map(gameThemes.map((t,i)=>[t.id,i]));
   const tg=document.getElementById('d-turn');tg.textContent=teamName(turn)+' choisit';tg.className='team-tag t'+turn;
   document.getElementById('d-board').innerHTML=draftPool.map(t=>{const i=pos.get(t.id),by=i==null?0:(draftBy[i]||(i%2?2:1));
@@ -687,7 +690,7 @@ function draftUndo(){if(!gameThemes.length)return;gameThemes.pop();draftBy.pop()
 function draftStart(){if(!gameThemes.length)return;renderGrid();showView('grid');}
 function pushSpectatorDraft(){
   const pos=new Map(gameThemes.map((t,i)=>[t.id,i]));
-  aqBroadcast('grille',{view:'draft',names:teamNames,s1:scores[0],s2:scores[1],turn:draftTurn(),
+  aqBroadcast('grille',{view:'draft',names:teamNames,s1:scores[0],s2:scores[1],turn:draftTurn(),pre:gameUrls(),
     draft:draftPool.map(t=>{const i=pos.get(t.id);return {name:t.name,n:i==null?null:i+1,by:i==null?0:(draftBy[i]||(i%2?2:1))};})});
 }
 async function deleteSession(id){
@@ -726,6 +729,7 @@ function applyScores(){
 
 // ── GRILLE ────────────────────────────────────────
 function renderGrid(){
+  preloadImgs(gameUrls());
   const board=document.getElementById('board');
   const n=gameThemes.length, cols=n<=3?Math.max(n,1):n<=8?3:4;
   board.style.gridTemplateColumns=`repeat(${cols},1fr)`;
@@ -751,7 +755,7 @@ function pickTeam(team){
   const tag=document.getElementById('cd-team'); tag.textContent=teamName(team); tag.className='team-tag t'+team;
   document.getElementById('cd-theme').textContent=currentPlayTheme.name;
   document.getElementById('cd-sub').textContent=(currentPlayTheme.images||[]).length+' images · '+TIMER_TOTAL+'s';
-  const urls=(currentPlayTheme.images||[]).map(m=>m.public_url).filter(Boolean);preloadImgs(urls);watchLoad(urls);
+  const urls=(currentPlayTheme.images||[]).map(m=>m.public_url).filter(Boolean);preloadImgs(urls,true);watchLoad(urls);
   aqBroadcast('grille',{view:'countdown',theme:currentPlayTheme.name,team,names:teamNames,s1:scores[0],s2:scores[1],pre:urls});
   showView('countdown');
 }
@@ -760,7 +764,8 @@ const PRE={};
 // file d'attente : 6 images à la fois, dans l'ordre de passage, pour que les premières arrivent tout de suite
 const PREQ=[];let preBusy=0;
 function preNext(){while(preBusy<6&&PREQ.length){const u=PREQ.shift(),i=PRE[u];preBusy++;const done=()=>{i._done=true;preBusy--;preNext();};i.onload=done;i.onerror=done;i.src=u;}}
-function preloadImgs(urls,first){const L=(urls||[]).filter(u=>u&&!PRE[u]);L.forEach(u=>{const i=new Image();i.decoding='async';PRE[u]=i;});if(first)PREQ.unshift(...L);else PREQ.push(...L);preNext();}
+function preloadImgs(urls,first){urls=(urls||[]).filter(Boolean);const L=urls.filter(u=>!PRE[u]);L.forEach(u=>{const i=new Image();i.decoding='async';PRE[u]=i;});
+  if(first){const S=new Set(urls);for(let k=PREQ.length-1;k>=0;k--)if(S.has(PREQ[k]))PREQ.splice(k,1);PREQ.unshift(...urls.filter(u=>!PRE[u].src));}else PREQ.push(...L);preNext();}
 // tant que la nouvelle image n'est pas chargée, on n'affiche pas l'ancienne
 function setImg(el,u){if(el.getAttribute('src')===u)return;const q=PREQ.indexOf(u);if(q>=0)PREQ.splice(q,1);const p=PRE[u];el.style.visibility=p&&p.src&&p.complete&&p.naturalWidth?'':'hidden';el.onload=()=>{if(el.getAttribute('src')===u)el.style.visibility='';};el.src=u;}
 // avant la manche : le bouton attend que toutes les images soient chargées, ici et sur la télé
@@ -819,9 +824,11 @@ function updateImgUI(){
   pushSpectator();
 }
 function jumpTo(i){currentImgIdx=i;updateImgUI();}
+let lastOk=null;
 function pointAndNext(){
   if(imgStatuses[currentImgIdx]==='ok'){advance();return;}
   imgStatuses[currentImgIdx]='ok'; scores[currentTeam-1]++; roundScore++;
+  lastOk={label:currentPlayTheme.images[currentImgIdx]?.label||'',t:Date.now()};
   updateScores(currentTeam); saveSession(); advance();
 }
 function skipImage(){
@@ -852,10 +859,10 @@ function pushSpectator(){
   if(!currentPlayTheme)return;
   const imgs=currentPlayTheme.images||[], img=imgs[currentImgIdx];
   aqBroadcast('grille',{view:'play',theme:currentPlayTheme.name,team:currentTeam,names:teamNames,s1:scores[0],s2:scores[1],round:roundScore,
-    timer:timerVal,timerTotal:TIMER_TOTAL,timerRunning,imgSrc:img?.public_url||null,pre:imgs.slice(currentImgIdx+1,currentImgIdx+4).map(m=>m.public_url).filter(Boolean),counter:imgs.length?(currentImgIdx+1)+'/'+imgs.length:null});
+    timer:timerVal,timerTotal:TIMER_TOTAL,timerRunning,imgSrc:img?.public_url||null,pre:imgs.slice(currentImgIdx+1,currentImgIdx+4).map(m=>m.public_url).filter(Boolean),counter:imgs.length?(currentImgIdx+1)+'/'+imgs.length:null,ok:lastOk});
 }
 function pushSpectatorGrid(){
-  aqBroadcast('grille',{view:'grid',names:teamNames,s1:scores[0],s2:scores[1],
+  aqBroadcast('grille',{view:'grid',names:teamNames,s1:scores[0],s2:scores[1],pre:gameUrls(),
     grid:gameThemes.map(t=>({id:t.id,name:t.name,locked:lockedThemes.has(t.id),by:lockedThemes.get(t.id)||null}))});
 }
 
