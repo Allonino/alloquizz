@@ -543,7 +543,7 @@ function startGameFromSession(data) {
   document.getElementById('btn-edit-q').style.display = 'none';
   document.getElementById('game-q-panel-desc').textContent = '';
   updateTurnUI(); updateWrongCountersUI(); renderSidebar();
-  showView('game'); goToNextInPlaylist();
+  showView('game'); if(!restoreCurrent()) goToNextInPlaylist();
   showToast('Partie chargée ✓');
 }
 
@@ -862,7 +862,17 @@ async function deleteQuestion(id){const pin=prompt('Code de suppression :');if(p
 
 // ══ SPECTATOR ══
 function getSpectatorState(){return{game:'panel',question:currentQuestion?currentQuestion.question:null,answers:currentAnswers.map((a,i)=>({...a,hint:answerHints[i]||null})),scores,wrongCounts,team1Name:document.getElementById('name-t1')?.textContent||'Équipe 1',team2Name:document.getElementById('name-t2')?.textContent||'Équipe 2',currentTeam,active:true};}
-function pushSpectator(){const state=getSpectatorState();if(bc)try{bc.postMessage(state);}catch(e){}try{localStorage.setItem('aq_panel',JSON.stringify(state));}catch(e){}if(spectatorWin&&!spectatorWin.closed&&spectatorWin.applyPanelState)try{spectatorWin.applyPanelState(state);}catch(e){}}
+// la question en cours (réponses trouvées, croix, équipe qui joue) est gardée dans ce navigateur,
+// pour la retrouver telle quelle si la page est rechargée en pleine manche
+function saveCurrent(){if(!currentSessionId)return;try{localStorage.setItem('aq_panel_cur_'+currentSessionId,JSON.stringify(currentQuestion?{qid:currentQuestion.id,rev:currentAnswers.map(a=>a.revealedBy),wrong:wrongCounts,team:currentTeam,start:startingTeam,qc:questionCount,hints:answerHints}:null));}catch(e){}}
+function restoreCurrent(){let c=null;try{c=JSON.parse(localStorage.getItem('aq_panel_cur_'+currentSessionId)||'null');}catch(e){}
+  if(!c||doneQuestionIds.has(c.qid))return false;const q=questions.find(x=>x.id===c.qid);if(!q)return false;
+  currentQuestion=q;currentAnswers=q.panel_answers.map((a,i)=>({...a,revealedBy:(c.rev||[])[i]??null}));
+  answerHints=c.hints||{};wrongCounts=c.wrong||[0,0];startingTeam=c.start||startingTeam;currentTeam=c.team||startingTeam;if(c.qc!=null)questionCount=c.qc;
+  document.getElementById('game-q-text').textContent=q.question;document.getElementById('btn-edit-q').style.display='inline-flex';
+  document.getElementById('game-q-panel-desc').textContent=q.panel_description||'';
+  updateTurnUI();updateWrongCountersUI();renderAnswers();renderMasterSheet();renderStartReminder();renderSidebar();pushSpectator();return true;}
+function pushSpectator(){saveCurrent();const state=getSpectatorState();if(bc)try{bc.postMessage(state);}catch(e){}try{localStorage.setItem('aq_panel',JSON.stringify(state));}catch(e){}if(spectatorWin&&!spectatorWin.closed&&spectatorWin.applyPanelState)try{spectatorWin.applyPanelState(state);}catch(e){}}
 function pushClearSpectator(){const state={active:false};if(bc)try{bc.postMessage(state);}catch(e){}try{localStorage.setItem('aq_panel',JSON.stringify(state));}catch(e){}}
 function openSpectator(){pushSpectator();spectatorWin=window.open('spectateur-panel.html','aq_panel_spectator','width=1280,height=720,toolbar=0,menubar=0,location=0');if(!spectatorWin){showToast('Pop-up bloquée');return;}showToast('Écran TV ouvert');setTimeout(()=>pushSpectator(),800);setTimeout(()=>pushSpectator(),2000);}
 
