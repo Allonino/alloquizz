@@ -71,13 +71,16 @@ body{display:flex;flex-direction:column}
 .ans-face-front.revealed-t1{background:var(--t1-bg);border-color:var(--t1-border)}
 .ans-face-front.revealed-t2{background:var(--t2-bg);border-color:var(--t2-border)}
 .ans-face-front.revealed-t0{background:rgba(255,255,255,.04);border-color:var(--border2)}
-.master-hint{width:400px;flex-shrink:0;display:flex;align-items:center;gap:16px;padding:0 12px 0 16px;height:62px;background:var(--bg2);border:1px solid var(--border);border-radius:8px}
+.master-hint{width:424px;flex-shrink:0;display:flex;align-items:center;gap:16px;padding:0 12px 0 16px;height:62px;background:var(--bg2);border:1px solid var(--border);border-radius:8px}
 .master-hint-text{flex:1;min-width:0;font-size:14px;font-weight:600;color:var(--text2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .master-hint-pts{font-size:15px;font-weight:700;color:var(--text);flex-shrink:0;font-variant-numeric:tabular-nums}
 .master-hint-actions{display:flex;gap:16px;flex-shrink:0}
 .master-hint.done .master-hint-text,.master-hint.done .master-hint-pts{opacity:.45}
 .master-hint-actions{align-items:center}
-.hint-team{max-width:96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hint-team{min-width:0;flex:1 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* réponse trouvée : elle est déjà écrite sur le tableau, on laisse la place aux noms d'équipes */
+.master-hint.done .master-hint-text,.master-hint.done .master-hint-pts{display:none}
+.master-hint.done .master-hint-actions{flex:1;min-width:0}
 .hint-team.t1{color:var(--t1);border-color:var(--t1-border)}
 .hint-team.t2{color:var(--t2);border-color:var(--t2-border)}
 .hint-team.t1.on{background:var(--t1);border-color:var(--t1);color:var(--t1-ink)}
@@ -120,6 +123,9 @@ body{display:flex;flex-direction:column}
 .sidebar-item-text{flex:1;font-size:11.5px;font-weight:500;color:var(--text2);line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .sidebar-item.active .sidebar-item-text{color:var(--text)}
 .sidebar-item-done-icon{font-size:10px;color:rgba(79,206,143,.65);flex-shrink:0}
+.sidebar-set-next{display:none;margin-top:4px;font-family:inherit;font-size:10px;font-weight:700;color:var(--panel);background:transparent;border:1px solid var(--panel-border);border-radius:8px;padding:2px 7px;cursor:pointer}
+.sidebar-item:hover .sidebar-set-next{display:inline-block}
+.sidebar-set-next:hover{background:var(--panel-bg)}
 .sidebar-next-tag{display:inline-block;margin-top:3px;font-size:9px;font-weight:700;color:var(--panel);background:var(--panel-bg);border:1px solid var(--panel-border);border-radius:8px;padding:1px 5px}
 .sidebar-ans-tooltip{display:none;position:absolute;right:calc(100% + 10px);top:0;width:220px;background:var(--bg2);border:1px solid var(--border2);border-radius:var(--radius-lg);padding:10px 12px;z-index:500;box-shadow:0 8px 32px rgba(0,0,0,.6)}
 .sidebar-item:hover .sidebar-ans-tooltip{display:block}
@@ -573,7 +579,7 @@ function renderSidebar() {
           <div class="sidebar-item-text">${q.question}</div>
           ${isDone&&!isCurrent?'<span class="sidebar-item-done-icon">✓</span>':''}
         </div>
-        ${isNext?'<div class="sidebar-next-tag">→ Suivante</div>':''}
+        ${isNext?'<div class="sidebar-next-tag">→ Suivante</div>':(!isCurrent&&!isDone?`<button class="sidebar-set-next" onclick="event.stopPropagation();setNext('${q.id}')">Mettre en suivante</button>`:'')}
         ${ans.length ? `<div class="sidebar-ans-list">${ans.map(a=>`<div class="sidebar-ans-row"><span class="sidebar-ans-pts">${a.points}</span><span class="sidebar-ans-text">${a.answer}</span></div>`).join('')}</div>` : ''}
       </div>
     </div>`;
@@ -592,6 +598,16 @@ function onDragOver(e,idx){e.preventDefault();e.dataTransfer.dropEffect='move';d
 function onDragLeave(e){e.currentTarget.classList.remove('drag-over');}
 function onDrop(e,toIdx){e.preventDefault();if(dragFromIdx===null||dragFromIdx===toIdx)return;const moved=playlistOrder.splice(dragFromIdx,1)[0];playlistOrder.splice(toIdx,0,moved);renderSidebar();autoSave();}
 function onDragEnd(e){e.currentTarget.style.opacity='';dragFromIdx=null;document.querySelectorAll('#sidebar-list .sidebar-item').forEach(el=>el.classList.remove('drag-over'));}
+
+// place la question juste avant la « Suivante » actuelle : elle devient la prochaine
+function setNext(qid) {
+  const nextId = playlistOrder.find(id => !doneQuestionIds.has(id) && id !== (currentQuestion?.id));
+  const from = playlistOrder.findIndex(id => String(id) === String(qid)); if (from < 0) return; qid = playlistOrder[from]; if (qid === nextId) return;
+  playlistOrder.splice(from, 1);
+  const to = nextId ? playlistOrder.indexOf(nextId) : playlistOrder.length;
+  playlistOrder.splice(to, 0, qid);
+  renderSidebar(); autoSave();
+}
 
 function goToNextInPlaylist() {
   const nextId = playlistOrder.find(id => !doneQuestionIds.has(id) && id !== (currentQuestion?.id));
@@ -634,7 +650,7 @@ function hintActions(i){
   const by=currentAnswers[i].revealedBy;
   if(by===null) return `<button class="aq-btn aq-btn-ghost aq-btn-sm" onclick="event.stopPropagation();revealNoTeamIdx(${i})">Révéler</button>
           <button class="aq-btn aq-btn-ghost aq-btn-sm" onclick="event.stopPropagation();openHintModal(${i})">Indice</button>`;
-  return [1,2].map(t=>`<button class="aq-btn aq-btn-ghost aq-btn-sm hint-team t${t}${by===t?' on':''}" onclick="event.stopPropagation();assignAnswer(${i},${t})">${escHtml(teamName(t))}</button>`).join('')
+  return [1,2].map(t=>`<button class="aq-btn aq-btn-ghost aq-btn-sm hint-team t${t}${by===t?' on':''}" title="${escHtml(teamName(t))}" onclick="event.stopPropagation();assignAnswer(${i},${t})">${escHtml(teamName(t))}</button>`).join('')
     + `<button class="aq-btn aq-btn-ghost aq-btn-sm" onclick="event.stopPropagation();removeAnswer(${i})">Retirer</button>`;
 }
 function refreshHint(i){
