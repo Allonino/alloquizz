@@ -555,7 +555,18 @@ async function deleteSession(id) {
 }
 
 // ══ PLAYLIST / SIDEBAR ══
+// la playlist suit l'ordre de jeu : les questions finies en haut (dans l'ordre où elles ont été jouées),
+// puis celle en cours, puis les suivantes dans l'ordre choisi
+function orderPlaylist() {
+  const cur = currentQuestion?.id, inList = new Set(playlistOrder);
+  const done = [...doneQuestionIds].filter(id => id !== cur && inList.has(id));
+  const rest = playlistOrder.filter(id => id !== cur && !doneQuestionIds.has(id));
+  const next = [...done, ...(cur != null && inList.has(cur) ? [cur] : []), ...rest];
+  if (next.join(',') === playlistOrder.join(',')) return false;
+  playlistOrder = next; return true;
+}
 function renderSidebar() {
+  if (orderPlaylist() && currentSessionId) autoSave();
   const list = document.getElementById('sidebar-list');
   if (!playlistOrder.length) { list.innerHTML='<div style="padding:16px;text-align:center;font-size:12px;color:var(--text3)">Aucune question</div>'; return; }
   const nextId = playlistOrder.find(id => !doneQuestionIds.has(id) && id !== (currentQuestion?.id));
@@ -587,6 +598,7 @@ function renderSidebar() {
 }
 
 function onSidebarClick(qid) {
+  qid = (questions.find(q=>String(q.id)===String(qid))||{}).id; if(qid==null) return;
   if(currentQuestion?.id===qid) return;
   if(doneQuestionIds.has(qid) && !confirm('Cette question est déjà terminée. La rejouer ?')) return;
   switchQuestion(qid);
@@ -721,8 +733,9 @@ function renderMasterSheet() {
 }
 
 function switchQuestion(questionId) {
+  const target = questions.find(q=>String(q.id)===String(questionId)); if(!target) return;
   if(currentQuestion) doneQuestionIds.add(currentQuestion.id);
-  currentQuestion = questions.find(q=>q.id===questionId); if(!currentQuestion)return;
+  currentQuestion = target;
   currentAnswers = currentQuestion.panel_answers.map(a=>({...a,revealedBy:null}));
   answerHints = {};
   wrongCounts = [0,0];
