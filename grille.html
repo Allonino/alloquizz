@@ -733,7 +733,6 @@ function renderGrid(){
     return `<div class="t-card ${locked?'locked':''}" ${locked?'':`onclick="openTeamModal(${t.id})"`}>
       ${locked&&by?`<div class="t-card-by t${by}">${aqEsc(teamName(by))}</div>`:''}
       <div class="t-card-name">${aqEsc(t.name)}</div>
-      ${locked?'':`<div class="t-card-count">${(t.images||[]).length}</div>`}
     </div>`;
   }).join('')||'<div class="empty">Aucun thème</div>';
   pushSpectatorGrid();
@@ -751,9 +750,15 @@ function pickTeam(team){
   const tag=document.getElementById('cd-team'); tag.textContent=teamName(team); tag.className='team-tag t'+team;
   document.getElementById('cd-theme').textContent=currentPlayTheme.name;
   document.getElementById('cd-sub').textContent=(currentPlayTheme.images||[]).length+' images · '+TIMER_TOTAL+'s';
-  aqBroadcast('grille',{view:'countdown',theme:currentPlayTheme.name,team,names:teamNames,s1:scores[0],s2:scores[1]});
+  const urls=(currentPlayTheme.images||[]).map(m=>m.public_url).filter(Boolean);preloadImgs(urls);
+  aqBroadcast('grille',{view:'countdown',theme:currentPlayTheme.name,team,names:teamNames,s1:scores[0],s2:scores[1],pre:urls});
   showView('countdown');
 }
+// les images du thème se chargent pendant le compte à rebours, dans l'ordre de passage
+const PRE={};
+function preloadImgs(urls){(urls||[]).forEach(u=>{if(u&&!PRE[u]){const i=new Image();i.decoding='async';i.src=u;PRE[u]=i;}});}
+// tant que la nouvelle image n'est pas chargée, on n'affiche pas l'ancienne
+function setImg(el,u){if(el.getAttribute('src')===u)return;const p=PRE[u];el.style.visibility=p&&p.complete?'':'hidden';el.onload=()=>{if(el.getAttribute('src')===u)el.style.visibility='';};el.src=u;}
 function shuffle(a){a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
 function cancelCountdown(){currentPlayTheme=null;showView('grid');pushSpectatorGrid();}
 
@@ -789,8 +794,9 @@ function updateImgUI(){
   const imgs=currentPlayTheme.images||[], img=imgs[currentImgIdx];
   document.getElementById('play-counter').textContent=(currentImgIdx+1)+'/'+imgs.length;
   const el=document.getElementById('play-img'), ph=document.getElementById('play-placeholder');
-  if(img?.public_url){el.src=img.public_url;el.style.display='block';ph.style.display='none';}
+  if(img?.public_url){setImg(el,img.public_url);el.style.display='block';ph.style.display='none';}
   else{el.style.display='none';ph.style.display='block';}
+  preloadImgs(imgs.slice(currentImgIdx+1,currentImgIdx+4).map(m=>m.public_url));
   document.getElementById('answer-text').innerHTML=img?.label?aqEsc(img.label):'<span class="answer-empty">-</span>';
   document.getElementById('progress-dots').innerHTML=imgs.map((m,i)=>`<div class="prog-dot ${i===currentImgIdx?'current':imgStatuses[i]||''}" onclick="jumpTo(${i})" title="${aqEsc(m.label||'')}"></div>`).join('');
   pushSpectator();
@@ -829,7 +835,7 @@ function pushSpectator(){
   if(!currentPlayTheme)return;
   const imgs=currentPlayTheme.images||[], img=imgs[currentImgIdx];
   aqBroadcast('grille',{view:'play',theme:currentPlayTheme.name,team:currentTeam,names:teamNames,s1:scores[0],s2:scores[1],round:roundScore,
-    timer:timerVal,timerTotal:TIMER_TOTAL,timerRunning,imgSrc:img?.public_url||null,counter:imgs.length?(currentImgIdx+1)+'/'+imgs.length:null});
+    timer:timerVal,timerTotal:TIMER_TOTAL,timerRunning,imgSrc:img?.public_url||null,pre:imgs.slice(currentImgIdx+1,currentImgIdx+4).map(m=>m.public_url).filter(Boolean),counter:imgs.length?(currentImgIdx+1)+'/'+imgs.length:null});
 }
 function pushSpectatorGrid(){
   aqBroadcast('grille',{view:'grid',names:teamNames,s1:scores[0],s2:scores[1],

@@ -98,8 +98,13 @@ function setNum(id,v){const el=document.getElementById(id);if(last[id]!==null&&l
 function show(v){document.querySelectorAll('.view').forEach(e=>e.classList.toggle('active',e.id==='view-'+v));}
 function tag(id,team,names){const el=document.getElementById(id);el.textContent=names[team-1]||('Équipe '+team);el.className='tag t'+team;}
 
+// préchargement : la télé charge les images du thème pendant le compte à rebours, puis les 3 suivantes
+const PRE={};
+function preloadImgs(urls){(urls||[]).forEach(u=>{if(u&&!PRE[u]){const i=new Image();i.decoding='async';i.src=u;PRE[u]=i;}});}
+function setImg(el,u){if(el.getAttribute('src')===u)return;const p=PRE[u];el.style.visibility=p&&p.complete?'':'hidden';el.onload=()=>{if(el.getAttribute('src')===u)el.style.visibility='';};el.src=u;}
 function applyState(s){
   if(!s)return;
+  preloadImgs(s.pre);
   const names=s.names||['Équipe 1','Équipe 2'];
   document.getElementById('n1').textContent=names[0];document.getElementById('n2').textContent=names[1];
   setNum('s1',s.s1||0);setNum('s2',s.s2||0);
@@ -125,7 +130,7 @@ function applyState(s){
     t.className='timer'+(s.timer>20?'':s.timer>10?' warn':' urgent');
     document.getElementById('timer-fill').style.width=(s.timerTotal?100*s.timer/s.timerTotal:0)+'%';
     const img=document.getElementById('img'),c=document.getElementById('counter');
-    if(s.imgSrc){if(img.getAttribute('src')!==s.imgSrc)img.src=s.imgSrc;img.style.display='block';c.style.display='block';c.textContent=s.counter||'';}
+    if(s.imgSrc){setImg(img,s.imgSrc);img.style.display='block';c.style.display='block';c.textContent=s.counter||'';}
     else{img.style.display='none';c.style.display='none';}
   }else show('default');
 }
