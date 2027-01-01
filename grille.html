@@ -260,6 +260,7 @@ body{display:flex;flex-direction:column}
       <button class="aq-btn aq-btn-grille aq-btn-sm" onclick="pointAndNext()">Bonne réponse</button>
     </div>
     <div class="ctrl-group">
+      <button class="aq-btn aq-btn-ghost aq-btn-sm" onclick="openScoreModal()">Modifier le score</button>
       <button class="aq-btn aq-btn-ghost aq-btn-sm" onclick="openEndModal()">Fin du thème</button>
     </div>
   </div>
@@ -323,7 +324,7 @@ body{display:flex;flex-direction:column}
 <!-- Fin du thème -->
 <div class="modal-backdrop" id="end-modal" onclick="if(event.target===this)closeModal('end-modal')">
   <div class="modal-box" style="max-width:440px">
-    <div class="modal-header"><div class="modal-title">Fin du thème</div><button class="modal-close" onclick="closeModal('end-modal')">✕</button></div>
+    <div class="modal-header"><div class="modal-title" id="end-title">Fin du thème</div><button class="modal-close" onclick="closeModal('end-modal')">✕</button></div>
     <div class="modal-footer" style="border-top:none">
       <button class="aq-btn aq-btn-ghost" onclick="endTheme(false)">Retour sans verrouiller</button>
       <button class="aq-btn aq-btn-grille" onclick="endTheme(true)">Verrouiller</button>
@@ -720,7 +721,7 @@ function openScoreModal(){
 }
 function applyScores(){
   scores=[Math.max(0,parseInt(document.getElementById('sm-s1').value)||0),Math.max(0,parseInt(document.getElementById('sm-s2').value)||0)];
-  closeModal('score-modal'); updateScores(); pushSpectatorGrid(); saveSession();
+  closeModal('score-modal'); updateScores(); if(currentPlayTheme)pushSpectator(); else pushSpectatorGrid(); saveSession();
 }
 
 // ── GRILLE ────────────────────────────────────────
@@ -793,7 +794,7 @@ function startTimer(){
   updateTimerUI();
   timerInterval=setInterval(()=>{
     timerVal--; updateTimerUI();
-    if(timerVal<=0){clearInterval(timerInterval);timerRunning=false;document.getElementById('btn-timer').textContent='Relancer';pushSpectator();}
+    if(timerVal<=0){clearInterval(timerInterval);timerRunning=false;document.getElementById('btn-timer').textContent='Relancer';pushSpectator();openEndModal(true);}
   },1000);
 }
 function toggleTimer(){
@@ -839,7 +840,7 @@ function goBack(){
   if(imgStatuses[currentImgIdx]==='ok'){scores[currentTeam-1]=Math.max(0,scores[currentTeam-1]-1);roundScore=Math.max(0,roundScore-1);updateScores();saveSession();}
   imgStatuses[currentImgIdx]=null; updateImgUI();
 }
-function openEndModal(){openModal('end-modal');}
+function openEndModal(timeUp){document.getElementById('end-title').textContent=timeUp===true?'Temps écoulé':'Fin du thème';openModal('end-modal');}
 function endTheme(lock){
   clearInterval(timerInterval); timerRunning=false; closeModal('end-modal');
   if(lock&&currentPlayTheme)lockedThemes.set(currentPlayTheme.id,currentTeam);
