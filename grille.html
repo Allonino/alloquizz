@@ -769,7 +769,7 @@ function openTeamModal(id){
 function pickTeam(team){
   currentTeam=team; closeModal('team-modal');
   const th=gameThemes.find(t=>t.id===pendingThemeId);
-  currentPlayTheme={...th,images:shuffle(th.images||[])};
+  currentPlayTheme={...th,images:orderImgs(th.images||[])};
   const tag=document.getElementById('cd-team'); tag.textContent=teamName(team); tag.className='team-tag t'+team;
   document.getElementById('cd-theme').textContent=currentPlayTheme.name;
   document.getElementById('cd-sub').textContent=(currentPlayTheme.images||[]).length+' images';
@@ -800,12 +800,17 @@ function watchLoad(urls){
     if(ok)clearInterval(loadWatch);};
   tick();loadWatch=setInterval(tick,300);
 }
+// images déjà passées dans les parties précédentes (gardées dans ce navigateur) : mises en dernier, les plus anciennes d'abord
+let SEEN={};try{SEEN=JSON.parse(localStorage.getItem('aq_grille_seen')||'{}');}catch(e){}
+function markSeen(img){if(!img?.id||SEEN[img.id]&&SEEN[img.id]>=playStartAt)return;SEEN[img.id]=Date.now();try{localStorage.setItem('aq_grille_seen',JSON.stringify(SEEN));}catch(e){}}
+function orderImgs(imgs){const fresh=shuffle(imgs.filter(m=>!SEEN[m.id])),old=shuffle(imgs.filter(m=>SEEN[m.id])).sort((a,b)=>SEEN[a.id]-SEEN[b.id]);return fresh.concat(old);}
+let playStartAt=0;
 function shuffle(a){a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
 function cancelCountdown(){currentPlayTheme=null;showView('grid');pushSpectatorGrid();}
 
 // ── JEU ───────────────────────────────────────────
 function startPlay(){
-  shownIdx=-1; currentImgIdx=0; roundScore=0; timerVal=TIMER_TOTAL;
+  playStartAt=Date.now(); shownIdx=-1; currentImgIdx=0; roundScore=0; timerVal=TIMER_TOTAL;
   imgStatuses=new Array((currentPlayTheme.images||[]).length).fill(null);
   document.getElementById('p-theme').textContent=currentPlayTheme.name;
   const tag=document.getElementById('p-team'); tag.textContent=teamName(currentTeam); tag.className='team-tag t'+currentTeam;
@@ -834,7 +839,7 @@ function updateTimerUI(){
 let shownIdx=-1,imgStartVal=0;
 function updateImgUI(){
   const imgs=currentPlayTheme.images||[], img=imgs[currentImgIdx];
-  if(currentImgIdx!==shownIdx){shownIdx=currentImgIdx;imgStartVal=timerVal;}
+  if(currentImgIdx!==shownIdx){shownIdx=currentImgIdx;imgStartVal=timerVal;markSeen(img);}
   document.getElementById('play-counter').textContent=(currentImgIdx+1)+'/'+imgs.length;
   const el=document.getElementById('play-img'), ph=document.getElementById('play-placeholder');
   if(img?.public_url){setImg(el,img.public_url);el.style.display='block';ph.style.display='none';}
