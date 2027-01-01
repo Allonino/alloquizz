@@ -375,7 +375,7 @@ let themes=[], currentThemeId=null;
 let gameThemes=[], selectedForGame=new Set(), lockedThemes=new Map(), draftPool=[];
 let scores=[0,0], roundScore=0, currentTeam=1, teamNames=['Équipe 1','Équipe 2'];
 let currentPlayTheme=null, currentImgIdx=0, imgStatuses=[];
-let timerVal=60, timerRunning=false, timerInterval=null, TIMER_TOTAL=60;
+let timerVal=60, timerRunning=false, timerInterval=null, TIMER_TOTAL=parseInt(localStorage.getItem('aq_grille_timer'))||60;
 let currentSessionId=null, pendingThemeId=null;
 
 // Supabase renvoie 1000 lignes max par requête : on charge les images par pages
@@ -625,6 +625,7 @@ async function loadSessions(){
 
 function openNewGame(){
   selectedForGame=new Set();
+  TIMER_TOTAL=parseInt(localStorage.getItem('aq_grille_timer'))||60;document.getElementById('timer-setting').textContent=TIMER_TOTAL+'s';
   renderThemePick();
   openModal('new-game-modal');
   document.getElementById('team1-name').focus();
@@ -638,7 +639,7 @@ function renderThemePick(){
   document.getElementById('btn-create').disabled=selectedForGame.size===0;
 }
 function toggleSelect(id){selectedForGame.has(id)?selectedForGame.delete(id):selectedForGame.add(id);renderThemePick();}
-function adjustTimer(d){TIMER_TOTAL=Math.max(10,Math.min(180,TIMER_TOTAL+d));document.getElementById('timer-setting').textContent=TIMER_TOTAL+'s';}
+function adjustTimer(d){TIMER_TOTAL=Math.max(10,Math.min(180,TIMER_TOTAL+d));try{localStorage.setItem('aq_grille_timer',TIMER_TOTAL);}catch(e){}document.getElementById('timer-setting').textContent=TIMER_TOTAL+'s';}
 
 async function createGame(){
   const t1=document.getElementById('team1-name').value.trim()||'Équipe 1';
@@ -646,7 +647,7 @@ async function createGame(){
   const pool=themes.filter(t=>selectedForGame.has(t.id)).map(t=>t.id);
   const {data,error}=await db.from('grille_sessions').insert({theme_names:[],scores:[0,0],locked_theme_ids:[],status:'in_progress',team_names:[t1,t2]}).select().single();
   if(error||!data){aqToast('Erreur création partie');return;}
-  try{localStorage.setItem('aq_grille_pool_'+data.id,JSON.stringify(pool));}catch(e){}
+  try{localStorage.setItem('aq_grille_pool_'+data.id,JSON.stringify(pool));localStorage.setItem('aq_grille_timer_'+data.id,TIMER_TOTAL);}catch(e){}
   closeModal('new-game-modal');
   startFromSession(data);
 }
@@ -657,6 +658,8 @@ async function resumeSession(id){
 }
 function startFromSession(s){
   currentSessionId=s.id;
+  // durée du chrono de la partie (gardée dans ce navigateur), sinon la dernière réglée
+  TIMER_TOTAL=parseInt(localStorage.getItem('aq_grille_timer_'+s.id))||parseInt(localStorage.getItem('aq_grille_timer'))||60;
   teamNames=s.team_names||['Équipe 1','Équipe 2'];
   scores=s.scores||[0,0];
   // l'équipe qui a joué chaque thème est gardée dans ce navigateur (la base ne garde que les ids)
@@ -833,11 +836,9 @@ function updateImgUI(){
   pushSpectator();
 }
 function jumpTo(i){currentImgIdx=i;updateImgUI();}
-let lastOk=null;
 function pointAndNext(){
   if(imgStatuses[currentImgIdx]==='ok'){advance();return;}
   imgStatuses[currentImgIdx]='ok'; scores[currentTeam-1]++; roundScore++;
-  lastOk={label:currentPlayTheme.images[currentImgIdx]?.label||'',src:currentPlayTheme.images[currentImgIdx]?.public_url||'',t:Date.now()};
   updateScores(currentTeam); saveSession(); advance();
 }
 // image à écarter (réponse écrite dessus…) : rend le temps passé dessus, sans point
@@ -878,7 +879,7 @@ function pushSpectator(){
   if(!currentPlayTheme)return;
   const imgs=currentPlayTheme.images||[], img=imgs[currentImgIdx];
   aqBroadcast('grille',{view:'play',theme:currentPlayTheme.name,team:currentTeam,names:teamNames,s1:scores[0],s2:scores[1],round:roundScore,
-    timer:timerVal,timerTotal:TIMER_TOTAL,timerRunning,imgSrc:img?.public_url||null,pre:imgs.slice(currentImgIdx+1,currentImgIdx+4).map(m=>m.public_url).filter(Boolean),counter:imgs.length?(currentImgIdx+1)+'/'+imgs.length:null,ok:lastOk});
+    timer:timerVal,timerTotal:TIMER_TOTAL,timerRunning,imgSrc:img?.public_url||null,pre:imgs.slice(currentImgIdx+1,currentImgIdx+4).map(m=>m.public_url).filter(Boolean),counter:imgs.length?(currentImgIdx+1)+'/'+imgs.length:null});
 }
 function pushSpectatorGrid(){
   aqBroadcast('grille',{view:'grid',names:teamNames,s1:scores[0],s2:scores[1],pre:gameUrls(),
