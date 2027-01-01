@@ -215,7 +215,7 @@ body{display:flex;flex-direction:column}
     <div class="cd-sub" id="cd-sub"></div>
     <div class="cd-btns">
       <button class="aq-btn aq-btn-ghost aq-btn-lg" onclick="cancelCountdown()">Annuler</button>
-      <button class="aq-btn aq-btn-grille aq-btn-lg" onclick="startPlay()">C'est parti →</button>
+      <button class="aq-btn aq-btn-grille aq-btn-lg" id="cd-go" onclick="startPlay()">C'est parti →</button>
     </div>
   </div>
 </div>
@@ -750,15 +750,31 @@ function pickTeam(team){
   const tag=document.getElementById('cd-team'); tag.textContent=teamName(team); tag.className='team-tag t'+team;
   document.getElementById('cd-theme').textContent=currentPlayTheme.name;
   document.getElementById('cd-sub').textContent=(currentPlayTheme.images||[]).length+' images · '+TIMER_TOTAL+'s';
-  const urls=(currentPlayTheme.images||[]).map(m=>m.public_url).filter(Boolean);preloadImgs(urls);
+  const urls=(currentPlayTheme.images||[]).map(m=>m.public_url).filter(Boolean);preloadImgs(urls);watchLoad(urls);
   aqBroadcast('grille',{view:'countdown',theme:currentPlayTheme.name,team,names:teamNames,s1:scores[0],s2:scores[1],pre:urls});
   showView('countdown');
 }
 // les images du thème se chargent pendant le compte à rebours, dans l'ordre de passage
 const PRE={};
-function preloadImgs(urls){(urls||[]).forEach(u=>{if(u&&!PRE[u]){const i=new Image();i.decoding='async';i.src=u;PRE[u]=i;}});}
+// file d'attente : 6 images à la fois, dans l'ordre de passage, pour que les premières arrivent tout de suite
+const PREQ=[];let preBusy=0;
+function preNext(){while(preBusy<6&&PREQ.length){const u=PREQ.shift(),i=PRE[u];preBusy++;const done=()=>{i._done=true;preBusy--;preNext();};i.onload=done;i.onerror=done;i.src=u;}}
+function preloadImgs(urls,first){const L=(urls||[]).filter(u=>u&&!PRE[u]);L.forEach(u=>{const i=new Image();i.decoding='async';PRE[u]=i;});if(first)PREQ.unshift(...L);else PREQ.push(...L);preNext();}
 // tant que la nouvelle image n'est pas chargée, on n'affiche pas l'ancienne
-function setImg(el,u){if(el.getAttribute('src')===u)return;const p=PRE[u];el.style.visibility=p&&p.complete?'':'hidden';el.onload=()=>{if(el.getAttribute('src')===u)el.style.visibility='';};el.src=u;}
+function setImg(el,u){if(el.getAttribute('src')===u)return;const q=PREQ.indexOf(u);if(q>=0)PREQ.splice(q,1);const p=PRE[u];el.style.visibility=p&&p.src&&p.complete&&p.naturalWidth?'':'hidden';el.onload=()=>{if(el.getAttribute('src')===u)el.style.visibility='';};el.src=u;}
+// avant la manche : le bouton attend que toutes les images soient chargées, ici et sur la télé
+let loadWatch=null,tvLoad=null;
+try{new BroadcastChannel('aq_grille_tv').onmessage=e=>{tvLoad={...e.data,t:Date.now()};};}catch(e){}
+function watchLoad(urls){
+  clearInterval(loadWatch);tvLoad=null;const b=document.getElementById('cd-go'),N=urls.length;
+  const tick=()=>{if(!document.getElementById('view-countdown').classList.contains('active')){clearInterval(loadWatch);return;}
+    const n=urls.filter(u=>PRE[u]&&PRE[u]._done).length;
+    const tv=tvLoad&&Date.now()-tvLoad.t<3000&&tvLoad.total===N?tvLoad:null;
+    const ok=n>=N&&(!tv||tv.done>=N);
+    b.disabled=!ok;b.textContent=ok?"C'est parti →":'Chargement '+Math.min(n,tv?tv.done:n)+' / '+N;
+    if(ok)clearInterval(loadWatch);};
+  tick();loadWatch=setInterval(tick,300);
+}
 function shuffle(a){a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
 function cancelCountdown(){currentPlayTheme=null;showView('grid');pushSpectatorGrid();}
 
@@ -796,7 +812,7 @@ function updateImgUI(){
   const el=document.getElementById('play-img'), ph=document.getElementById('play-placeholder');
   if(img?.public_url){setImg(el,img.public_url);el.style.display='block';ph.style.display='none';}
   else{el.style.display='none';ph.style.display='block';}
-  preloadImgs(imgs.slice(currentImgIdx+1,currentImgIdx+4).map(m=>m.public_url));
+  preloadImgs(imgs.slice(currentImgIdx+1,currentImgIdx+4).map(m=>m.public_url),true);
   document.getElementById('answer-text').innerHTML=img?.label?aqEsc(img.label):'<span class="answer-empty">-</span>';
   document.getElementById('progress-dots').innerHTML=imgs.map((m,i)=>`<div class="prog-dot ${i===currentImgIdx?'current':imgStatuses[i]||''}" onclick="jumpTo(${i})" title="${aqEsc(m.label||'')}"></div>`).join('');
   pushSpectator();

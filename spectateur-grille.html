@@ -100,11 +100,18 @@ function tag(id,team,names){const el=document.getElementById(id);el.textContent=
 
 // préchargement : la télé charge les images du thème pendant le compte à rebours, puis les 3 suivantes
 const PRE={};
-function preloadImgs(urls){(urls||[]).forEach(u=>{if(u&&!PRE[u]){const i=new Image();i.decoding='async';i.src=u;PRE[u]=i;}});}
-function setImg(el,u){if(el.getAttribute('src')===u)return;const p=PRE[u];el.style.visibility=p&&p.complete?'':'hidden';el.onload=()=>{if(el.getAttribute('src')===u)el.style.visibility='';};el.src=u;}
+// file d'attente : 6 images à la fois, dans l'ordre de passage, pour que les premières arrivent tout de suite
+const PREQ=[];let preBusy=0;
+function preNext(){while(preBusy<6&&PREQ.length){const u=PREQ.shift(),i=PRE[u];preBusy++;const done=()=>{i._done=true;preBusy--;preNext();};i.onload=done;i.onerror=done;i.src=u;}}
+function preloadImgs(urls,first){const L=(urls||[]).filter(u=>u&&!PRE[u]);L.forEach(u=>{const i=new Image();i.decoding='async';PRE[u]=i;});if(first)PREQ.unshift(...L);else PREQ.push(...L);preNext();}
+function setImg(el,u){if(el.getAttribute('src')===u)return;const q=PREQ.indexOf(u);if(q>=0)PREQ.splice(q,1);const p=PRE[u];el.style.visibility=p&&p.src&&p.complete&&p.naturalWidth?'':'hidden';el.onload=()=>{if(el.getAttribute('src')===u)el.style.visibility='';};el.src=u;}
+// pendant le compte à rebours, la télé dit au maître du jeu combien d'images elle a chargées
+let cdPre=null;const tvBc=(()=>{try{return new BroadcastChannel('aq_grille_tv');}catch(e){return null;}})();
+setInterval(()=>{if(!cdPre||!tvBc)return;tvBc.postMessage({done:cdPre.filter(u=>PRE[u]&&PRE[u]._done).length,total:cdPre.length});},300);
 function applyState(s){
   if(!s)return;
-  preloadImgs(s.pre);
+  cdPre=s.view==='countdown'?(s.pre||[]):null;
+  preloadImgs(s.pre,s.view==='play');
   const names=s.names||['Équipe 1','Équipe 2'];
   document.getElementById('n1').textContent=names[0];document.getElementById('n2').textContent=names[1];
   setNum('s1',s.s1||0);setNum('s2',s.s2||0);
@@ -130,7 +137,8 @@ function applyState(s){
     t.className='timer'+(s.timer>20?'':s.timer>10?' warn':' urgent');
     document.getElementById('timer-fill').style.width=(s.timerTotal?100*s.timer/s.timerTotal:0)+'%';
     const img=document.getElementById('img'),c=document.getElementById('counter');
-    if(s.imgSrc){setImg(img,s.imgSrc);img.style.display='block';c.style.display='block';c.textContent=s.counter||'';}
+    // pas de compteur d'images pour les joueurs : ils voient déjà leurs points
+    if(s.imgSrc){setImg(img,s.imgSrc);img.style.display='block';c.style.display='none';}
     else{img.style.display='none';c.style.display='none';}
   }else show('default');
 }
