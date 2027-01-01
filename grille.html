@@ -291,6 +291,7 @@ body{display:flex;flex-direction:column}
         <div class="modal-field"><label class="modal-label t1c">Équipe 1</label><input class="modal-input" id="team1-name" value="Équipe 1" maxlength="20"></div>
         <div class="modal-field"><label class="modal-label t2c">Équipe 2</label><input class="modal-input" id="team2-name" value="Équipe 2" maxlength="20"></div>
       </div>
+      <div class="modal-field"><label class="modal-label">Thèmes</label><div class="theme-pick" id="theme-pick"></div></div>
       <div class="modal-field"><label class="modal-label">Chrono</label>
         <div class="timer-setting">
           <button class="aq-btn aq-btn-ghost aq-btn-sm" onclick="adjustTimer(-5)">−</button>
@@ -301,7 +302,7 @@ body{display:flex;flex-direction:column}
     </div>
     <div class="modal-footer">
       <button class="aq-btn aq-btn-ghost" onclick="closeModal('new-game-modal')">Annuler</button>
-      <button class="aq-btn aq-btn-grille" id="btn-create" onclick="createGame()">Créer →</button>
+      <button class="aq-btn aq-btn-grille" id="btn-create" onclick="createGame()" disabled>Créer →</button>
     </div>
   </div>
 </div>
@@ -368,7 +369,7 @@ function aqBroadcast(g,s){try{localStorage.setItem('aq_'+g,JSON.stringify(s));}c
 function aqEsc(s){return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
 
 let themes=[], currentThemeId=null;
-let gameThemes=[], lockedThemes=new Map();
+let gameThemes=[], selectedForGame=new Set(), lockedThemes=new Map(), draftPool=[];
 let scores=[0,0], roundScore=0, currentTeam=1, teamNames=['Équipe 1','Équipe 2'];
 let currentPlayTheme=null, currentImgIdx=0, imgStatuses=[];
 let timerVal=60, timerRunning=false, timerInterval=null, TIMER_TOTAL=60;
@@ -620,16 +621,29 @@ async function loadSessions(){
 }
 
 function openNewGame(){
+  selectedForGame=new Set();
+  renderThemePick();
   openModal('new-game-modal');
   document.getElementById('team1-name').focus();
 }
+function renderThemePick(){
+  document.getElementById('theme-pick').innerHTML=themes.map(t=>{
+    const n=(t.images||[]).length;
+    return `<button class="theme-chip ${selectedForGame.has(t.id)?'on':''}" ${n?'':'disabled'} onclick="toggleSelect(${t.id})">
+      <span class="theme-chip-name">${aqEsc(t.name)}</span><span class="theme-chip-count">${n} image${n>1?'s':''}</span></button>`;
+  }).join('');
+  document.getElementById('btn-create').disabled=selectedForGame.size===0;
+}
+function toggleSelect(id){selectedForGame.has(id)?selectedForGame.delete(id):selectedForGame.add(id);renderThemePick();}
 function adjustTimer(d){TIMER_TOTAL=Math.max(10,Math.min(180,TIMER_TOTAL+d));document.getElementById('timer-setting').textContent=TIMER_TOTAL+'s';}
 
 async function createGame(){
   const t1=document.getElementById('team1-name').value.trim()||'Équipe 1';
   const t2=document.getElementById('team2-name').value.trim()||'Équipe 2';
+  const pool=themes.filter(t=>selectedForGame.has(t.id)).map(t=>t.id);
   const {data,error}=await db.from('grille_sessions').insert({theme_names:[],scores:[0,0],locked_theme_ids:[],status:'in_progress',team_names:[t1,t2]}).select().single();
   if(error||!data){aqToast('Erreur création partie');return;}
+  try{localStorage.setItem('aq_grille_pool_'+data.id,JSON.stringify(pool));}catch(e){}
   closeModal('new-game-modal');
   startFromSession(data);
 }
@@ -647,7 +661,11 @@ function startFromSession(s){
   gameThemes=(s.theme_names||[]).map(n=>themes.find(t=>t.name===n)).filter(Boolean);
   ['1','2'].forEach(i=>['g-n','p-n'].forEach(p=>document.getElementById(p+i).textContent=teamNames[i-1]));
   updateScores();
-  if(!gameThemes.length){draftBy=[];renderDraft();showView('draft');return;}
+  if(!gameThemes.length){
+    // les thèmes choisis à la création ; à défaut (autre navigateur), tous les thèmes qui ont des images
+    let ids=null;try{ids=JSON.parse(localStorage.getItem('aq_grille_pool_'+s.id)||'null');}catch(e){}
+    draftPool=themes.filter(t=>(t.images||[]).length&&(!ids||!ids.length||ids.includes(t.id)));
+    draftBy=[];renderDraft();showView('draft');return;}
   renderGrid(); showView('grid');
 }
 // ── CHOIX DES THÈMES ─────────────────────────────
@@ -657,7 +675,7 @@ function draftTurn(){return gameThemes.length%2===0?1:2;}
 function renderDraft(){
   const turn=draftTurn(),pos=new Map(gameThemes.map((t,i)=>[t.id,i]));
   const tg=document.getElementById('d-turn');tg.textContent=teamName(turn)+' choisit';tg.className='team-tag t'+turn;
-  document.getElementById('d-board').innerHTML=themes.filter(t=>(t.images||[]).length).map(t=>{const i=pos.get(t.id),by=i==null?0:(draftBy[i]||(i%2?2:1));
+  document.getElementById('d-board').innerHTML=draftPool.map(t=>{const i=pos.get(t.id),by=i==null?0:(draftBy[i]||(i%2?2:1));
     return `<div class="d-card ${by?'on t'+by:''}" ${by?'':`onclick="draftPick(${t.id})"`}>${by?`<span class="d-num">${i+1}</span>`:''}<span class="d-name">${aqEsc(t.name)}</span></div>`;}).join('');
   document.getElementById('d-undo').disabled=!gameThemes.length;document.getElementById('d-start').disabled=!gameThemes.length;
   pushSpectatorDraft();
@@ -669,7 +687,7 @@ function draftStart(){if(!gameThemes.length)return;renderGrid();showView('grid')
 function pushSpectatorDraft(){
   const pos=new Map(gameThemes.map((t,i)=>[t.id,i]));
   aqBroadcast('grille',{view:'draft',names:teamNames,s1:scores[0],s2:scores[1],turn:draftTurn(),
-    draft:themes.filter(t=>(t.images||[]).length).map(t=>{const i=pos.get(t.id);return {name:t.name,n:i==null?null:i+1,by:i==null?0:(draftBy[i]||(i%2?2:1))};})});
+    draft:draftPool.map(t=>{const i=pos.get(t.id);return {name:t.name,n:i==null?null:i+1,by:i==null?0:(draftBy[i]||(i%2?2:1))};})});
 }
 async function deleteSession(id){
   const pin=prompt('Code de suppression :');
