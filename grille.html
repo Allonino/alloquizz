@@ -214,6 +214,11 @@ body{display:flex;flex-direction:column}
     <div class="team-tag t1" id="cd-team">Équipe 1</div>
     <div class="cd-theme" id="cd-theme">-</div>
     <div class="cd-sub" id="cd-sub"></div>
+    <div class="timer-setting">
+      <button class="aq-btn aq-btn-ghost aq-btn-sm" onclick="adjustGameTimer(-5)">−</button>
+      <span id="cd-timer"></span>
+      <button class="aq-btn aq-btn-ghost aq-btn-sm" onclick="adjustGameTimer(5)">+</button>
+    </div>
     <div class="cd-btns">
       <button class="aq-btn aq-btn-ghost aq-btn-lg" onclick="cancelCountdown()">Annuler</button>
       <button class="aq-btn aq-btn-grille aq-btn-lg" id="cd-go" onclick="startPlay()">C'est parti →</button>
@@ -639,6 +644,9 @@ function renderThemePick(){
   document.getElementById('btn-create').disabled=selectedForGame.size===0;
 }
 function toggleSelect(id){selectedForGame.has(id)?selectedForGame.delete(id):selectedForGame.add(id);renderThemePick();}
+// avant un thème : règle le chrono de ce thème et des suivants de la partie
+function adjustGameTimer(d){TIMER_TOTAL=Math.max(10,Math.min(180,TIMER_TOTAL+d));document.getElementById('cd-timer').textContent=TIMER_TOTAL+'s';
+  try{localStorage.setItem('aq_grille_timer',TIMER_TOTAL);if(currentSessionId)localStorage.setItem('aq_grille_timer_'+currentSessionId,TIMER_TOTAL);}catch(e){}}
 function adjustTimer(d){TIMER_TOTAL=Math.max(10,Math.min(180,TIMER_TOTAL+d));try{localStorage.setItem('aq_grille_timer',TIMER_TOTAL);}catch(e){}document.getElementById('timer-setting').textContent=TIMER_TOTAL+'s';}
 
 async function createGame(){
@@ -764,7 +772,8 @@ function pickTeam(team){
   currentPlayTheme={...th,images:shuffle(th.images||[])};
   const tag=document.getElementById('cd-team'); tag.textContent=teamName(team); tag.className='team-tag t'+team;
   document.getElementById('cd-theme').textContent=currentPlayTheme.name;
-  document.getElementById('cd-sub').textContent=(currentPlayTheme.images||[]).length+' images · '+TIMER_TOTAL+'s';
+  document.getElementById('cd-sub').textContent=(currentPlayTheme.images||[]).length+' images';
+  document.getElementById('cd-timer').textContent=TIMER_TOTAL+'s';
   const urls=(currentPlayTheme.images||[]).map(m=>m.public_url).filter(Boolean);preloadImgs(urls,true);watchLoad(urls);
   aqBroadcast('grille',{view:'countdown',theme:currentPlayTheme.name,team,names:teamNames,s1:scores[0],s2:scores[1],pre:urls});
   showView('countdown');
